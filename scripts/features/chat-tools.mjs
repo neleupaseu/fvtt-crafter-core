@@ -45,6 +45,15 @@ function watchChatInput() {
   decorateInputs();
 }
 
+/* 다른 기능이 채팅 버튼 줄에 버튼을 붙일 때 */
+const chatBarButtons = [];
+export function registerChatBarButton(def) { chatBarButtons.push(def); }
+/** 버튼 줄 다시 그리기 (기능을 켜고 끌 때) */
+export function refreshChatBar() {
+  if (chatBarButtons.some(b => isEnabled(b.feature))) watchChatInput();
+  decorateInputs();
+}
+
 /** 입력란마다 설정 버튼과 입력 중 표시줄을 붙인다 */
 function decorateInputs() {
   for (const root of chatInputRoots()) {
@@ -55,7 +64,7 @@ function decorateInputs() {
     const bar = box.querySelector("#chat-controls .control-buttons, .chat-controls .control-buttons, .control-buttons")
       ?? box.parentElement?.querySelector("#chat-controls .control-buttons, .chat-controls .control-buttons")
       ?? root.closest(".chat-popout, #chat, .chat-sidebar, .tab")?.querySelector("#chat-controls .control-buttons, #chat-controls");
-    const existing = box.querySelector(".crafter-chat-gear") ?? bar?.querySelector(".crafter-chat-gear");
+    const existing = box.querySelector(".crafter-chat-gear:not([id])") ?? bar?.querySelector(".crafter-chat-gear:not([id])");
     if (anyChatFeature() && !existing) {
       const btn = document.createElement("button");
       btn.type = "button";
@@ -68,6 +77,23 @@ function decorateInputs() {
     } else if (!anyChatFeature()) {
       existing?.remove();
     }
+    // 다른 기능이 등록한 버튼 (채팅 팔레트 등)
+    chatBarButtons.forEach((b, i) => {
+      const cur = box.querySelector(`#${b.id}`) ?? bar?.querySelector(`#${b.id}`);
+      if (!isEnabled(b.feature)) { cur?.remove(); return; }
+      if (cur) return;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = b.id;
+      btn.className = bar ? "crafter-chat-gear is-inline ui-control icon" : "crafter-chat-gear";
+      if (!bar) btn.style.right = `${6 + 28 * (i + 1)}px`;
+      btn.setAttribute("aria-label", b.tooltip);
+      btn.dataset.tooltip = b.tooltip;
+      btn.innerHTML = `<i class="${b.icon}"></i>`;
+      btn.addEventListener("click", ev => { ev.preventDefault(); b.onClick(); });
+      const gear = (bar ?? box).querySelector(".crafter-chat-gear:not([id])");
+      if (bar) (gear ? gear.after(btn) : bar.prepend(btn)); else box.append(btn);
+    });
     if (isEnabled(F_TYPING) && !box.previousElementSibling?.classList.contains("crafter-typing")) {
       const line = document.createElement("div");
       line.className = "crafter-typing";

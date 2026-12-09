@@ -655,6 +655,14 @@ html.crafter-reduce-motion *::after {
 .crafter-window__head h3 { flex: 1; margin: 0; border: none; font-size: 1em; }
 .crafter-window__close { width: 26px; height: 26px; margin: 0; padding: 0; border: none; border-radius: var(--crafter-radius-sm); background: none; color: var(--o-mu); cursor: pointer; }
 .crafter-window__close:hover { background: rgb(255 255 255 / 8%); color: var(--o-tx); }
+.crafter-window__detach { width: 26px; height: 26px; margin: 0; padding: 0; border: none; border-radius: var(--crafter-radius-sm); background: none; color: var(--o-mu); cursor: pointer; font-size: 12px; opacity: 0.7; }
+.crafter-window__detach:hover { opacity: 1; background: rgb(255 255 255 / 8%); color: var(--o-tx); }
+/* 창 밖으로 꺼낸 창: 브라우저 창 전체를 채운다 */
+body.crafter-detached-host { margin: 0; overflow: hidden; background: var(--crafter-bg); }
+.crafter-window.is-detached { position: static; inset: auto; width: 100vw !important; height: 100vh !important; max-height: none !important; border: 0; border-radius: 0; resize: none; box-shadow: none; }
+.crafter-window.is-detached .crafter-window__head { cursor: default; }
+.crafter-window.is-detached .crafter-window__detach i { transform: rotate(180deg); }
+.crafter-window.is-detached > .crafter-pin { display: none; }
 .crafter-window__body { flex: 1; min-height: 0; overflow: auto; }
 
 /* ═════════════ 위키 ═════════════ */
@@ -1160,3 +1168,46 @@ body.crafter-stringing, body.crafter-stringing * { cursor: grabbing !important; 
 .cc-calc__history li { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: var(--crafter-text-muted); }
 .cc-calc__history li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cc-calc__history button { height: 22px; padding: 0 8px; font-size: 12px; font-variant-numeric: tabular-nums; }
+
+/* ═════════════ 채팅 팔레트 ═════════════ */
+.crafter-palette .crafter-window__body { padding: 0; }
+.crafter-palette .cc-section { display: flex; flex-direction: column; gap: 8px; min-height: 100%; }
+.crafter-palette__head { display: flex; gap: 6px; }
+.crafter-palette__head select { flex: 1; min-width: 0; }
+.crafter-palette__head button { width: 32px; padding: 0; }
+.crafter-palette__view { height: 100%; }
+.crafter-palette__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; overflow: auto; flex: 1; min-height: 0; }
+.crafter-palette__list li { display: flex; gap: 4px; }
+.crafter-palette__run { flex: 1; min-width: 0; justify-content: flex-start !important; height: auto !important; min-height: 30px; padding: 5px 10px !important; text-align: left; }
+.crafter-palette__run > i:first-child { color: var(--crafter-accent); flex: 0 0 auto; }
+.crafter-palette__run span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.crafter-palette__run > .fa-eye-slash { color: var(--crafter-text-muted); }
+.crafter-palette__run.is-busy { opacity: 0.6; }
+.crafter-palette__put { width: 30px; padding: 0 !important; color: var(--crafter-text-muted) !important; }
+.crafter-palette__list li.is-missing .crafter-palette__run { border-style: dashed; }
+.crafter-palette__empty { color: var(--crafter-text-muted); font-size: 12px; padding: 12px 4px; }
+.crafter-palette .cc-footer, .crafter-scenedef .cc-footer { justify-content: flex-end; }
+.crafter-palette__edit { min-height: 0 !important; }
+.crafter-palette__edit textarea { min-height: 220px; resize: vertical; font-family: ui-monospace, "D2Coding", Consolas, monospace; font-size: 12.5px; line-height: 1.6; }
+
+/* 채팅에 올라가는 팔레트 판정 카드 */
+.crafter-palette-card { font-family: var(--crafter-ko-font-family, inherit); }
+.crafter-palette-card__label { font-weight: 700; font-size: 1.05em; }
+.crafter-palette-card__line { font-variant-numeric: tabular-nums; opacity: 0.85; }
+.crafter-palette-card__line span, .crafter-palette-card__detail { font-size: 0.88em; opacity: 0.75; }
+.crafter-palette-card__result { margin-top: 4px; padding: 2px 8px; display: inline-block; border-radius: 999px; font-weight: 700;
+  border: 1px solid currentColor; }
+.crafter-palette-card__result.tone-good { color: var(--crafter-success); }
+.crafter-palette-card__result.tone-bad { color: var(--crafter-danger); }
+
+/* ═════════════ 장면 기본값 ═════════════ */
+.crafter-scenedef .crafter-window__body { padding: 0; }
+.crafter-scenedef .cc-section h4 { margin: 0 0 6px; font-size: 12px; color: var(--crafter-text-muted); }
+.crafter-scenedef__state { font-size: 13px; }
+.crafter-scenedef__state i { color: var(--crafter-success); }
+.crafter-scenedef__state small { color: var(--crafter-text-muted); margin-left: 4px; }
+.crafter-scenedef__group { display: flex; align-items: flex-start; gap: 8px; padding: 6px 2px; cursor: pointer; border-bottom: 1px solid var(--crafter-border); }
+.crafter-scenedef__group:last-child { border-bottom: 0; }
+.crafter-scenedef__group input { margin: 3px 0 0; }
+.crafter-scenedef__group span { display: flex; flex-direction: column; }
+.crafter-scenedef__group small { color: var(--crafter-text-muted); font-size: 11.5px; }

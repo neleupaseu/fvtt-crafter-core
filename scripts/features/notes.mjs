@@ -1,7 +1,7 @@
 import { MODULE_ID } from "../constants.mjs";
 import { isEnabled, getFeatureState } from "./registry.mjs";
 import { esc, whenReady, formModal, toast } from "../ui/overlay.mjs";
-import { floatingWindow } from "../ui/window.mjs";
+import { floatingWindow, byId, allOf } from "../ui/window.mjs";
 import { registerRecordEntry, refreshRecordsButton } from "./records.mjs";
 import { registerStringSettings, loadLinks, attachPin, removeLinksFor, clearStrings, PIN_COLORS } from "./note-strings.mjs";
 import { newId, registerStore, getItems, upsertItem, removeItem, storeHook } from "../net/world-store.mjs";
@@ -149,7 +149,7 @@ function mountNote(n) {
 /** 남의 메모 창 내용을 저장소에 맞춘다 (보던 중이면 글만 바꾼다) */
 function syncOthers() {
   const visible = new Map(othersVisible().map(n => [n.id, n]));
-  document.querySelectorAll(".crafter-note.is-readonly").forEach(el => {
+  allOf(".crafter-note.is-readonly").forEach(el => {
     const id = el.id.replace("crafter-note-", "");
     const n = visible.get(id);
     if (!n) { el.remove(); return; }
@@ -162,7 +162,7 @@ function syncOthers() {
     el.style.setProperty("--note", n.color);
   });
   for (const [id, v] of Object.entries(views)) {
-    if (v.open && visible.has(id) && !document.getElementById(`crafter-note-${id}`)) mountNote(visible.get(id));
+    if (v.open && visible.has(id) && !byId(`crafter-note-${id}`)) mountNote(visible.get(id));
   }
 }
 
@@ -183,7 +183,7 @@ function announceShares() {
 
 /** 공개받은 메모를 화면에 '척' 붙인다 (이미 떠 있으면 한 번 흔든다) */
 function stickNote(n) {
-  let el = document.getElementById(`crafter-note-${n.id}`);
+  let el = byId(`crafter-note-${n.id}`);
   if (!el) {
     if (!views[n.id]?.x) {
       const k = Object.keys(views).length % 5;
@@ -203,9 +203,10 @@ function stickNote(n) {
 /* ───────── 메모 메뉴 ───────── */
 
 function noteMenu(id, anchor) {
-  document.querySelector(".crafter-note-menu")?.remove();
+  const doc = anchor.ownerDocument ?? document;   // 창 밖으로 꺼낸 메모면 그 창에 메뉴를 띄운다
+  doc.querySelector(".crafter-note-menu")?.remove();
   const n = find(id);
-  const m = document.createElement("div");
+  const m = doc.createElement("div");
   m.className = "crafter-note-menu";
   m.innerHTML = `<div class="crafter-note-menu__label">스타일</div>
     ${Object.entries(NOTE_STYLES).map(([k, v]) => `<button type="button" data-style="${k}" class="${n.style === k ? "is-on" : ""}">${v}</button>`).join("")}
@@ -213,17 +214,17 @@ function noteMenu(id, anchor) {
     <div class="crafter-note-menu__colors">${POSTIT_COLORS.map(c => `<button type="button" data-color="${c}" style="--sw:${c}" class="${n.color === c ? "is-on" : ""}" aria-label="${c}"></button>`).join("")}</div>
     <button type="button" data-share><i class="fa-solid fa-share-nodes"></i> 공개 범위…</button>
     <button type="button" data-delete class="is-danger"><i class="fa-solid fa-trash"></i> 메모 지우기</button>`;
-  document.body.append(m);
+  doc.body.append(m);
   const r = anchor.getBoundingClientRect();
-  m.style.left = `${Math.min(window.innerWidth - 200, r.left)}px`;
+  m.style.left = `${Math.min((doc.defaultView ?? window).innerWidth - 200, r.left)}px`;
   m.style.top = `${r.bottom + 4}px`;
-  const close = () => { m.remove(); document.removeEventListener("mousedown", outside, true); };
+  const close = () => { m.remove(); doc.removeEventListener("mousedown", outside, true); };
   const outside = ev => { if (!ev.target.closest(".crafter-note-menu")) close(); };
-  setTimeout(() => document.addEventListener("mousedown", outside, true), 0);
+  setTimeout(() => doc.addEventListener("mousedown", outside, true), 0);
   m.addEventListener("click", async ev => {
     const b = ev.target.closest("button");
     if (!b) return;
-    const el = document.getElementById(`crafter-note-${id}`);
+    const el = byId(`crafter-note-${id}`);
     if (b.dataset.style) {
       n.style = b.dataset.style;
       el?.classList.remove(...Object.keys(NOTE_STYLES).map(s => `style-${s}`));
@@ -265,7 +266,7 @@ export async function editShare(id) {
   if (n.share === "users" && !n.users.length) n.share = "private";
   save();
   scheduleMirror(50);
-  const badge = document.querySelector(`#crafter-note-${id} [data-share-badge]`);
+  const badge = byId(`crafter-note-${id}`)?.querySelector("[data-share-badge]");
   if (badge) badge.innerHTML = shareBadge(n);
   refreshList();
   if (!hasGM() && n.share !== "private") ui.notifications.info("GM이 접속하면 공개돼요.");
@@ -282,7 +283,7 @@ export async function deleteNote(id) {
     intro: `'${n.title || "메모"}'${mine ? "" : ` (${ownerName(n)}님의 메모)`}를 지울까요? 되돌릴 수 없어요.`
   });
   if (!ok) return;
-  document.getElementById(`crafter-note-${id}`)?.remove();
+  byId(`crafter-note-${id}`)?.remove();
   if (mine) {
     notes = notes.filter(x => x.id !== id);
     save();
@@ -351,7 +352,7 @@ function setOpen(id, open) {
   const mine = find(id);
   if (mine) { mine.open = open; save(); }
   else { views[id] = { ...(views[id] ?? {}), open }; saveViews(); }
-  const el = document.getElementById(`crafter-note-${id}`);
+  const el = byId(`crafter-note-${id}`);
   if (open && !el) { const n = mine ?? sharedNote(id); if (n && canSee(n)) mountNote(n); }
   if (!open) el?.remove();
   refreshList();
@@ -386,7 +387,7 @@ export const notesFeature = {
       notes.forEach(n => { n.owner ??= me(); n.share ??= "private"; n.users ??= []; });
       views = foundry.utils.deepClone(game.settings.get(MODULE_ID, VIEWS) ?? {});
       loadLinks();
-      notes.filter(n => n.open).forEach(n => { if (!document.getElementById(`crafter-note-${n.id}`)) mountNote(n); });
+      notes.filter(n => n.open).forEach(n => { if (!byId(`crafter-note-${n.id}`)) mountNote(n); });
       syncOthers();
       announceShares();
       scheduleMirror(2000);

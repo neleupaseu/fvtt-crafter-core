@@ -13,6 +13,7 @@ import { showIntro } from "../features/intro.mjs";
 import { getRuleProfile, PROFILE_CHANGED } from "../api/rule-profiles.mjs";
 import { openProfileEditor } from "../tools/profile-editor.mjs";
 import { openThemeEditor } from "../tools/theme-editor.mjs";
+import { openSceneDefaults } from "../features/scene-defaults.mjs";
 import { getTheme, currentThemeId, THEMES_CHANGED } from "../api/themes.mjs";
 import { exportChat, defaultTitle } from "../tools/chat-export.mjs";
 import { openTagEditor } from "../features/handout.mjs";
@@ -54,7 +55,8 @@ export class FeaturePanel extends HandlebarsApplicationMixin(ApplicationV2) {
       clearDefaults: FeaturePanel.#onClearDefaults,
       showIntro: () => showIntro(),
       openProfile: () => openProfileEditor(),
-      openTheme: () => openThemeEditor()
+      openTheme: () => openThemeEditor(),
+      openSceneDefaults: () => openSceneDefaults()
     }
   };
 

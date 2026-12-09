@@ -44,6 +44,8 @@ registerRuleProfile({
   dice: [{ faces: 100, label: "판정 (d100)", dir: "low", outcomes: [
     { label: "대성공", min: 1, max: 1, tone: "good" },
     { label: "대실패", min: 96, max: 100, tone: "bad" }] }],
+  // 채팅 팔레트: 목표값 이하 성공일 때 더 좋은 등급 (목표값 ÷ div 이하)
+  levels: [{ label: "극단적 성공", div: 5 }, { label: "어려운 성공", div: 2 }],
   reward: { icon: "🎲", label: "보너스 주사위", amount: 1, note: "다음 판정 하나에 보너스 주사위 1개를 받아요." }
 });
 registerRuleProfile({

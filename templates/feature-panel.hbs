@@ -159,6 +159,12 @@
       {{#if isGM}}<div class="crafter-tool__actions"><button type="button" class="crafter-btn-primary" data-action="openProfile"><i class="fa-solid fa-pen"></i> 룰 프로필 편집</button></div>{{/if}}
     </section>
 
+    {{#if isGM}}<section class="crafter-tool">
+      <h3 class="crafter-tool__title"><i class="fa-solid fa-map"></i> 장면 기본값 <small>(GM)</small></h3>
+      <p class="crafter-tool__desc">잘 맞춰 둔 장면의 격자·여백·시야·조명·처음 화면 위치를 저장해 두면 <strong>새로 만드는 장면</strong>에 자동으로 들어가요. 장면 목록에서 장면을 우클릭해도 저장할 수 있어요.</p>
+      <div class="crafter-tool__actions"><button type="button" class="crafter-btn-primary" data-action="openSceneDefaults"><i class="fa-solid fa-map"></i> 장면 기본값</button></div>
+    </section>{{/if}}
+
     <section class="crafter-tool">
       <h3 class="crafter-tool__title"><i class="fa-solid fa-stethoscope"></i> 자가 진단</h3>
       <p class="crafter-tool__desc">지금 Foundry에서 각 기능이 제대로 붙었는지 확인해요. 뭔가 이상하면 진단 파일을 받아 보내 주세요. 도크 끝 청진기 아이콘으로도 바로 할 수 있어요.</p>

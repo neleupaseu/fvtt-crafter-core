@@ -16,6 +16,8 @@ import { recapFeature } from "./recap.mjs";
 import { spotlightFeature } from "./spotlight.mjs";
 import { timerFeature } from "./timer.mjs";
 import { calculatorFeature } from "./calculator.mjs";
+import { chatPaletteFeature } from "./chat-palette.mjs";
+import { sceneDefaultsFeature } from "./scene-defaults.mjs";
 import { diceStatsFeature } from "./dice-stats.mjs";
 import { diagButtonFeature } from "../tools/diagnostics.mjs";
 import { chatStyleFeature, typingFeature, commandsFeature } from "./chat-tools.mjs";
@@ -151,6 +153,13 @@ export function registerBuiltinFeatures() {
   });
 
   registerFeature({
+    id: "chat-palette", category: "chat", scope: "world", default: true,
+    title: "채팅 팔레트",
+    description: "코코포리아처럼 캐릭터마다 판정 줄을 적어 두고 누르면 바로 굴려요. 예: CC<={SAN} 이성 판정, 1d100<={회피} 회피, 2d6+3 피해. {이름}에는 능력치·기능 값이 자동으로 들어가고, 성공·실패는 룰 프로필 기준으로 판정해요. 채팅 버튼 줄, 도구 메뉴, Alt+P로 열어요.",
+    ...chatPaletteFeature
+  });
+
+  registerFeature({
     id: "command-autocomplete", category: "chat", default: true,
     title: "명령어 자동완성",
     description: "채팅에 /를 치면 기본 명령어와 나만의 명령어 후보가 떠요. ↑↓로 고르고 Tab으로 채워요.",
@@ -273,6 +282,13 @@ export function registerBuiltinFeatures() {
     title: "계산기",
     description: "도크 '도구' 버튼에서 여는 작은 계산기예요. 테마 색을 따르고, 키보드로도 입력할 수 있어요. 최근 계산 5개를 눌러 다시 쓸 수 있어요.",
     ...calculatorFeature
+  });
+
+  registerFeature({
+    id: "scene-defaults", category: "etc", scope: "world", default: true,
+    title: "장면 기본값 (GM)",
+    description: "잘 맞춰 둔 장면의 격자·여백·시야·조명·처음 화면 위치 등을 저장해 두면 새 장면에 자동으로 들어가요. 장면 목록 우클릭 메뉴나 기능 관리 > 도구 탭에서 저장해요. 복제하거나 가져온 장면은 건드리지 않아요.",
+    ...sceneDefaultsFeature
   });
 
   /* ─────────── 화면 정리 ─────────── */
