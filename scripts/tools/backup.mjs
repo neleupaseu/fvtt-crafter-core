@@ -104,7 +104,7 @@ export function exportBackup(ids) {
   }
   const file = {
     kind: "crafter-backup",
-    readme: "Crafter Core Essential 백업 파일이에요. 기능 관리(Ctrl+Shift+K) > 도구 > 데이터 백업 > 불러오기에서 항목을 골라 되살릴 수 있어요.",
+    readme: "neleupaseu's Crafter Core Essential 백업 파일이에요. 기능 관리(Ctrl+Shift+K) > 도구 > 데이터 백업 > 불러오기에서 항목을 골라 되살릴 수 있어요.",
     version: game.modules.get(MODULE_ID)?.version, world: game.world?.title, system: game.system?.id,
     createdAt: new Date().toISOString(), by: game.user.name, sections: out
   };

@@ -1,4 +1,4 @@
-# Crafter Core Essential
+# neleupaseu's Crafter Core Essential
 
 룰과 무관하게 쓰는 **공통 기본 틀** 모듈입니다. Foundry VTT v13~v14 대상(v14.371 기준으로 작성).
 각 룰 스레드(크툴루의 부름 7판, Triangle Agency 등)의 특수 모듈은 이 코어 위에 얹습니다.
@@ -14,7 +14,7 @@ Foundry 첫 화면 **Add-on Modules > Install Module** 아래 **Manifest URL**�
 https://raw.githubusercontent.com/neleupaseu/fvtt-crafter-core/main/module.json
 ```
 
-설치 뒤 월드에 들어가 **설정 > 모듈 관리**에서 `Crafter Core Essential`을 켭니다. 처음 접속하면 튜토리얼이 자동으로 시작됩니다.
+설치 뒤 월드에 들어가 **설정 > 모듈 관리**에서 `neleupaseu's Crafter Core Essential`을 켭니다. 처음 접속하면 튜토리얼이 자동으로 시작됩니다.
 업데이트는 Add-on Modules 탭의 업데이트 버튼으로 받습니다. 위키·단서·설정 같은 데이터는 월드에 저장되어 있어 사라지지 않습니다.
 
 zip으로 직접 넣을 때는 릴리스의 `crafter-core.zip`을 풀어 `Data/modules/crafter-core/module.json`이 되도록 넣고 Foundry를 다시 켭니다.
