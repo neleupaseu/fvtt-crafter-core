@@ -28,6 +28,8 @@ import { initWorldStore } from "./net/world-store.mjs";
 import { openWiki } from "./features/wiki.mjs";
 import { openClueBoard } from "./features/clue-board.mjs";
 import { createNote } from "./features/notes.mjs";
+import { startTimer, stopTimer } from "./features/timer.mjs";
+import { registerToolEntry } from "./features/tools-menu.mjs";
 import { openShareDialog, openTagEditor } from "./features/handout.mjs";
 import { openChatSettings } from "./features/chat-tools.mjs";
 
@@ -62,6 +64,7 @@ const api = Object.freeze({
   registerCard,
   getAdvantages, addAdvantage, ADVANTAGE_HOOK,
   openDiceStats: () => openDiceStats(),
+  startTimer, stopTimer, registerToolEntry,
   // 관리
   registerBackupSection,
   startTutorial: () => showIntro(),

@@ -6,7 +6,7 @@ import { dockSlot, cornerSlot, cleanupDock, whenReady } from "../ui/overlay.mjs"
  * 처음 사용자 튜토리얼: 켜진 기능의 버튼을 하나씩 비추며 쓰는 법을 알려 준다.
  * 처음 접속하면 자동으로 시작하고, 오른쪽 위 ? 버튼이나 기능 관리 > 도구 탭에서 다시 볼 수 있다.
  */
-const TOUR_VERSION = 2;
+const TOUR_VERSION = 3;
 const SETTING = "introSeen";
 
 const STEPS = [
@@ -14,6 +14,7 @@ const STEPS = [
   { f: ["safety-cards", "recap"], sel: "#crafter-cards-btn", title: "카드", text: "X카드(익명으로 장면 넘기기), 자리비움, 쉬는시간, 지난 이야기를 여기서 내요. 불편한 장면은 이유 없이 X카드를 내도 괜찮아요." },
   { f: ["clue-board", "wiki", "notes", "dice-stats"], sel: "#crafter-records-btn", title: "기록", text: "단서 보드, 위키, 나만 보는 메모, 주사위 통계를 여기서 열어요." },
   { f: "spotlight", sel: "#crafter-stage-btn", title: "연출", text: "보이스로 대사할 때 내 캐릭터를 화면에 크게 띄워요. 내 토큰을 Alt+클릭하거나 Alt+V를 눌러도 돼요. 한 번 더 하면 내려가요." },
+  { f: "timer", sel: "#crafter-tools-btn", title: "도구", text: "타이머 같은 진행 도구를 여기서 꺼내요. 진행 중인 타이머는 도크 위에 작게 떠요." },
   { f: "recap", sel: "#crafter-adv-chip", optional: true, title: "어드밴티지", text: "지난 이야기를 재생하면 받는 보상이에요. 눌러서 쓰면 채팅에 기록돼요." },
   { f: "connection-status", sel: "#crafter-conn", title: "접속 상태", text: "오른쪽 위에 내 지연 시간과 접속 인원이 보여요. 마우스를 올리면 모두의 상태가 보여요." },
   { f: ["chat-style", "typing-indicator", "custom-commands"], sel: ".crafter-chat-gear", title: "채팅 꾸미기", text: "이름·글자 색, '입력 중' 문구, 나만의 명령어를 정해요." },

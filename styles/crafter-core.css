@@ -356,7 +356,10 @@ html.crafter-reduce-motion *::after {
 .crafter-away__reason, .crafter-away__time { display: block; color: var(--o-mu); }
 
 /* 오른쪽 위 모서리: 접속 상태·도움말·진단 */
-#crafter-corner { position: fixed; top: 8px; right: 12px; z-index: 60; font-family: var(--crafter-font); word-break: keep-all; pointer-events: none; }
+/* 투명한 여백(아래·왼쪽)이 마우스를 먼저 받아, 위쪽 가장자리에 마우스를 대면 펼쳐지는 장면 탐색 바(Carolingian UI 등)가
+ * 이 버튼들에 다가갈 때 튀어나오지 않는다. 장면 탐색 바보다 위층이라 바가 펼쳐져도 버튼은 눌린다. */
+#crafter-corner { position: fixed; top: 0; right: 12px; z-index: 99; padding: 8px 6px 22px 28px; margin-right: -6px;
+  font-family: var(--crafter-font); word-break: keep-all; pointer-events: auto; }
 #crafter-corner > * { pointer-events: auto; }
 #crafter-corner .crafter-dock__item:has(#crafter-conn) { order: 1; }
 #crafter-corner .crafter-dock__item:has(#crafter-help-btn) { order: 2; }
@@ -389,7 +392,7 @@ html.crafter-reduce-motion *::after {
 
 /* ═════════════ 토스트 (위쪽 가운데) ═════════════ */
 #crafter-toasts {
-  position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 200;
+  position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 9400;
   display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none;
   font-family: var(--crafter-font); word-break: keep-all;
 }
@@ -412,11 +415,11 @@ html.crafter-reduce-motion *::after {
 
 /* ═════════════ 가운데 창 (배경 살짝 어둡게, 클릭은 통과) ═════════════ */
 .crafter-center {
-  position: fixed; inset: 0; z-index: 150; display: grid; place-items: center; pointer-events: none;
+  position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; pointer-events: none;
   font-family: var(--crafter-font); word-break: keep-all;
 }
 .crafter-center.is-dim { background: rgb(0 0 0 / 38%); animation: crafter-fade 0.2s ease-out; }
-.crafter-center.is-modal { pointer-events: auto; background: rgb(0 0 0 / 50%); z-index: 210; }
+.crafter-center.is-modal { pointer-events: auto; background: rgb(0 0 0 / 50%); z-index: 9200; }
 .crafter-center__panel {
   pointer-events: auto; min-width: 300px; max-width: 440px; padding: 22px 24px; text-align: center;
   background: var(--o-bg); color: var(--o-tx); border: 1px solid var(--o-bd); border-top: 4px solid var(--tone, var(--crafter-accent));
@@ -479,7 +482,7 @@ html.crafter-reduce-motion *::after {
 
 /* ═════════════ X카드 (전체 화면) ═════════════ */
 #crafter-xcard {
-  position: fixed; inset: 0; z-index: 300; display: grid; place-items: center;
+  position: fixed; inset: 0; z-index: 9500; display: grid; place-items: center;
   background: radial-gradient(circle at center, rgb(120 10 15 / 55%), rgb(0 0 0 / 75%));
   animation: crafter-fade 0.2s ease-out; font-family: var(--crafter-font); word-break: keep-all;
 }
@@ -541,7 +544,7 @@ html.crafter-reduce-motion *::after {
 /* 받는 쪽 핸드아웃 */
 .crafter-handout {
   position: fixed; top: calc(12vh + var(--offset, 0px)); left: calc(50% + var(--offset, 0px)); transform: translateX(-50%);
-  z-index: 120; width: min(520px, 80vw); max-height: 76vh; display: flex; flex-direction: column;
+  z-index: 100; width: min(520px, 80vw); max-height: 76vh; display: flex; flex-direction: column;
   background: var(--o-bg); color: var(--o-tx); border: 1px solid var(--o-bd); border-radius: 14px; overflow: hidden;
   box-shadow: var(--crafter-shadow-lg); animation: crafter-pop 0.2s ease-out;
   font-family: var(--crafter-font); word-break: keep-all;
@@ -688,7 +691,7 @@ html.crafter-reduce-motion *::after {
 
 .crafter-wiki-link { color: var(--crafter-accent); text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
 .crafter-wiki-tip {
-  position: fixed; z-index: 400; max-width: 300px; padding: 8px 12px; pointer-events: none;
+  position: fixed; z-index: 9700; max-width: 300px; padding: 8px 12px; pointer-events: none;
   background: var(--o-bg); color: var(--o-tx); border: 1px solid var(--o-bd); border-radius: var(--crafter-radius-lg); box-shadow: var(--crafter-shadow-lg);
   font: 13px/1.55 var(--crafter-font); word-break: keep-all;
 }
@@ -721,7 +724,7 @@ html.crafter-reduce-motion *::after {
 
 /* ═════════════ 명령어 자동완성 ═════════════ */
 .crafter-autocomplete {
-  position: fixed; z-index: 400; overflow: hidden;
+  position: fixed; z-index: 9700; overflow: hidden;
   background: var(--o-bg); color: var(--o-tx); border: 1px solid var(--o-bd); border-radius: var(--crafter-radius-lg); box-shadow: var(--crafter-shadow-lg);
   font: 13px/1.4 var(--crafter-font);
 }
@@ -761,7 +764,7 @@ html.crafter-reduce-motion *::after {
 .crafter-note.style-window .crafter-note__text { font-size: 13px; }
 
 .crafter-note-menu {
-  position: fixed; z-index: 500; display: flex; flex-direction: column; gap: 2px; width: 190px; padding: 6px;
+  position: fixed; z-index: 9700; display: flex; flex-direction: column; gap: 2px; width: 190px; padding: 6px;
   background: var(--o-bg); color: var(--o-tx); border: 1px solid var(--o-bd); border-radius: var(--crafter-radius-lg); box-shadow: var(--crafter-shadow-lg);
   font: 13px var(--crafter-font);
 }
@@ -776,11 +779,23 @@ html.crafter-reduce-motion *::after {
 .crafter-noteslist__new button { flex: 1; height: 30px; margin: 0; border: 1px solid var(--o-bd); border-radius: var(--crafter-radius); background: none; color: var(--o-tx); cursor: pointer; }
 .crafter-noteslist ul { list-style: none; margin: 0; padding: 0; }
 .crafter-noteslist li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--o-bd); }
-.crafter-noteslist__dot { width: 10px; height: 10px; border-radius: 3px; }
+.crafter-noteslist__dot { flex: 0 0 10px; width: 10px; height: 10px; border-radius: 3px; background: var(--dot, var(--o-mu)); }
+.crafter-noteslist h4 { margin: 12px 0 2px; font-size: 12px; color: var(--o-mu); font-weight: 700; }
+.crafter-noteslist h4 small { font-weight: 400; }
+.crafter-noteslist__share { color: var(--o-mu); font-size: 11px; }
+.crafter-noteslist .crafter-icon-btn { width: 26px; height: 26px; }
+.crafter-noteslist .crafter-icon-btn:hover { color: var(--crafter-accent); border-color: var(--crafter-accent); }
+.crafter-noteslist .crafter-icon-btn.is-danger:hover { color: var(--crafter-x); border-color: var(--crafter-x); }
+.crafter-note__share { font-size: 11px; opacity: 0.6; }
+.crafter-note__owner { font-size: 11px; opacity: 0.7; white-space: nowrap; }
+.crafter-note__title.is-readonly { display: flex; align-items: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crafter-note.is-readonly .crafter-note__text { cursor: default; }
 .crafter-noteslist__name { flex: 1; }
 .crafter-noteslist small { color: var(--o-mu); }
 .crafter-noteslist__empty { color: var(--o-mu); justify-content: center; }
 .crafter-noteslist__all { display: flex; justify-content: flex-end; gap: 12px; margin-top: 6px; }
+.crafter-noteslist__all .crafter-link { margin-left: 0; font-size: 12px; color: var(--o-mu); }
+.crafter-noteslist__all .crafter-link:hover { color: var(--crafter-accent); }
 .crafter-imgpick__thumbs { flex-wrap: wrap; overflow: visible; }
 .crafter-imgpick__thumb { position: relative; }
 .crafter-imgpick__thumb button {
@@ -844,7 +859,7 @@ html.crafter-reduce-motion *::after {
 #crafter-cards-menu:has(> :only-child) { grid-template-columns: 118px; }
 
 /* ═════════════ 자가 진단 팝업 ═════════════ */
-.crafter-diag-pop { position: fixed; right: var(--crafter-corner-right, 12px); top: 48px; z-index: 220; width: 340px; max-height: 70vh; display: flex; flex-direction: column;
+.crafter-diag-pop { position: fixed; right: var(--crafter-corner-right, 12px); top: 48px; z-index: 9100; width: 340px; max-height: 70vh; display: flex; flex-direction: column;
   padding: 12px 14px; background: var(--o-bg); color: var(--o-tx); border: 1px solid var(--o-bd); border-top: 3px solid var(--crafter-good);
   border-radius: var(--crafter-radius-lg); box-shadow: var(--crafter-shadow-lg); font-family: var(--crafter-font); animation: crafter-pop 0.15s ease-out; }
 .crafter-diag-pop.has-fail { border-top-color: var(--crafter-poor); }
@@ -862,7 +877,7 @@ html.crafter-reduce-motion *::after {
 .crafter-diag-pop footer .is-primary { background: var(--crafter-accent); color: var(--crafter-accent-text); border: 0; font-weight: 700; }
 
 /* ═════════════ 튜토리얼 ═════════════ */
-#crafter-tour { position: fixed; inset: 0; z-index: 300; font-family: var(--crafter-font); word-break: keep-all; }
+#crafter-tour { position: fixed; inset: 0; z-index: 9600; font-family: var(--crafter-font); word-break: keep-all; }
 .crafter-tour__hole { position: fixed; border-radius: var(--crafter-radius-lg); box-shadow: 0 0 0 9999px rgb(0 0 0 / 58%); border: 2px solid var(--crafter-accent);
   transition: all 0.3s cubic-bezier(.2,.8,.2,1); pointer-events: none; animation: crafter-tour-pulse 1.6s ease-in-out infinite; }
 #crafter-tour.is-centered .crafter-tour__hole { left: 50% !important; top: 50% !important; width: 0; height: 0; border: 0; animation: none; }
@@ -945,7 +960,7 @@ html.crafter-reduce-motion *::after {
 .crafter-stage-menu__empty { margin: 4px; font-size: 12px; color: var(--o-mu); }
 
 /* ═════════════ 지난 이야기 ═════════════ */
-#crafter-recap { position: fixed; inset: 0; z-index: 250; background: radial-gradient(ellipse at center, rgb(8 8 10 / 82%), rgb(0 0 0 / 94%));
+#crafter-recap { position: fixed; inset: 0; z-index: 9300; background: radial-gradient(ellipse at center, rgb(8 8 10 / 82%), rgb(0 0 0 / 94%));
   opacity: 0; transition: opacity 0.6s ease; color: var(--crafter-recap-text); font-family: var(--crafter-font-display); word-break: keep-all; }
 #crafter-recap.is-in { opacity: 1; }
 .crafter-recap__stage { position: absolute; inset: 12vh 15vw; display: grid; place-items: center; }
@@ -965,7 +980,7 @@ html.crafter-reduce-motion *::after {
 .crafter-recap__controls button { width: auto; height: 30px; padding: 0 12px; margin: 0; font-size: 12px; background: rgb(255 255 255 / 8%); color: var(--crafter-recap-text); border: 1px solid rgb(255 255 255 / 20%); }
 
 /* 어드밴티지 획득 연출: 짧고 키치하게 */
-#crafter-reward { position: fixed; left: 50%; top: 22vh; z-index: 260; transform: translateX(-50%); text-align: center; pointer-events: none;
+#crafter-reward { position: fixed; left: 50%; top: 22vh; z-index: 9350; transform: translateX(-50%); text-align: center; pointer-events: none;
   font-family: var(--crafter-font); animation: crafter-reward-in 0.55s cubic-bezier(.2,1.6,.4,1) both; }
 #crafter-reward.is-out { animation: crafter-reward-out 0.5s ease-in forwards; }
 .crafter-reward__main { display: flex; align-items: center; justify-content: center; gap: 10px; }
@@ -1069,3 +1084,21 @@ html.crafter-reduce-motion .crafter-recap__para { animation: crafter-credit-fade
 .cc-table input, .cc-table select, .cc-card__head input, .cc-row input, .cc-row select, .cc-field input { box-sizing: border-box; min-width: 0; }
 :where(.cc-ui, .crafter-panel, .crafter-window) button.cc-link { font-size: 12px; }
 .cc-preview__toast { max-width: 100%; min-width: 0; box-sizing: border-box; }
+
+/* ═════════════ 타이머 (도크 위 알약) ═════════════ */
+.crafter-timer {
+  position: relative; display: flex; align-items: center; gap: 8px; min-width: 180px; max-width: 260px; height: 30px; padding: 0 6px 0 10px; overflow: hidden;
+  background: color-mix(in srgb, var(--o-bg) 90%, transparent); color: var(--o-tx); border: 1px solid var(--o-bd); border-radius: 999px;
+  box-shadow: var(--crafter-shadow-sm); font-size: 13px; backdrop-filter: blur(6px);
+}
+.crafter-timer > i { color: var(--crafter-accent); }
+.crafter-timer.is-private > i { color: var(--o-mu); }
+.crafter-timer__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crafter-timer__clock { font-weight: 700; font-variant-numeric: tabular-nums; }
+.crafter-timer__stop { width: 22px; height: 22px; padding: 0; border: none; border-radius: 50%; background: none; color: var(--o-mu); box-shadow: none; }
+.crafter-timer__stop:hover { color: var(--crafter-danger); background: color-mix(in srgb, var(--crafter-danger) 12%, transparent); }
+.crafter-timer__bar { position: absolute; left: 0; bottom: 0; height: 2px; width: calc(var(--p, 1) * 100%); background: var(--crafter-accent); transition: width 0.25s linear; }
+.crafter-timer.is-low { border-color: var(--crafter-warn); }
+.crafter-timer.is-low .crafter-timer__clock, .crafter-timer.is-low > i { color: var(--crafter-warn); }
+.crafter-timer.is-done { border-color: var(--crafter-danger); animation: crafter-pulse 0.9s ease-in-out 4; }
+.crafter-timer.is-done .crafter-timer__clock, .crafter-timer.is-done > i { color: var(--crafter-danger); }

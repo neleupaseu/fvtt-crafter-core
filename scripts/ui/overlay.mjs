@@ -14,7 +14,7 @@ export function getDock() {
   if (dock?.isConnected) return dock;
   dock = document.createElement("div");
   dock.id = "crafter-dock";
-  dock.innerHTML = `<div class="crafter-dock__stack" data-slot="stack"></div><div class="crafter-dock__row" data-slot="row"></div>`;
+  dock.innerHTML = `<div class="crafter-dock__stack" data-slot="timers"></div><div class="crafter-dock__stack" data-slot="stack"></div><div class="crafter-dock__row" data-slot="row"></div>`;
   document.body.append(dock);
   // 메뉴는 한 번에 하나만: 다른 메뉴 버튼을 누르면 열려 있던 메뉴를 먼저 닫는다
   dock.addEventListener("click", ev => {
@@ -73,9 +73,10 @@ export function positionCorner() {
 function freeRight(start) {
   if (typeof document.elementsFromPoint !== "function") return start;
   const r = corner.getBoundingClientRect();
-  const w = r.width || 130, top = r.top || 8, h = r.height || 30;
+  const w = (r.width || 160) - 34, top = 8, h = 30;   // 바깥 투명 여백을 빼고 버튼 줄만 본다
   const ignore = el => el === document.documentElement || el === document.body || corner.contains(el)
-    || el.matches?.("canvas, #board, #interface, #ui-top, #ui-middle, #ui-right, #ui-left, #ui-bottom, .crafter-diag-pop, #crafter-diag-pop");
+    || el.matches?.("canvas, #board, #interface, #ui-top, #ui-middle, #ui-right, #ui-left, #ui-bottom, .crafter-diag-pop, #crafter-diag-pop")
+    || !!el.closest?.("#scene-navigation, #navigation");   // 마우스를 대면 펼쳐지는 장면 탐색 바는 피할 대상이 아니다
   const busy = right => {
     const x0 = window.innerWidth - right - w;
     for (const fx of [0.02, 0.35, 0.65, 0.98]) for (const fy of [0.1, 0.5, 0.95, 1.4]) {

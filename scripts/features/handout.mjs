@@ -1,3 +1,4 @@
+import { bringToFront } from "../ui/window.mjs";
 import { MODULE_ID } from "../constants.mjs";
 import { isEnabled } from "./registry.mjs";
 import { onSocket, emitSocket } from "../net/socket.mjs";
@@ -252,7 +253,8 @@ function showHandout({ title, blocks, autoClose, from }) {
   el.querySelector(".crafter-handout__close").addEventListener("click", close);
   if (autoClose) setTimeout(close, autoClose * 1000);
   makeDraggable(el, el.querySelector(".crafter-handout__head"));
-  el.addEventListener("mousedown", () => { el.style.zIndex = String(120 + stackIndex++); });
+  bringToFront(el);
+  el.addEventListener("pointerdown", () => bringToFront(el));
 }
 
 function makeDraggable(el, handle) {

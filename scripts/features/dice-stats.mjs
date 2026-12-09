@@ -2,7 +2,7 @@ import { MODULE_ID } from "../constants.mjs";
 import { isEnabled, getFeatureState } from "./registry.mjs";
 import { getRuleProfile, diceRuleFor, PROFILE_CHANGED } from "../api/rule-profiles.mjs";
 import { esc } from "../ui/overlay.mjs";
-import { floatingWindow } from "../ui/window.mjs";
+import { floatingWindow, bringToFront } from "../ui/window.mjs";
 import { registerRecordEntry, refreshRecordsButton } from "./records.mjs";
 
 /**
@@ -87,7 +87,7 @@ async function reset(which) {
 
 export function openDiceStats() {
   if (!game.user.isGM && opts().playersView === false) return ui.notifications.warn("GM이 주사위 통계를 비공개로 해 두었어요.");
-  if (win?.el.isConnected) { win.el.style.zIndex = "999"; return renderWindow(); }
+  if (win?.el.isConnected) { bringToFront(win.el); return renderWindow(); }
   win = floatingWindow({ id: "crafter-dice", title: "주사위 통계", icon: "fa-solid fa-dice-d20", className: "crafter-dice", w: 560, h: 560,
     onClose: () => { win = null; } });
   // 내용만큼만 높이를 잡는다 (사람이 많으면 화면 80%까지 늘고 그 뒤로는 스크롤)

@@ -49,7 +49,8 @@ settingSection("dice", "주사위 통계", "이번 세션·전체 누적 굴림 
   d => `${Object.keys(d?.diceStats?.total?.users ?? {}).length}명 기록`);
 settingSection("userData", "플레이어 표시 설정", "채팅 이름·글자 색, 입력 중 문구 (GM이 대신 저장한 몫)", ["userData"]);
 settingSection("myFeatures", "내 기능 설정", "나에게만 적용되는 기능의 켜짐/꺼짐·옵션 (폰트, 테마 등)", ["featuresClient"], "client", () => "설정");
-settingSection("notes", "내 메모", "개인 메모장 내용·위치·스타일", ["notes"], "client");
+settingSection("notes", "내 메모", "개인 메모장 내용·위치·스타일·공개 범위", ["notes"], "client");
+settingSection("sharedNotes", "모두의 메모 (서버 사본)", "플레이어들이 쓴 메모의 서버 사본과 공개 범위 (GM 열람용)", ["store.notes"]);
 settingSection("commands", "나만의 명령어", "채팅 명령어 별칭", ["customCommands"], "client");
 settingSection("myPresets", "내 프리셋", "내가 저장한 기능 프리셋", ["myPresets"], "client");
 settingSection("recapDraft", "지난 이야기 초안", "마지막으로 쓴 지난 이야기 제목·줄거리", ["recapDraft"], "client", () => "초안");

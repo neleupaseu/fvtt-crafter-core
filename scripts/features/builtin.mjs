@@ -14,6 +14,7 @@ import { autocompleteFeature } from "./autocomplete.mjs";
 import { introFeature } from "./intro.mjs";
 import { recapFeature } from "./recap.mjs";
 import { spotlightFeature } from "./spotlight.mjs";
+import { timerFeature } from "./timer.mjs";
 import { diceStatsFeature } from "./dice-stats.mjs";
 import { diagButtonFeature } from "../tools/diagnostics.mjs";
 import { chatStyleFeature, typingFeature, commandsFeature } from "./chat-tools.mjs";
@@ -253,6 +254,17 @@ export function registerBuiltinFeatures() {
       { key: "autoHide", label: "자동으로 내리기 (초)", type: "number", default: 0, min: 0, max: 120, step: 5, hint: "0이면 직접 내릴 때까지 떠 있어요." }
     ],
     ...spotlightFeature
+  });
+
+  registerFeature({
+    id: "timer", category: "session", scope: "world", default: true,
+    title: "타이머",
+    description: "도크 '도구' 버튼에서 카운트다운 타이머를 시작해요. 모두에게 보이는 타이머와 나만 보는 타이머가 있고, 진행 중인 타이머는 도크 위에 작게 떠요. 시간이 다 되면 소리와 알림이 나와요.",
+    options: [
+      { key: "playersShared", label: "플레이어도 모두에게 보이는 타이머 시작", type: "boolean", default: true },
+      { key: "sound", label: "끝날 때 소리", type: "boolean", default: true }
+    ],
+    ...timerFeature
   });
 
   /* ─────────── 화면 정리 ─────────── */

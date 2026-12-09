@@ -17,7 +17,8 @@ const opts = () => getFeatureState(FEATURE).options;
 const reward = () => getRuleProfile().reward;
 export const ADVANTAGE_HOOK = "crafterCore.advantageChanged";
 
-const SPEED = { slow: 1.4, normal: 1, fast: 0.7 };
+// 0.9.8: 전체 흐름을 3배 빠르게 (사용자 요청)
+const SPEED = { slow: 1.4 / 3, normal: 1 / 3, fast: 0.7 / 3 };
 const leaderId = () => (game.users.activeGM ?? game.users.find(u => u.isGM && u.active))?.id;
 const isLeader = () => leaderId() === game.user.id;
 
