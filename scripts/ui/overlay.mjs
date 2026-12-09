@@ -110,7 +110,7 @@ export function formModal({ title, icon, tone = "info", intro = "", fields, subm
       if (f.type === "checkbox") return `<label class="crafter-check"><input type="checkbox" name="${f.name}" ${f.checked ? "checked" : ""}> ${esc(f.label)}</label>`;
       if (f.type === "radio") return `<fieldset class="crafter-radio"><legend>${esc(f.label)}</legend>${f.choices.map((c, i) =>
         `<label><input type="radio" name="${f.name}" value="${esc(c.value)}" ${i === 0 ? "checked" : ""}> ${esc(c.label)}${c.hint ? `<small>${esc(c.hint)}</small>` : ""}</label>`).join("")}</fieldset>`;
-      if (f.type === "textarea") return `<label class="crafter-field"><span>${esc(f.label)}</span><textarea name="${f.name}" rows="3" maxlength="300" placeholder="${esc(f.placeholder ?? "")}"></textarea></label>`;
+      if (f.type === "textarea") return `<label class="crafter-field"><span>${esc(f.label)}</span><textarea name="${f.name}" rows="${f.rows ?? 3}" maxlength="${f.maxlength ?? 1000}" placeholder="${esc(f.placeholder ?? "")}">${esc(f.value ?? "")}</textarea></label>`;
       const extra = f.type === "number" ? `min="${f.min ?? 0}" max="${f.max ?? 999}" step="1"` : `maxlength="120"`;
       return `<label class="crafter-field"><span>${esc(f.label)}</span><input type="${f.type}" name="${f.name}" value="${esc(f.value ?? "")}" ${extra} placeholder="${esc(f.placeholder ?? "")}">${f.suffix ? `<em>${esc(f.suffix)}</em>` : ""}</label>`;
     }).join("");
