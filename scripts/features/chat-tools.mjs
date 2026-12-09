@@ -3,6 +3,7 @@ import { isEnabled, getFeatureState } from "./registry.mjs";
 import { onSocket, emitSocket } from "../net/socket.mjs";
 import { getUserData, setUserData, USER_DATA_CHANGED } from "../net/user-data.mjs";
 import { esc, whenReady, toast } from "../ui/overlay.mjs";
+import { chatInputRoots, chatInputRoot, chatInput, chatInputBox, splitParagraph } from "../ui/chat-input.mjs";
 
 /**
  * 채팅 도구 묶음
@@ -28,10 +29,7 @@ const anyChatFeature = () => [F_STYLE, F_TYPING, F_CMD].some(isEnabled);
 
 /* ═══════════════ 채팅 입력란 찾기 ═══════════════ */
 
-function chatInputs() {
-  return [...document.querySelectorAll("textarea#chat-message, .chat-form textarea, textarea[name='chat-message']")];
-}
-const isChatInput = el => el instanceof HTMLTextAreaElement && (el.id === "chat-message" || !!el.closest(".chat-form") || el.name === "chat-message");
+// v13 textarea, v14 ProseMirror 입력란 모두 ui/chat-input.mjs가 감싼다
 
 let observer = null;
 let scheduled = false;
@@ -49,8 +47,8 @@ function watchChatInput() {
 
 /** 입력란마다 설정 버튼과 입력 중 표시줄을 붙인다 */
 function decorateInputs() {
-  for (const ta of chatInputs()) {
-    const box = ta.closest("form") ?? ta.parentElement;
+  for (const root of chatInputRoots()) {
+    const box = chatInputBox(root);
     if (!box) continue;
     box.classList.add("crafter-chatbox");
     if (anyChatFeature() && !box.querySelector(":scope > .crafter-chat-gear")) {
@@ -155,29 +153,44 @@ export function getCommands() {
   return (game.settings.get(MODULE_ID, CMD_SETTING) ?? []).filter(c => c?.alias && c?.command);
 }
 
-/** "/ㄱ 1d100" → "/roll 1d100" 처럼 맨 앞 별칭만 바꾼다 */
+/** "/ㄱ 1d100" → "/roll 1d100" 처럼 맨 앞 별칭만 바꾼다. v14처럼 "<p>…</p>"로 와도 된다 */
 export function expandCommand(text) {
-  const m = /^(\S+)([\s\S]*)$/.exec(text);
+  const { pre, body, post } = splitParagraph(text);
+  const m = /^(\S+?)((?:\s|&nbsp;)[\s\S]*)?$/.exec(body);
   if (!m) return text;
   const hit = getCommands().find(c => c.alias === m[1]);
-  return hit ? `${hit.command}${m[2]}` : text;
+  if (!hit) return text;
+  const out = `${hit.command}${m[2] ?? ""}`;
+  return pre ? (out.includes("\n") ? out : `${pre}${out}${post}`) : out;
 }
 
 /* ═══════════════ 이벤트 연결 ═══════════════ */
 
 function onKeyDownCapture(ev) {
-  const ta = ev.target;
-  if (!isChatInput(ta) || ev.key !== "Enter" || ev.shiftKey || ev.isComposing) return;
-  if (isEnabled(F_CMD) && ta.value.startsWith("/")) {
-    const next = expandCommand(ta.value);
-    if (next !== ta.value) ta.value = next;
-  }
+  if (!chatInputRoot(ev.target) || ev.key !== "Enter" || ev.shiftKey || ev.isComposing) return;
   sendTyping(false);
 }
 
 function onInput(ev) {
-  if (!isChatInput(ev.target)) return;
-  sendTyping(ev.target.value.trim().length > 0);
+  const input = chatInput(ev.target);
+  if (!input) return;
+  sendTyping(input.value.trim().length > 0);
+}
+
+/** 별칭 바꾸기: 코어가 메시지를 만들기 직전(chatMessage 훅)에 가로채 바꾼 글로 다시 보낸다 */
+let expanding = false;
+function onChatMessage(chatLog, message) {
+  if (expanding || !isEnabled(F_CMD) || typeof message !== "string") return;
+  const next = expandCommand(message);
+  if (next === message) return;
+  const log = chatLog?.processMessage ? chatLog : ui.chat;
+  if (!log?.processMessage) return;
+  expanding = true;
+  Promise.resolve()
+    .then(() => log.processMessage(next))
+    .catch(err => { console.error("crafter-core | 명령어 별칭", err); toast({ icon: "fa-solid fa-triangle-exclamation", title: "명령어를 보내지 못했어요", body: String(next), tone: "danger" }); })
+    .finally(() => { expanding = false; });
+  return false;
 }
 
 let bound = false;
@@ -186,7 +199,8 @@ function bindEvents() {
   bound = true;
   window.addEventListener("keydown", onKeyDownCapture, true);   // 코어보다 먼저 별칭을 바꾸기 위해 capture 단계
   document.addEventListener("input", onInput, true);
-  document.addEventListener("focusout", ev => { if (isChatInput(ev.target) && !ev.target.value.trim()) sendTyping(false); }, true);
+  document.addEventListener("focusout", ev => { const input = chatInput(ev.target); if (input && !input.value.trim()) sendTyping(false); }, true);
+  Hooks.on("chatMessage", onChatMessage);
 }
 
 /* ═══════════════ 기능 정의 ═══════════════ */

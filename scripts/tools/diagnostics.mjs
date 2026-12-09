@@ -2,6 +2,7 @@ import { MODULE_ID } from "../constants.mjs";
 import { listFeatures, isEnabled, isActive, getFeatureErrors } from "../features/registry.mjs";
 import { onSocket, emitSocket } from "../net/socket.mjs";
 import { esc, dockSlot, cleanupDock, whenReady } from "../ui/overlay.mjs";
+import { chatInputRoots, chatInput } from "../ui/chat-input.mjs";
 
 /**
  * 자가 진단: 실제 Foundry 화면에서 각 기능이 기대하는 요소·API가 있는지 확인한다.
@@ -73,10 +74,14 @@ export async function runDiagnostics() {
   // 화면 요소
   add("화면", "접속자 목록 #players (도크 위치)", has("#players"));
   add("화면", "매크로 바 #hotbar", has("#hotbar"));
-  add("화면", "로고 #logo", has("#logo"));
-  add("화면", "채팅 입력란", has("textarea#chat-message, .chat-form textarea"));
-  add("화면", "채팅 설정 버튼 붙음", has(".crafter-chat-gear"), isEnabled("chat-style") ? "" : "관련 기능 꺼짐");
-  add("화면", "입력 중 표시줄 붙음", has(".crafter-typing:not(.is-preview)"), isEnabled("typing-indicator") ? "" : "기능 꺼짐");
+  const logo = has("#logo");
+  add("화면", "로고 #logo", logo || null, logo ? "" : "이 버전엔 로고가 없어요 (로고 숨기기 기능은 할 일 없음)");
+  const roots = chatInputRoots();
+  const ci = roots.map(r => chatInput(r)).find(Boolean);
+  add("화면", "채팅 입력란", !!ci, ci ? (ci.kind === "prosemirror" ? "v14 ProseMirror 입력란" : "textarea 입력란") : roots.length ? "입력란은 있지만 편집 영역을 못 찾음" : "");
+  const gearOn = ["chat-style", "typing-indicator", "custom-commands"].some(isEnabled);
+  add("화면", "채팅 설정 버튼 붙음", gearOn ? has(".crafter-chat-gear") : null, gearOn ? "" : "관련 기능 꺼짐");
+  add("화면", "입력 중 표시줄 붙음", isEnabled("typing-indicator") ? has(".crafter-typing:not(.is-preview)") : null, isEnabled("typing-indicator") ? "" : "기능 꺼짐");
   add("화면", "도크(카드·기록·접속)", has("#crafter-dock"));
   add("화면", "채팅 메시지 머리줄 .message-header", has(".chat-message .message-header") || !document.querySelector(".chat-message"), document.querySelector(".chat-message") ? "" : "메시지가 없어 확인 못 함");
 

@@ -1,6 +1,7 @@
 import { isEnabled } from "./registry.mjs";
 import { getCommands } from "./chat-tools.mjs";
 import { esc } from "../ui/overlay.mjs";
+import { chatInput } from "../ui/chat-input.mjs";
 
 /**
  * 명령어 자동완성: 채팅 입력란에서 "/"로 시작하는 첫 단어를 치면 후보 목록을 띄운다.
@@ -27,7 +28,6 @@ export const CORE_COMMANDS = [
   { cmd: "/me", desc: "행동 묘사 (짧게)" }
 ];
 
-const isChatInput = el => el instanceof HTMLTextAreaElement && (el.id === "chat-message" || !!el.closest(".chat-form"));
 
 let box = null, items = [], active = -1, input = null;
 
@@ -40,8 +40,8 @@ function candidates(word) {
 
 function close() { box?.remove(); box = null; items = []; active = -1; }
 
-function open(ta, list) {
-  input = ta;
+function open(ci, list) {
+  input = ci;
   items = list;
   if (!box) {
     box = document.createElement("div");
@@ -58,7 +58,7 @@ function open(ta, list) {
   box.innerHTML = list.map((c, i) => `<div class="crafter-autocomplete__item${i === active ? " is-active" : ""}${c.mine ? " is-mine" : ""}" data-i="${i}" role="option">
     <code>${esc(c.cmd)}</code><span>${esc(c.desc)}</span>${c.mine ? '<em>내 명령어</em>' : ""}</div>`).join("")
     + `<div class="crafter-autocomplete__hint">Tab 채우기 · ↑↓ 고르기 · Esc 닫기</div>`;
-  const r = ta.getBoundingClientRect();
+  const r = ci.root.getBoundingClientRect();
   box.style.left = `${r.left}px`;
   box.style.width = `${Math.max(240, r.width)}px`;
   box.style.bottom = `${window.innerHeight - r.top + 6}px`;
@@ -70,31 +70,32 @@ function choose(i) {
   const rest = input.value.replace(/^\S*/, "");
   input.value = `${c.cmd}${rest.startsWith(" ") ? rest : ` ${rest}`}`.replace(/\s+$/, " ");
   input.focus();
-  input.setSelectionRange(input.value.length, input.value.length);
   close();
 }
 
-function update(ta) {
+function update(ci) {
   if (!isEnabled(FEATURE)) return close();
-  const m = /^(\/\S*)$/.exec(ta.value);
+  const m = /^(\/\S*)$/.exec(ci.value);
   if (!m) return close();
   const list = candidates(m[1]);
   if (!list.length) return close();
   if (active >= list.length) active = -1;
-  open(ta, list);
+  open(ci, list);
 }
 
 export const autocompleteFeature = {
   setup() {
-    document.addEventListener("input", ev => { if (isChatInput(ev.target)) update(ev.target); }, true);
-    document.addEventListener("focusout", ev => { if (isChatInput(ev.target)) setTimeout(close, 120); }, true);
+    // v14 ProseMirror는 input 이벤트가 편집 영역에서 올라온다
+    document.addEventListener("input", ev => { const ci = chatInput(ev.target); if (ci) update(ci); }, true);
+    document.addEventListener("focusout", ev => { if (chatInput(ev.target)) setTimeout(close, 120); }, true);
     // 코어보다 먼저 키를 받아야 Enter/Tab을 가로챌 수 있다
     window.addEventListener("keydown", ev => {
-      if (!box || !isChatInput(ev.target) || ev.isComposing) return;
+      const ci = box && !ev.isComposing ? chatInput(ev.target) : null;
+      if (!ci) return;
       if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
         ev.preventDefault(); ev.stopPropagation();
         active = (active + (ev.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
-        open(ev.target, items);
+        open(ci, items);
       } else if (ev.key === "Tab" || (ev.key === "Enter" && active >= 0)) {
         ev.preventDefault(); ev.stopImmediatePropagation();
         choose(active >= 0 ? active : 0);

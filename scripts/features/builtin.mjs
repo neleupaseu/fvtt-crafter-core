@@ -283,7 +283,7 @@ export function registerBuiltinFeatures() {
   registerFeature({
     id: "hide-logo", category: "layout",
     title: "Foundry 로고 숨기기",
-    description: "왼쪽 위 Foundry 로고를 숨겨 화면을 넓게 씁니다.",
+    description: "왼쪽 위 Foundry 로고를 숨겨 화면을 넓게 씁니다. (v14는 로고가 원래 없어 효과가 없어요)",
     source: "Minimal UI(MIT) 아이디어 참고",
     ...cssFeature("crafter-hide-logo")
   });

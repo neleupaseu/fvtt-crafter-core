@@ -2,6 +2,7 @@ import { MODULE_ID } from "../constants.mjs";
 import { isEnabled, getFeatureState } from "./registry.mjs";
 import { emitSocket } from "../net/socket.mjs";
 import { esc } from "../ui/overlay.mjs";
+import { chatInputRoot } from "../ui/chat-input.mjs";
 
 /**
  * 채팅 이미지: 채팅 입력란에 이미지를 붙여넣거나 끌어다 놓으면,
@@ -11,7 +12,7 @@ import { esc } from "../ui/overlay.mjs";
 const FEATURE = "chat-images";
 const IMG_EXT = /\.(png|jpe?g|gif|webp|avif|svg)(\?.*)?$/i;
 
-const isChatInput = el => el instanceof HTMLTextAreaElement && (el.id === "chat-message" || !!el.closest(".chat-form"));
+const isChatInput = el => !!chatInputRoot(el);
 
 /* ───────── 이미지 준비: 업로드 권한이 있으면 서버에 올리고, 없으면 압축해서 메시지에 넣는다 ───────── */
 
@@ -165,7 +166,7 @@ function onPaste(ev) {
 
 function onDrop(ev) {
   if (!isEnabled(FEATURE)) return;
-  const ta = ev.target.closest?.(".chat-form, #chat-message, .crafter-chatbox, #crafter-imgpick");
+  const ta = chatInputRoot(ev.target) ?? ev.target.closest?.(".chat-form, .crafter-chatbox, #crafter-imgpick");
   if (!ta) return;
   picker?.classList.remove("is-over");
   const files = [...(ev.dataTransfer?.files ?? [])].filter(f => f.type.startsWith("image/"));
