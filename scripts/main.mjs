@@ -1,3 +1,4 @@
+import { initDiagnostics } from "./tools/diagnostics.mjs";
 import { MODULE_ID, API_VERSION, HOOKS } from "./constants.mjs";
 import { registerSettings, getSetting, setSetting } from "./api/settings.mjs";
 import { registerRuleset, getRuleset, listRulesets, getActiveRuleset } from "./api/rulesets.mjs";
@@ -77,6 +78,7 @@ Hooks.once("setup", () => {
   initSocket();
   initUserData();
   initWorldStore();
+  initDiagnostics();
   activateFeatures();
 });
 

@@ -1,8 +1,12 @@
 import { MODULE_ID } from "../constants.mjs";
 import {
   listFeatures, listCategories, getFeatureState, canEdit,
-  setFeatureEnabled, setFeatureOption, resetFeature
+  setFeatureEnabled, setFeatureOption, resetFeature,
+  applyPreset, publishClientDefaults, hasClientDefaults
 } from "../features/registry.mjs";
+import { runDiagnostics, reportText } from "../tools/diagnostics.mjs";
+import { exportWorldData, exportMyData, importData } from "../tools/backup.mjs";
+import { showIntro } from "../features/intro.mjs";
 import { exportChat, defaultTitle } from "../tools/chat-export.mjs";
 import { openTagEditor } from "../features/handout.mjs";
 
@@ -26,7 +30,16 @@ export class FeaturePanel extends HandlebarsApplicationMixin(ApplicationV2) {
       toggleDetails: FeaturePanel.#onToggleDetails,
       switchTab: FeaturePanel.#onSwitchTab,
       exportChat: FeaturePanel.#onExportChat,
-      editTags: () => openTagEditor()
+      editTags: () => openTagEditor(),
+      applyPreset: FeaturePanel.#onPreset,
+      runDiag: FeaturePanel.#onRunDiag,
+      copyDiag: FeaturePanel.#onCopyDiag,
+      exportWorld: () => exportWorldData(),
+      exportMine: () => exportMyData(),
+      importData: () => importData(),
+      publishDefaults: FeaturePanel.#onPublishDefaults,
+      clearDefaults: FeaturePanel.#onClearDefaults,
+      showIntro: () => showIntro()
     }
   };
 
@@ -44,6 +57,8 @@ export class FeaturePanel extends HandlebarsApplicationMixin(ApplicationV2) {
   #tab = "features";
   #expanded = new Set();
   #hookId = null;
+  #diag = null;
+  #diagRunning = false;
 
   async _prepareContext(options) {
     const isGM = game.user.isGM;
@@ -79,6 +94,14 @@ export class FeaturePanel extends HandlebarsApplicationMixin(ApplicationV2) {
       categories, isGM, total, enabledCount, query: this.#query,
       tab: this.#tab, isFeaturesTab: this.#tab === "features", isToolsTab: this.#tab === "tools",
       exportTitle: defaultTitle(),
+      hasDefaults: hasClientDefaults(),
+      diag: this.#diag && groupDiag(this.#diag),
+      diagRunning: this.#diagRunning,
+      diagSummary: this.#diag && {
+        ok: this.#diag.filter(x => x.ok === true).length,
+        fail: this.#diag.filter(x => x.ok === false).length,
+        skip: this.#diag.filter(x => x.ok == null).length
+      },
       messageCount: game.messages?.contents.filter(m => m.visible).length ?? 0
     };
   }
@@ -164,6 +187,47 @@ export class FeaturePanel extends HandlebarsApplicationMixin(ApplicationV2) {
     } finally { target.disabled = false; }
   }
 
+  static async #onPreset(event, target) {
+    const preset = target.dataset.preset;
+    const label = { light: "가볍게", default: "기본", all: "모두 켜기" }[preset];
+    const ok = await foundry.applications.api.DialogV2.confirm({
+      window: { title: `프리셋: ${label}` },
+      content: `<p>내가 바꿀 수 있는 기능 전체에 <strong>${label}</strong> 프리셋을 적용할까요?</p>
+        <p class="hint">${game.user.isGM ? "월드 기능(모두에게 적용)도 함께 바뀌어요." : "내 화면에만 적용돼요."}</p>`
+    });
+    if (!ok) return;
+    await applyPreset(preset);
+    ui.notifications.info(`프리셋 '${label}'을 적용했어요.`);
+  }
+
+  static async #onRunDiag() {
+    this.#diagRunning = true;
+    await this.render();
+    try { this.#diag = await runDiagnostics(); }
+    catch (err) { this.#diag = [{ group: "진단", name: "진단 실행", ok: false, detail: err?.message ?? String(err) }]; }
+    this.#diagRunning = false;
+    this.render();
+  }
+
+  static async #onCopyDiag() {
+    if (!this.#diag) return;
+    const text = reportText(this.#diag);
+    try { await navigator.clipboard.writeText(text); ui.notifications.info("진단 결과를 복사했어요."); }
+    catch { console.log(text); ui.notifications.warn("복사가 막혀서 콘솔(F12)에 출력했어요."); }
+  }
+
+  static async #onPublishDefaults() {
+    await publishClientDefaults(false);
+    ui.notifications.info("내 개인 설정을 플레이어 기본값으로 배포했어요. 직접 바꾼 적 없는 기능에만 적용돼요.");
+    this.render();
+  }
+
+  static async #onClearDefaults() {
+    await publishClientDefaults(true);
+    ui.notifications.info("플레이어 기본값 배포를 취소했어요.");
+    this.render();
+  }
+
   static #onToggleDetails(event, target) {
     const card = target.closest("[data-feature-id]");
     const id = card?.dataset.featureId;
@@ -192,6 +256,17 @@ function prepareOption(feature, opt, value, editable) {
     min: opt.min, max: opt.max, step: opt.step ?? 1,
     choices: Object.entries(choices).map(([k, label]) => ({ value: k, label: loc(label), selected: k === value }))
   };
+}
+
+function groupDiag(results) {
+  const groups = [];
+  for (const r of results) {
+    let g = groups.at(-1);
+    if (!g || g.name !== r.group) groups.push(g = { name: r.group, items: [] });
+    g.items.push({ ...r, cls: r.ok === true ? "ok" : r.ok === false ? "fail" : "skip",
+      icon: r.ok === true ? "fa-circle-check" : r.ok === false ? "fa-circle-xmark" : "fa-circle-minus" });
+  }
+  return groups;
 }
 
 function applyFilter(el, query) {

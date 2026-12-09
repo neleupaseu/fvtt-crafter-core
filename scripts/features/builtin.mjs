@@ -11,6 +11,7 @@ import { wikiFeature } from "./wiki.mjs";
 import { clueBoardFeature } from "./clue-board.mjs";
 import { notesFeature, NOTE_STYLES } from "./notes.mjs";
 import { autocompleteFeature } from "./autocomplete.mjs";
+import { introFeature } from "./intro.mjs";
 import { chatStyleFeature, typingFeature, commandsFeature } from "./chat-tools.mjs";
 
 /** 초상화 모양은 html 속성으로 바꿔서 이미 표시된 메시지에도 바로 반영되게 한다. */
@@ -252,5 +253,12 @@ export function registerBuiltinFeatures() {
     title: "움직임 줄이기",
     description: "창 열림, 펼침 같은 화면 애니메이션을 줄여 어지러움과 부하를 덜어 줍니다.",
     ...cssFeature("crafter-reduce-motion")
+  });
+
+  registerFeature({
+    id: "intro", category: "a11y", default: true,
+    title: "처음 사용자 안내",
+    description: "처음 접속한 사람에게 켜진 기능의 버튼 위치와 쓰는 법을 한 장으로 보여 줍니다. 한 번 닫으면 다시 뜨지 않아요. (도구 탭에서 다시 보기)",
+    ...introFeature
   });
 }

@@ -14,6 +14,13 @@
     <input type="search" name="crafter-search" value="{{query}}" placeholder="{{localize "CRAFTER.Panel.Search"}}" aria-label="{{localize "CRAFTER.Panel.Search"}}">
   </header>
 
+  <div class="crafter-presets">
+    <span>한 번에:</span>
+    <button type="button" data-action="applyPreset" data-preset="light" title="저사양용. 유리 효과 끄고 움직임 줄이기, 나머지는 기본값"><i class="fa-solid fa-feather"></i> 가볍게</button>
+    <button type="button" data-action="applyPreset" data-preset="default" title="처음 설치한 상태로"><i class="fa-solid fa-rotate-left"></i> 기본</button>
+    <button type="button" data-action="applyPreset" data-preset="all" title="모든 기능 켜기"><i class="fa-solid fa-bolt"></i> 모두 켜기</button>
+  </div>
+
   <p class="crafter-panel__legend">
     <span class="crafter-badge client">{{localize "CRAFTER.Panel.ScopeClient"}}</span> {{localize "CRAFTER.Panel.LegendClient"}}
     <span class="crafter-badge world">{{localize "CRAFTER.Panel.ScopeWorld"}}</span> {{localize "CRAFTER.Panel.LegendWorld"}}
@@ -126,13 +133,58 @@
       </form>
     </section>
 
+    <section class="crafter-tool">
+      <h3 class="crafter-tool__title"><i class="fa-solid fa-stethoscope"></i> 자가 진단</h3>
+      <p class="crafter-tool__desc">지금 Foundry에서 각 기능이 제대로 붙었는지 확인해요. 뭔가 이상하면 결과를 복사해서 보내 주세요.</p>
+      <div class="crafter-tool__actions">
+        <button type="button" class="crafter-btn-primary" data-action="runDiag" {{#if diagRunning}}disabled{{/if}}>
+          <i class="fa-solid {{#if diagRunning}}fa-spinner fa-spin{{else}}fa-play{{/if}}"></i> {{#if diagRunning}}확인 중…{{else}}진단 실행{{/if}}</button>
+        {{#if diag}}<button type="button" data-action="copyDiag"><i class="fa-solid fa-copy"></i> 결과 복사</button>{{/if}}
+      </div>
+      {{#if diag}}
+      <p class="crafter-diag__summary"><span class="ok">정상 {{diagSummary.ok}}</span> · <span class="fail">문제 {{diagSummary.fail}}</span> · <span class="skip">해당 없음 {{diagSummary.skip}}</span></p>
+      <div class="crafter-diag">
+        {{#each diag}}
+        <h4>{{name}}</h4>
+        <ul>{{#each items}}<li class="{{cls}}"><i class="fa-solid {{icon}}"></i><span class="crafter-diag__name">{{name}}</span>{{#if detail}}<span class="crafter-diag__detail">{{detail}}</span>{{/if}}</li>{{/each}}</ul>
+        {{/each}}
+      </div>
+      {{/if}}
+    </section>
+
+    <section class="crafter-tool">
+      <h3 class="crafter-tool__title"><i class="fa-solid fa-box-archive"></i> 데이터 백업</h3>
+      <p class="crafter-tool__desc">위키·단서 보드·태그·기능 설정(월드)과 메모·명령어·개인 설정(나)을 JSON 파일로 저장하고 되살려요. 월드를 옮기거나 모듈을 다시 깔 때 쓰세요.</p>
+      <div class="crafter-tool__actions">
+        {{#if isGM}}<button type="button" class="crafter-btn-primary" data-action="exportWorld"><i class="fa-solid fa-globe"></i> 월드 데이터 저장</button>{{/if}}
+        <button type="button" data-action="exportMine"><i class="fa-solid fa-user"></i> 내 데이터 저장</button>
+        <button type="button" data-action="importData"><i class="fa-solid fa-file-import"></i> 불러오기</button>
+      </div>
+    </section>
+
     {{#if isGM}}
+    <section class="crafter-tool">
+      <h3 class="crafter-tool__title"><i class="fa-solid fa-users-gear"></i> 플레이어 기본값</h3>
+      <p class="crafter-tool__desc">지금 내 <strong>개인</strong> 기능 설정(한글 폰트, 테마, 메모 등)을 플레이어들의 기본값으로 배포해요. 플레이어가 직접 바꾼 기능은 건드리지 않아요.
+        {{#if hasDefaults}}<br><strong>현재 배포 중이에요.</strong>{{/if}}</p>
+      <div class="crafter-tool__actions">
+        <button type="button" class="crafter-btn-primary" data-action="publishDefaults"><i class="fa-solid fa-share-from-square"></i> {{#if hasDefaults}}다시 배포{{else}}내 설정 배포{{/if}}</button>
+        {{#if hasDefaults}}<button type="button" data-action="clearDefaults"><i class="fa-solid fa-xmark"></i> 배포 취소</button>{{/if}}
+      </div>
+    </section>
+
     <section class="crafter-tool">
       <h3 class="crafter-tool__title"><i class="fa-solid fa-tags"></i> 플레이어 태그</h3>
       <p class="crafter-tool__desc">핸드아웃 빠른 공개에서 태그로 여러 명을 한 번에 고를 수 있어요. 예: 탐사자팀, 1층, 비밀조직</p>
       <div class="crafter-tool__actions"><button type="button" class="crafter-btn-primary" data-action="editTags"><i class="fa-solid fa-tags"></i> 태그 관리</button></div>
     </section>
     {{/if}}
+
+    <section class="crafter-tool">
+      <h3 class="crafter-tool__title"><i class="fa-solid fa-hand-sparkles"></i> 사용 안내</h3>
+      <p class="crafter-tool__desc">처음 접속했을 때 보여 준 기능 안내를 다시 볼 수 있어요.</p>
+      <div class="crafter-tool__actions"><button type="button" data-action="showIntro"><i class="fa-solid fa-circle-question"></i> 안내 다시 보기</button></div>
+    </section>
   </div>
   {{/if}}
 </div>

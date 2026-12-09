@@ -36,6 +36,8 @@ import { MODULE_ID } from "../constants.mjs";
  */
 
 const STATE_KEYS = { client: "featuresClient", world: "featuresWorld" };
+const CLIENT_DEFAULTS = "clientDefaults";   // GM이 정한 '개인 설정' 기본값 (플레이어가 직접 바꾸기 전까지 적용)
+const errors = new Map();                  // id → 마지막 오류 메시지
 
 const categories = new Map();
 const features = new Map();
@@ -73,6 +75,43 @@ export function registerFeatureSettings() {
       onChange: () => { if (ready) reconcile(); }
     });
   }
+  game.settings.register(MODULE_ID, CLIENT_DEFAULTS, {
+    scope: "world", config: false, type: Object, default: {},
+    onChange: () => { if (ready) reconcile(); }
+  });
+}
+
+/** GM: 지금 내 개인 설정을 플레이어 기본값으로 (null이면 초기화) */
+export async function publishClientDefaults(clear = false) {
+  if (!game.user.isGM) return;
+  return game.settings.set(MODULE_ID, CLIENT_DEFAULTS, clear ? {} : readState("client"));
+}
+export function hasClientDefaults() {
+  return Object.keys(game.settings.get(MODULE_ID, CLIENT_DEFAULTS) ?? {}).length > 0;
+}
+export const getFeatureErrors = () => new Map(errors);
+export const isActive = id => active.has(id);
+
+/** 프리셋: 내가 바꿀 수 있는 기능들에 한꺼번에 적용 */
+export async function applyPreset(preset) {
+  const next = { client: readState("client"), world: readState("world") };
+  for (const f of features.values()) {
+    if (!canEdit(f)) continue;
+    const st = next[f.scope];
+    if (preset === "default") { delete st[f.id]; continue; }
+    const base = getFeatureState(f.id);
+    const opts = { ...base.options };
+    let enabled = preset === "all" ? true : f.default;
+    if (preset === "light") {
+      if (f.id === "reduce-motion") enabled = true;
+      if (f.id === "theme") opts.glass = false;
+      if (f.id === "korean-font") enabled = true;
+    }
+    if (f.id === "theme") opts.glass = preset === "all" ? base.options.glass : false;
+    st[f.id] = { enabled, options: opts };
+  }
+  await game.settings.set(MODULE_ID, STATE_KEYS.client, next.client);
+  if (game.user.isGM) await game.settings.set(MODULE_ID, STATE_KEYS.world, next.world);
 }
 
 function readState(scope) {
@@ -83,7 +122,9 @@ function readState(scope) {
 export function getFeatureState(id) {
   const f = features.get(id);
   if (!f) return null;
-  const saved = readState(f.scope)[id] ?? {};
+  const own = readState(f.scope)[id];
+  const gmDefault = f.scope === "client" ? game.settings.get(MODULE_ID, CLIENT_DEFAULTS)?.[id] : null;
+  const saved = own ?? gmDefault ?? {};
   const options = {};
   for (const opt of f.options) options[opt.key] = saved.options?.[opt.key] ?? opt.default;
   return { enabled: saved.enabled ?? f.default, options };
@@ -147,7 +188,9 @@ export function reconcile({ force = false } = {}) {
         else { f.disable?.(ctx); f.enable?.(ctx); }
         active.set(f.id, optsKey);
       }
+      errors.delete(f.id);
     } catch (err) {
+      errors.set(f.id, err?.message ?? String(err));
       console.error(`crafter-core | 기능 "${f.id}" 적용 실패`, err);
     }
   }
@@ -158,7 +201,7 @@ export function reconcile({ force = false } = {}) {
 export function activateFeatures() {
   for (const f of features.values()) {
     try { f.setup?.(makeContext(f)); }
-    catch (err) { console.error(`crafter-core | 기능 "${f.id}" setup 실패`, err); }
+    catch (err) { errors.set(f.id, `setup: ${err?.message ?? err}`); console.error(`crafter-core | 기능 "${f.id}" setup 실패`, err); }
   }
   ready = true;
   reconcile();
