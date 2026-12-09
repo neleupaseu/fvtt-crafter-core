@@ -1,5 +1,54 @@
 @import url("https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;700&family=Nanum+Pen+Script&display=swap");
 
+/* ═════════════ 디자인 토큰 ═════════════
+ * Crafter 화면은 이 변수만 써서 그린다. 테마(기본 제공·사용자 테마)가 값을 바꾼다.
+ * 기능이 꺼져 있어도 Crafter 화면은 기본 다크 값으로 일관되게 보인다. */
+:root {
+  --crafter-bg: #15171c; --crafter-surface: #1d2027; --crafter-surface-2: #262a33; --crafter-border: #343945;
+  --crafter-text: #e7e9ee; --crafter-text-muted: #9aa2b1; --crafter-accent: #7aa2f7; --crafter-accent-text: #0e1014;
+  --crafter-danger: #e5484d; --crafter-success: #3fb68b; --crafter-info: #6e8efb; --crafter-warn: #e5b931; --crafter-gold: #d4a65a;
+  --crafter-radius: 8px; --crafter-shadow-alpha: 40%; --crafter-ui-scale: 100%;
+  --crafter-font: "Noto Sans KR", sans-serif; --crafter-font-display: "Noto Serif KR", serif;
+  --crafter-recap-text: #efe9dc;
+  /* 파생 값 */
+  --crafter-radius-sm: calc(var(--crafter-radius) * 0.75);
+  --crafter-radius-lg: calc(var(--crafter-radius) * 1.5);
+  --crafter-shadow-sm: 0 2px 8px rgb(0 0 0 / calc(var(--crafter-shadow-alpha) * 0.75));
+  --crafter-shadow: 0 6px 24px rgb(0 0 0 / var(--crafter-shadow-alpha));
+  --crafter-shadow-lg: 0 12px 36px rgb(0 0 0 / calc(var(--crafter-shadow-alpha) * 1.3));
+  --crafter-ring: 0 0 0 2px color-mix(in srgb, var(--crafter-accent) 45%, transparent);
+  --crafter-ease: cubic-bezier(.2, .8, .2, 1);
+}
+
+/* 공통 부품: Crafter 화면 안의 버튼·입력칸·스크롤바를 한 모양으로.
+ * :where()라 우선순위가 0이어서 각 부품의 개별 스타일이 언제든 이긴다. */
+:where(#crafter-dock, #crafter-toasts, .crafter-center, .crafter-window, .crafter-diag-pop, #crafter-tour, #crafter-recap, .crafter-panel, .cc-ui, .crafter-autocomplete) {
+  font-family: var(--crafter-font); word-break: keep-all; color: var(--crafter-text);
+  scrollbar-width: thin; scrollbar-color: var(--crafter-border) transparent;
+}
+:where(#crafter-dock, #crafter-toasts, .crafter-center, .crafter-window, .crafter-diag-pop, #crafter-tour, #crafter-recap, .crafter-panel, .cc-ui) :where(button) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: auto; height: 28px; margin: 0; padding: 0 12px;
+  font: inherit; font-size: 12.5px; line-height: 1.2; color: var(--crafter-text); background: var(--crafter-surface-2);
+  border: 1px solid var(--crafter-border); border-radius: var(--crafter-radius-sm); box-shadow: none; cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.1s;
+}
+:where(#crafter-dock, #crafter-toasts, .crafter-center, .crafter-window, .crafter-diag-pop, #crafter-tour, #crafter-recap, .crafter-panel, .cc-ui) :where(button):hover { border-color: var(--crafter-accent); }
+:where(#crafter-dock, #crafter-toasts, .crafter-center, .crafter-window, .crafter-diag-pop, #crafter-tour, #crafter-recap, .crafter-panel, .cc-ui) :where(button):active { transform: translateY(1px); }
+:where(#crafter-dock, #crafter-toasts, .crafter-center, .crafter-window, .crafter-diag-pop, #crafter-tour, #crafter-recap, .crafter-panel, .cc-ui) :where(button.is-primary, .crafter-btn-primary) {
+  background: var(--crafter-accent); color: var(--crafter-accent-text); border-color: transparent; font-weight: 700;
+}
+:where(#crafter-dock, #crafter-toasts, .crafter-center, .crafter-window, .crafter-diag-pop, #crafter-tour, #crafter-recap, .crafter-panel, .cc-ui) :where(button.is-primary, .crafter-btn-primary):hover { filter: brightness(1.08); }
+:where(.crafter-center, .crafter-window, .crafter-diag-pop, .crafter-panel, .cc-ui) :where(input[type=text], input[type=number], input[type=search], select, textarea) {
+  min-height: 28px; padding: 0 8px; font: inherit; font-size: 13px; color: var(--crafter-text); background: var(--crafter-bg);
+  border: 1px solid var(--crafter-border); border-radius: var(--crafter-radius-sm);
+}
+:where(.crafter-center, .crafter-window, .crafter-diag-pop, .crafter-panel, .cc-ui) :where(textarea) { padding: 6px 8px; }
+:where(.crafter-center, .crafter-window, .crafter-diag-pop, .crafter-panel, .cc-ui) :where(input, select, textarea):focus { outline: none; border-color: var(--crafter-accent); box-shadow: var(--crafter-ring); }
+:where(.crafter-center, .crafter-window, .crafter-diag-pop, .crafter-panel, .cc-ui) :where(input[type=checkbox], input[type=radio], input[type=range]) { accent-color: var(--crafter-accent); }
+:where(.crafter-center, .crafter-window, .crafter-diag-pop, .crafter-panel, .cc-ui) :where(h2, h3, h4) { font-family: var(--crafter-font); border: 0; color: var(--crafter-text); }
+/* Crafter 화면 크기: 위치를 계산하는 바깥 틀은 두고 안쪽만 키운다 (기능 관리 창은 Foundry가 다루므로 제외) */
+.crafter-dock__stack, .crafter-dock__row, .crafter-toast, .crafter-center__panel, .crafter-window__body, .crafter-diag-pop > * { zoom: var(--crafter-ui-scale); }
+
 /* ═════════════ 한국어 ═════════════ */
 html.crafter-ko-font {
   --font-body: var(--crafter-ko-font-family, "Noto Sans KR"), "Signika", sans-serif;
@@ -25,12 +74,6 @@ html.crafter-ko-typo .journal-entry-page .journal-page-content p { margin: 0.5em
 
 /* ═════════════ 테마 ═════════════
  * 테마는 --crafter-* 변수만 바꾼다. 레이아웃은 건드리지 않는다(Carolingian UI와 공존). */
-html.crafter-themed {
-  --crafter-bg: #16181d; --crafter-surface: #1f232b; --crafter-surface-2: #272c36;
-  --crafter-border: #343a46; --crafter-text: #e6e8ec; --crafter-text-muted: #9aa3b2;
-  --crafter-accent: #7aa2f7; --crafter-accent-text: #0f1115;
-  --crafter-radius: 8px; --crafter-shadow: 0 6px 24px rgb(0 0 0 / 35%);
-}
 html.crafter-themed .application:not(.crafter-panel),
 html.crafter-themed .app.window-app {
   border-radius: var(--crafter-radius);
@@ -72,14 +115,14 @@ html.crafter-themed.crafter-glass #chat .chat-message {
 }
 
 /* ═════════════ 판정 카드 ═════════════ */
-.crafter-card { border: 1px solid var(--crafter-border, #999); border-radius: var(--crafter-radius, 6px); padding: 6px 8px;
+.crafter-card { border: 1px solid var(--crafter-border); border-radius: var(--crafter-radius, 6px); padding: 6px 8px;
   background: var(--crafter-surface-2, transparent); color: var(--crafter-text, inherit); }
 .crafter-card__title { font-weight: 700; font-size: 1.1em; margin-bottom: 4px; color: var(--crafter-accent, inherit); }
 .crafter-card__row { display: flex; justify-content: space-between; }
 .crafter-card__outcome { margin-top: 6px; text-align: center; font-weight: 700; font-size: 1.15em; }
 .crafter-card__details { margin-top: 4px; font-size: 0.9em; opacity: 0.85; }
-.crafter-card.outcome-success .crafter-card__outcome { color: #2e7d32; }
-.crafter-card.outcome-failure .crafter-card__outcome { color: #c62828; }
+.crafter-card.outcome-success .crafter-card__outcome { color: var(--crafter-success); }
+.crafter-card.outcome-failure .crafter-card__outcome { color: var(--crafter-danger); }
 
 /* ═════════════ 채팅 초상화 ═════════════ */
 .crafter-portrait { display: none; }
@@ -87,7 +130,7 @@ html.crafter-chat-portrait .chat-message .message-header { display: flex; align-
 html.crafter-chat-portrait .crafter-portrait {
   display: block; flex: 0 0 auto;
   width: var(--crafter-portrait-size-px, 40px); height: var(--crafter-portrait-size-px, 40px);
-  object-fit: cover; object-position: top; border: 1px solid var(--crafter-border, #0005); border-radius: 6px;
+  object-fit: cover; object-position: top; border: 1px solid var(--crafter-border); border-radius: var(--crafter-radius-sm);
 }
 html[data-crafter-portrait-shape="circle"] .crafter-portrait { border-radius: 50%; }
 html[data-crafter-portrait-shape="square"] .crafter-portrait { border-radius: 0; }
@@ -105,7 +148,7 @@ html.crafter-hide-logo #logo { display: none; }
 
 /* ═════════════ 접근성 ═════════════ */
 html.crafter-focus-ring :focus-visible {
-  outline: 2px solid var(--crafter-accent, #ff9d2e) !important;
+  outline: 2px solid var(--crafter-accent) !important;
   outline-offset: 2px;
 }
 html.crafter-reduce-motion *,
@@ -119,15 +162,15 @@ html.crafter-reduce-motion *::after {
 
 /* ═════════════ 기능 관리 창 ═════════════ */
 .crafter-panel {
-  --p-bg: var(--crafter-bg, #16181d);
-  --p-surface: var(--crafter-surface, #1f232b);
-  --p-surface-2: var(--crafter-surface-2, #272c36);
-  --p-border: var(--crafter-border, #343a46);
-  --p-text: var(--crafter-text, #e6e8ec);
-  --p-muted: var(--crafter-text-muted, #9aa3b2);
-  --p-accent: var(--crafter-accent, #7aa2f7);
-  --p-accent-text: var(--crafter-accent-text, #0f1115);
-  font-family: var(--crafter-ko-font-family, "Noto Sans KR"), sans-serif;
+  --p-bg: var(--crafter-bg);
+  --p-surface: var(--crafter-surface);
+  --p-surface-2: var(--crafter-surface-2);
+  --p-border: var(--crafter-border);
+  --p-text: var(--crafter-text);
+  --p-muted: var(--crafter-text-muted);
+  --p-accent: var(--crafter-accent);
+  --p-accent-text: var(--crafter-accent-text);
+  font-family: var(--crafter-font);
   word-break: keep-all;
 }
 .crafter-panel .window-content { padding: 0; background: var(--p-bg); color: var(--p-text); }
@@ -141,7 +184,7 @@ html.crafter-reduce-motion *::after {
 .crafter-panel__summary strong { color: var(--p-accent); font-size: 1.2em; }
 .crafter-panel__header input[type=search] {
   flex: 1; max-width: 280px; height: 32px; padding: 0 10px;
-  background: var(--p-bg); color: var(--p-text); border: 1px solid var(--p-border); border-radius: 6px;
+  background: var(--p-bg); color: var(--p-text); border: 1px solid var(--p-border); border-radius: var(--crafter-radius-sm);
 }
 .crafter-panel__legend { margin: 0; padding: 8px 16px; font-size: 0.85em; color: var(--p-muted); border-bottom: 1px solid var(--p-border); }
 
@@ -157,7 +200,7 @@ html.crafter-reduce-motion *::after {
 
 .crafter-feature {
   margin-bottom: 8px; padding: 12px 14px;
-  background: var(--p-surface); border: 1px solid var(--p-border); border-radius: 10px;
+  background: var(--p-surface); border: 1px solid var(--p-border); border-radius: var(--crafter-radius-lg);
   border-left: 3px solid var(--p-border);
   transition: border-color 0.15s;
 }
@@ -171,8 +214,8 @@ html.crafter-reduce-motion *::after {
   display: inline-block; padding: 1px 7px; border-radius: 999px;
   font-size: 0.72em; font-weight: 500; line-height: 1.6; border: 1px solid var(--p-border); color: var(--p-muted);
 }
-.crafter-badge.world { color: #f0b86e; border-color: #f0b86e66; }
-.crafter-badge.client { color: #8fd3a8; border-color: #8fd3a866; }
+.crafter-badge.world { color: var(--crafter-warn); border-color: color-mix(in srgb, var(--crafter-warn) 40%, transparent); }
+.crafter-badge.client { color: var(--crafter-success); border-color: color-mix(in srgb, var(--crafter-success) 40%, transparent); }
 .crafter-badge.module { color: var(--p-accent); border-color: color-mix(in srgb, var(--p-accent) 40%, transparent); }
 
 /* 스위치 */
@@ -207,7 +250,7 @@ html.crafter-reduce-motion *::after {
 .crafter-option__control { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
 .crafter-option__control select,
 .crafter-option__control input[type=text] {
-  width: 100%; height: 28px; background: var(--p-bg); color: var(--p-text); border: 1px solid var(--p-border); border-radius: 6px;
+  width: 100%; height: 28px; background: var(--p-bg); color: var(--p-text); border: 1px solid var(--p-border); border-radius: var(--crafter-radius-sm);
 }
 .crafter-option__control input[type=range] { flex: 1; accent-color: var(--p-accent); }
 .crafter-option__control output { min-width: 3em; text-align: right; font-variant-numeric: tabular-nums; color: var(--p-muted); }
@@ -226,17 +269,17 @@ html.crafter-reduce-motion *::after {
 .crafter-tabs { display: flex; gap: 4px; padding: 8px 12px 0; background: var(--p-surface); border-bottom: 1px solid var(--p-border); }
 .crafter-tabs button {
   width: auto; height: auto; margin: 0 0 -1px; padding: 8px 14px; border: 1px solid transparent; border-bottom: none;
-  border-radius: 8px 8px 0 0; background: none; color: var(--p-muted); box-shadow: none; font-weight: 500; cursor: pointer;
+  border-radius: var(--crafter-radius) 8px 0 0; background: none; color: var(--p-muted); box-shadow: none; font-weight: 500; cursor: pointer;
 }
 .crafter-tabs button.is-active { background: var(--p-bg); color: var(--p-text); border-color: var(--p-border); }
-.crafter-tool { margin-top: 12px; padding: 14px 16px; background: var(--p-surface); border: 1px solid var(--p-border); border-radius: 10px; }
+.crafter-tool { margin-top: 12px; padding: 14px 16px; background: var(--p-surface); border: 1px solid var(--p-border); border-radius: var(--crafter-radius-lg); }
 .crafter-tool__title { margin: 0 0 4px; padding: 0; border: none; font-size: 1.1em; }
 .crafter-tool__title i { color: var(--p-accent); margin-right: 4px; }
 .crafter-tool__desc { margin: 0 0 12px; color: var(--p-muted); }
 .crafter-tool__actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; margin-top: 12px; }
 .crafter-tool__actions > button { width: auto; flex: 0 0 auto; }
 .crafter-btn-primary {
-  width: auto; height: 34px; padding: 0 16px; border: none; border-radius: 8px;
+  width: auto; height: 34px; padding: 0 16px; border: none; border-radius: var(--crafter-radius);
   background: var(--p-accent); color: var(--p-accent-text); font-weight: 700; cursor: pointer;
 }
 .crafter-btn-primary:disabled { opacity: 0.6; cursor: wait; }
@@ -244,10 +287,9 @@ html.crafter-reduce-motion *::after {
 
 /* ═════════════ 공통 오버레이 팔레트 ═════════════ */
 :root {
-  --crafter-x: #e5484d; --crafter-away: #6e8efb; --crafter-break: #3fb68b; --crafter-recap: #d4a65a;
-  --crafter-good: #3fb68b; --crafter-fair: #e5b931; --crafter-poor: #e5484d;
-  --o-bg: var(--crafter-surface, #1f232b); --o-bd: var(--crafter-border, #343a46);
-  --o-tx: var(--crafter-text, #e6e8ec); --o-mu: var(--crafter-text-muted, #9aa3b2);
+  --crafter-x: var(--crafter-danger); --crafter-away: var(--crafter-info); --crafter-break: var(--crafter-success); --crafter-recap: var(--crafter-gold);
+  --crafter-good: var(--crafter-success); --crafter-fair: var(--crafter-warn); --crafter-poor: var(--crafter-danger);
+  --o-bg: var(--crafter-surface); --o-bd: var(--crafter-border); --o-tx: var(--crafter-text); --o-mu: var(--crafter-text-muted);
 }
 .tone-x { --tone: var(--crafter-x); }
 .tone-away { --tone: var(--crafter-away); }
@@ -255,12 +297,12 @@ html.crafter-reduce-motion *::after {
 .tone-recap { --tone: var(--crafter-recap); }
 .tone-good { --tone: var(--crafter-good); }
 .tone-poor { --tone: var(--crafter-poor); }
-.tone-info { --tone: var(--crafter-accent, #7aa2f7); }
+.tone-info { --tone: var(--crafter-accent); }
 
 /* ═════════════ 도크 (왼쪽 아래, 접속자 목록 위) ═════════════ */
 #crafter-dock {
   position: fixed; z-index: 60; display: flex; flex-direction: column; gap: 6px; align-items: flex-start;
-  font-family: var(--crafter-ko-font-family, "Noto Sans KR"), sans-serif; word-break: keep-all; pointer-events: none;
+  font-family: var(--crafter-font); word-break: keep-all; pointer-events: none;
 }
 #crafter-dock > * { pointer-events: auto; }
 .crafter-dock__stack { display: flex; flex-direction: column; gap: 4px; }
@@ -271,22 +313,22 @@ html.crafter-reduce-motion *::after {
 .crafter-dock-btn, .crafter-conn {
   display: inline-flex; align-items: center; gap: 6px; width: auto; height: 30px; padding: 0 10px; margin: 0;
   background: color-mix(in srgb, var(--o-bg) 88%, transparent); color: var(--o-tx);
-  border: 1px solid var(--o-bd); border-radius: 999px; box-shadow: 0 2px 8px rgb(0 0 0 / 30%);
+  border: 1px solid var(--o-bd); border-radius: 999px; box-shadow: var(--crafter-shadow-sm);
   font-size: 13px; line-height: 1; cursor: pointer; backdrop-filter: blur(6px);
 }
-.crafter-dock-btn:hover, .crafter-dock-btn[aria-expanded="true"] { border-color: var(--crafter-accent, #7aa2f7); }
-.crafter-dock-btn i { color: var(--crafter-accent, #7aa2f7); }
+.crafter-dock-btn:hover, .crafter-dock-btn[aria-expanded="true"] { border-color: var(--crafter-accent); }
+.crafter-dock-btn i { color: var(--crafter-accent); }
 
 /* 카드 메뉴 */
 #crafter-cards-menu, .crafter-dock-menu {
   position: absolute; left: 0; bottom: calc(100% + 8px); display: flex; gap: 8px; padding: 8px;
-  background: var(--o-bg); border: 1px solid var(--o-bd); border-radius: 12px; box-shadow: 0 8px 28px rgb(0 0 0 / 45%);
+  background: var(--o-bg); border: 1px solid var(--o-bd); border-radius: var(--crafter-radius-lg); box-shadow: var(--crafter-shadow-lg);
   animation: crafter-pop 0.15s ease-out;
 }
 .crafter-card-tile {
   display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 118px; height: 128px; margin: 0; padding: 12px;
   background: linear-gradient(160deg, color-mix(in srgb, var(--tone) 28%, var(--o-bg)), var(--o-bg));
-  border: 1px solid color-mix(in srgb, var(--tone) 55%, transparent); border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--tone) 55%, transparent); border-radius: var(--crafter-radius-lg);
   color: var(--o-tx); text-align: left; cursor: pointer; box-shadow: none; transition: transform 0.12s, border-color 0.12s;
 }
 .crafter-card-tile:hover, .crafter-card-tile:focus-visible { transform: translateY(-3px); border-color: var(--tone); }
@@ -299,7 +341,7 @@ html.crafter-reduce-motion *::after {
   display: flex; gap: 8px; align-items: flex-start; max-width: 240px; padding: 6px 10px;
   background: color-mix(in srgb, var(--o-bg) 70%, transparent); color: var(--o-tx);
   border: 1px solid var(--o-bd); border-left: 3px solid var(--user-color, var(--crafter-away));
-  border-radius: 8px; font-size: 12px; line-height: 1.45; opacity: 0.72; transition: opacity 0.15s; backdrop-filter: blur(4px);
+  border-radius: var(--crafter-radius); font-size: 12px; line-height: 1.45; opacity: 0.72; transition: opacity 0.15s; backdrop-filter: blur(4px);
 }
 .crafter-away:hover { opacity: 1; }
 .crafter-away > i { color: var(--crafter-away); margin-top: 2px; }
@@ -316,7 +358,7 @@ html.crafter-reduce-motion *::after {
 .crafter-conn > i:not(:first-child) { color: var(--o-mu); }
 .crafter-conn__pop {
   position: absolute; left: 0; bottom: calc(100% + 8px); min-width: 200px; padding: 8px 10px; display: none;
-  background: var(--o-bg); color: var(--o-tx); border: 1px solid var(--o-bd); border-radius: 10px; box-shadow: 0 8px 28px rgb(0 0 0 / 45%); font-size: 12px;
+  background: var(--o-bg); color: var(--o-tx); border: 1px solid var(--o-bd); border-radius: var(--crafter-radius-lg); box-shadow: var(--crafter-shadow-lg); font-size: 12px;
 }
 .crafter-dock__item:hover .crafter-conn__pop, .crafter-conn:focus + .crafter-conn__pop { display: block; }
 .crafter-conn__head { color: var(--o-mu); margin-bottom: 4px; }
@@ -333,12 +375,12 @@ html.crafter-reduce-motion *::after {
 #crafter-toasts {
   position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 200;
   display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none;
-  font-family: var(--crafter-ko-font-family, "Noto Sans KR"), sans-serif; word-break: keep-all;
+  font-family: var(--crafter-font); word-break: keep-all;
 }
 .crafter-toast {
   pointer-events: auto; display: flex; gap: 10px; align-items: flex-start; min-width: 260px; max-width: 420px; padding: 10px 12px;
   background: var(--o-bg); color: var(--o-tx); border: 1px solid var(--o-bd); border-left: 4px solid var(--tone);
-  border-radius: 10px; box-shadow: 0 8px 24px rgb(0 0 0 / 40%); animation: crafter-pop 0.18s ease-out;
+  border-radius: var(--crafter-radius-lg); box-shadow: var(--crafter-shadow-lg); animation: crafter-pop 0.18s ease-out;
 }
 .crafter-toast.is-leaving { opacity: 0; transform: translateY(-6px); transition: 0.25s; }
 .crafter-toast > i { color: var(--tone); font-size: 18px; margin-top: 2px; }
@@ -347,22 +389,22 @@ html.crafter-reduce-motion *::after {
 .crafter-toast__actions { display: flex; gap: 6px; margin-top: 4px; }
 .crafter-toast__actions:empty { display: none; }
 .crafter-toast__actions button {
-  width: auto; height: 26px; padding: 0 10px; border: none; border-radius: 6px;
-  background: var(--tone); color: #0f1115; font-weight: 700; cursor: pointer;
+  width: auto; height: 26px; padding: 0 10px; border: none; border-radius: var(--crafter-radius-sm);
+  background: var(--tone); color: var(--crafter-accent-text); font-weight: 700; cursor: pointer;
 }
 .crafter-toast__close { width: 22px; height: 22px; margin: 0; padding: 0; border: none; background: none; color: var(--o-mu); box-shadow: none; cursor: pointer; }
 
 /* ═════════════ 가운데 창 (배경 살짝 어둡게, 클릭은 통과) ═════════════ */
 .crafter-center {
   position: fixed; inset: 0; z-index: 150; display: grid; place-items: center; pointer-events: none;
-  font-family: var(--crafter-ko-font-family, "Noto Sans KR"), sans-serif; word-break: keep-all;
+  font-family: var(--crafter-font); word-break: keep-all;
 }
 .crafter-center.is-dim { background: rgb(0 0 0 / 38%); animation: crafter-fade 0.2s ease-out; }
 .crafter-center.is-modal { pointer-events: auto; background: rgb(0 0 0 / 50%); z-index: 210; }
 .crafter-center__panel {
   pointer-events: auto; min-width: 300px; max-width: 440px; padding: 22px 24px; text-align: center;
   background: var(--o-bg); color: var(--o-tx); border: 1px solid var(--o-bd); border-top: 4px solid var(--tone, var(--crafter-accent));
-  border-radius: 14px; box-shadow: 0 16px 48px rgb(0 0 0 / 55%); animation: crafter-pop 0.2s ease-out;
+  border-radius: 14px; box-shadow: var(--crafter-shadow-lg); animation: crafter-pop 0.2s ease-out;
 }
 .crafter-center .crafter-center__panel { --tone: inherit; }
 .crafter-center.tone-away .crafter-center__panel { border-top-color: var(--crafter-away); }
@@ -374,10 +416,10 @@ html.crafter-reduce-motion *::after {
 .crafter-center__panel p { margin: 4px 0; color: var(--o-mu); }
 .crafter-center__panel button.is-primary {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: auto; height: 38px; margin-top: 14px; padding: 0 20px;
-  border: none; border-radius: 10px; background: var(--crafter-accent, #7aa2f7); color: var(--crafter-accent-text, #0f1115); font-weight: 700; cursor: pointer;
+  border: none; border-radius: var(--crafter-radius-lg); background: var(--crafter-accent); color: var(--crafter-accent-text); font-weight: 700; cursor: pointer;
 }
 .crafter-center.tone-away button.is-primary { background: var(--crafter-away); color: #fff; }
-.crafter-center.tone-break button.is-primary { background: var(--crafter-break); color: #0f1115; }
+.crafter-center.tone-break button.is-primary { background: var(--crafter-break); color: var(--crafter-accent-text); }
 .crafter-break__clock { margin: 10px 0 4px; font-size: 44px; font-weight: 700; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
 #crafter-break.is-ended .crafter-break__clock { color: var(--crafter-break); animation: crafter-pulse 1.2s ease-in-out 3; }
 
@@ -387,7 +429,7 @@ html.crafter-reduce-motion *::after {
 .crafter-form.tone-away { border-top-color: var(--crafter-away); }
 .crafter-form.tone-break { border-top-color: var(--crafter-break); }
 .crafter-form.tone-recap { border-top-color: var(--crafter-recap); }
-.crafter-form.tone-info { border-top-color: var(--crafter-accent, #7aa2f7); }
+.crafter-form.tone-info { border-top-color: var(--crafter-accent); }
 .crafter-form header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .crafter-form header i { font-size: 22px; color: var(--tone); }
 .crafter-form header h2 { margin: 0; border: none; font-size: 1.3em; }
@@ -395,8 +437,8 @@ html.crafter-reduce-motion *::after {
 .crafter-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; position: relative; }
 .crafter-field span { font-size: 0.9em; color: var(--o-mu); }
 .crafter-field input, .crafter-field textarea {
-  width: 100%; padding: 8px 10px; background: var(--crafter-bg, #16181d); color: var(--o-tx);
-  border: 1px solid var(--o-bd); border-radius: 8px; font: inherit; resize: vertical;
+  width: 100%; padding: 8px 10px; background: var(--crafter-bg); color: var(--o-tx);
+  border: 1px solid var(--o-bd); border-radius: var(--crafter-radius); font: inherit; resize: vertical;
 }
 .crafter-field input[type=number] { width: 120px; }
 .crafter-field em { position: absolute; left: 132px; bottom: 9px; font-style: normal; color: var(--o-mu); }
@@ -404,23 +446,23 @@ html.crafter-reduce-motion *::after {
 .crafter-check input { accent-color: var(--tone); width: 18px; height: 18px; }
 .crafter-radio { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px; padding: 0; border: none; }
 .crafter-radio legend { margin-bottom: 4px; font-size: 0.9em; color: var(--o-mu); }
-.crafter-radio label { display: grid; grid-template-columns: 20px 1fr; gap: 0 6px; padding: 8px 10px; border: 1px solid var(--o-bd); border-radius: 8px; cursor: pointer; }
+.crafter-radio label { display: grid; grid-template-columns: 20px 1fr; gap: 0 6px; padding: 8px 10px; border: 1px solid var(--o-bd); border-radius: var(--crafter-radius); cursor: pointer; }
 .crafter-radio label:has(input:checked) { border-color: var(--tone); background: color-mix(in srgb, var(--tone) 12%, transparent); }
 .crafter-radio input { accent-color: var(--tone); }
 .crafter-radio small { grid-column: 2; color: var(--o-mu); font-size: 0.82em; }
 .crafter-form footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
 .crafter-form footer button {
-  width: auto; height: 34px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--o-bd);
+  width: auto; height: 34px; padding: 0 16px; border-radius: var(--crafter-radius); border: 1px solid var(--o-bd);
   background: none; color: var(--o-tx); cursor: pointer;
 }
 .crafter-form footer button.is-primary { border: none; background: var(--tone); color: #fff; font-weight: 700; }
-.crafter-form.tone-break footer button.is-primary { color: #0f1115; }
+.crafter-form.tone-break footer button.is-primary { color: var(--crafter-accent-text); }
 
 /* ═════════════ X카드 (전체 화면) ═════════════ */
 #crafter-xcard {
   position: fixed; inset: 0; z-index: 300; display: grid; place-items: center;
   background: radial-gradient(circle at center, rgb(120 10 15 / 55%), rgb(0 0 0 / 75%));
-  animation: crafter-fade 0.2s ease-out; font-family: var(--crafter-ko-font-family, "Noto Sans KR"), sans-serif; word-break: keep-all;
+  animation: crafter-fade 0.2s ease-out; font-family: var(--crafter-font); word-break: keep-all;
 }
 #crafter-xcard.is-leaving { opacity: 0; transition: opacity 0.25s; }
 .crafter-xcard__card {
@@ -432,8 +474,8 @@ html.crafter-reduce-motion *::after {
 .crafter-xcard__mark i { font-size: 84px; color: var(--crafter-x); }
 .crafter-xcard__card h2 { margin: 6px 0; border: none; font-size: 2em; letter-spacing: 0.1em; color: #fff; }
 .crafter-xcard__lead { margin: 0 0 12px; color: #f3c9cb; }
-.crafter-xcard__card blockquote { margin: 0 0 14px; padding: 10px 12px; border: none; border-radius: 8px; background: rgb(255 255 255 / 8%); color: #fff; font-size: 1.05em; }
-.crafter-xcard__card button { width: auto; height: 38px; padding: 0 28px; border: none; border-radius: 10px; background: var(--crafter-x); color: #fff; font-weight: 700; cursor: pointer; }
+.crafter-xcard__card blockquote { margin: 0 0 14px; padding: 10px 12px; border: none; border-radius: var(--crafter-radius); background: rgb(255 255 255 / 8%); color: #fff; font-size: 1.05em; }
+.crafter-xcard__card button { width: auto; height: 38px; padding: 0 28px; border: none; border-radius: var(--crafter-radius-lg); background: var(--crafter-x); color: #fff; font-weight: 700; cursor: pointer; }
 
 @keyframes crafter-pop { from { opacity: 0; transform: translateY(6px) scale(0.98); } to { opacity: 1; transform: none; } }
 @keyframes crafter-fade { from { opacity: 0; } to { opacity: 1; } }
@@ -449,19 +491,19 @@ html.crafter-reduce-motion *::after {
 }
 .crafter-chip small { color: var(--o-mu); font-size: 11px; }
 .crafter-chip__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--chip, #888); }
-.crafter-chip.is-on { border-color: var(--crafter-accent, #7aa2f7); background: color-mix(in srgb, var(--crafter-accent, #7aa2f7) 20%, transparent); }
+.crafter-chip.is-on { border-color: var(--crafter-accent); background: color-mix(in srgb, var(--crafter-accent) 20%, transparent); }
 .crafter-chip.is-all.is-on { font-weight: 700; }
 .crafter-chip.is-tag i { color: var(--o-mu); }
-.crafter-chip.is-tag.is-on i { color: var(--crafter-accent, #7aa2f7); }
-.crafter-icon-btn { width: 30px; height: 30px; margin: 0; padding: 0; border: 1px solid var(--o-bd); border-radius: 8px; background: none; color: var(--o-mu); cursor: pointer; }
+.crafter-chip.is-tag.is-on i { color: var(--crafter-accent); }
+.crafter-icon-btn { width: 30px; height: 30px; margin: 0; padding: 0; border: 1px solid var(--o-bd); border-radius: var(--crafter-radius); background: none; color: var(--o-mu); cursor: pointer; }
 .crafter-icon-btn:hover { color: var(--crafter-x); border-color: var(--crafter-x); }
-.crafter-inline-num { width: 64px !important; height: 26px; margin: 0 4px; padding: 0 6px; background: var(--crafter-bg, #16181d); color: var(--o-tx); border: 1px solid var(--o-bd); border-radius: 6px; }
+.crafter-inline-num { width: 64px !important; height: 26px; margin: 0 4px; padding: 0 6px; background: var(--crafter-bg); color: var(--o-tx); border: 1px solid var(--o-bd); border-radius: var(--crafter-radius-sm); }
 .crafter-subtabs { display: flex; gap: 4px; margin: 4px 0 12px; border-bottom: 1px solid var(--o-bd); }
 .crafter-subtabs button {
-  width: auto; height: auto; margin: 0 0 -1px; padding: 7px 12px; border: 1px solid transparent; border-bottom: none; border-radius: 8px 8px 0 0;
+  width: auto; height: auto; margin: 0 0 -1px; padding: 7px 12px; border: 1px solid transparent; border-bottom: none; border-radius: var(--crafter-radius) 8px 0 0;
   background: none; color: var(--o-mu); box-shadow: none; cursor: pointer;
 }
-.crafter-subtabs button.is-active { color: var(--o-tx); border-color: var(--o-bd); background: var(--crafter-bg, #16181d); }
+.crafter-subtabs button.is-active { color: var(--o-tx); border-color: var(--o-bd); background: var(--crafter-bg); }
 .crafter-form [hidden] { display: none !important; }
 .crafter-form .crafter-link { color: var(--o-mu); }
 .crafter-form code { padding: 0 4px; border-radius: 4px; background: rgb(255 255 255 / 8%); }
@@ -471,7 +513,7 @@ html.crafter-reduce-motion *::after {
 .crafter-share__group { margin-bottom: 14px; }
 .crafter-share__label { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 0.9em; color: var(--o-mu); }
 .crafter-share__empty { color: var(--o-mu); font-size: 0.85em; }
-.crafter-share__summary { margin: 4px 0 0 !important; padding: 8px 10px; border-radius: 8px; background: rgb(255 255 255 / 5%); font-size: 0.9em; color: var(--o-tx) !important; }
+.crafter-share__summary { margin: 4px 0 0 !important; padding: 8px 10px; border-radius: var(--crafter-radius); background: rgb(255 255 255 / 5%); font-size: 0.9em; color: var(--o-tx) !important; }
 .crafter-share .crafter-radio label { grid-template-columns: 20px 1fr; align-items: center; }
 .crafter-form footer button.is-primary:disabled { opacity: 0.5; cursor: not-allowed; }
 .crafter-tagrow { flex-direction: row; align-items: center; gap: 10px; }
@@ -482,35 +524,35 @@ html.crafter-reduce-motion *::after {
   position: fixed; top: calc(12vh + var(--offset, 0px)); left: calc(50% + var(--offset, 0px)); transform: translateX(-50%);
   z-index: 120; width: min(520px, 80vw); max-height: 76vh; display: flex; flex-direction: column;
   background: var(--o-bg); color: var(--o-tx); border: 1px solid var(--o-bd); border-radius: 14px; overflow: hidden;
-  box-shadow: 0 18px 50px rgb(0 0 0 / 55%); animation: crafter-pop 0.2s ease-out;
-  font-family: var(--crafter-ko-font-family, "Noto Sans KR"), sans-serif; word-break: keep-all;
+  box-shadow: var(--crafter-shadow-lg); animation: crafter-pop 0.2s ease-out;
+  font-family: var(--crafter-font); word-break: keep-all;
 }
 .crafter-handout.is-leaving { opacity: 0; transition: opacity 0.2s; }
-.crafter-handout__head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: var(--crafter-surface-2, #272c36); cursor: move; user-select: none; }
-.crafter-handout__head i { color: var(--crafter-accent, #7aa2f7); }
+.crafter-handout__head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: var(--crafter-surface-2); cursor: move; user-select: none; }
+.crafter-handout__head i { color: var(--crafter-accent); }
 .crafter-handout__head h3 { flex: 1; margin: 0; border: none; font-size: 1.05em; }
-.crafter-handout__close { width: 28px; height: 28px; margin: 0; padding: 0; border: none; border-radius: 6px; background: none; color: var(--o-mu); cursor: pointer; }
+.crafter-handout__close { width: 28px; height: 28px; margin: 0; padding: 0; border: none; border-radius: var(--crafter-radius-sm); background: none; color: var(--o-mu); cursor: pointer; }
 .crafter-handout__close:hover { background: rgb(255 255 255 / 8%); color: var(--o-tx); }
 .crafter-handout__body { overflow: auto; padding: 14px 16px; line-height: 1.7; }
 .crafter-handout__body figure { margin: 0 0 10px; text-align: center; }
-.crafter-handout__body img, .crafter-handout__body video { max-width: 100%; max-height: 60vh; border-radius: 8px; border: none; }
+.crafter-handout__body img, .crafter-handout__body video { max-width: 100%; max-height: 60vh; border-radius: var(--crafter-radius); border: none; }
 .crafter-handout__body figcaption { margin-top: 4px; color: var(--o-mu); font-size: 0.9em; }
 .crafter-handout__text img { max-width: 100%; }
-.crafter-handout__timer { height: 3px; background: var(--crafter-accent, #7aa2f7); transform-origin: left; animation: crafter-shrink var(--dur) linear forwards; }
+.crafter-handout__timer { height: 3px; background: var(--crafter-accent); transform-origin: left; animation: crafter-shrink var(--dur) linear forwards; }
 @keyframes crafter-shrink { to { transform: scaleX(0); } }
 
 /* ═════════════ 채팅 입력란: 설정 버튼, 입력 중 표시 ═════════════ */
 .crafter-chatbox { position: relative; }
 .crafter-chat-gear {
   position: absolute; right: 6px; top: 6px; z-index: 2; width: 24px; height: 24px; margin: 0; padding: 0;
-  display: grid; place-items: center; border: none; border-radius: 6px; background: transparent;
-  color: var(--crafter-text-muted, #9aa3b2); opacity: 0.6; cursor: pointer; box-shadow: none; line-height: 1;
+  display: grid; place-items: center; border: none; border-radius: var(--crafter-radius-sm); background: transparent;
+  color: var(--crafter-text-muted); opacity: 0.6; cursor: pointer; box-shadow: none; line-height: 1;
 }
-.crafter-chat-gear:hover, .crafter-chat-gear:focus-visible { opacity: 1; color: var(--crafter-accent, #7aa2f7); background: rgb(255 255 255 / 6%); }
+.crafter-chat-gear:hover, .crafter-chat-gear:focus-visible { opacity: 1; color: var(--crafter-accent); background: rgb(255 255 255 / 6%); }
 .crafter-typing {
   display: flex; align-items: center; gap: 4px; min-height: 0; height: 0; overflow: hidden; padding: 0 8px;
-  font-size: 12px; color: var(--crafter-text-muted, #9aa3b2); font-style: italic; transition: height 0.15s;
-  font-family: var(--crafter-ko-font-family, "Noto Sans KR"), sans-serif;
+  font-size: 12px; color: var(--crafter-text-muted); font-style: italic; transition: height 0.15s;
+  font-family: var(--crafter-font);
 }
 .crafter-typing.is-active { height: 20px; }
 .crafter-typing__dots { display: inline-flex; gap: 2px; }
@@ -525,25 +567,25 @@ html.crafter-reduce-motion *::after {
 .crafter-colorrow__head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
 .crafter-colorrow__head > span { font-size: 0.92em; }
 .crafter-colorrow__inputs { display: flex; align-items: center; gap: 6px; }
-.crafter-colorrow__inputs input[type=color] { width: 32px; height: 28px; padding: 0; border: 1px solid var(--o-bd); border-radius: 6px; background: none; cursor: pointer; }
+.crafter-colorrow__inputs input[type=color] { width: 32px; height: 28px; padding: 0; border: 1px solid var(--o-bd); border-radius: var(--crafter-radius-sm); background: none; cursor: pointer; }
 .crafter-colorrow__inputs input[type=text] {
-  width: 92px; height: 28px; padding: 0 8px; background: var(--crafter-bg, #16181d); color: var(--o-tx);
-  border: 1px solid var(--o-bd); border-radius: 6px; font-family: ui-monospace, monospace; text-transform: uppercase;
+  width: 92px; height: 28px; padding: 0 8px; background: var(--crafter-bg); color: var(--o-tx);
+  border: 1px solid var(--o-bd); border-radius: var(--crafter-radius-sm); font-family: ui-monospace, monospace; text-transform: uppercase;
 }
 .crafter-colorrow__inputs input.is-invalid { border-color: var(--crafter-x); }
 .crafter-swatches { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
 .crafter-swatch {
-  width: 100%; height: 24px; margin: 0; padding: 0; border: 2px solid transparent; border-radius: 6px;
+  width: 100%; height: 24px; margin: 0; padding: 0; border: 2px solid transparent; border-radius: var(--crafter-radius-sm);
   background: var(--sw); cursor: pointer; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 20%);
 }
 .crafter-swatch:hover { transform: translateY(-1px); }
 .crafter-swatch.is-on { border-color: var(--o-tx); }
-.crafter-preview { margin: 8px 0; padding: 10px 12px; border: 1px dashed var(--o-bd); border-radius: 8px; background: var(--crafter-bg, #16181d); }
+.crafter-preview { margin: 8px 0; padding: 10px 12px; border: 1px dashed var(--o-bd); border-radius: var(--crafter-radius); background: var(--crafter-bg); }
 .crafter-preview p { margin: 2px 0 0 !important; color: var(--o-tx) !important; }
 .crafter-preview .crafter-typing { padding: 0; }
 .crafter-cmds { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
 .crafter-cmd { display: grid; grid-template-columns: 110px 16px 1fr 30px; align-items: center; gap: 6px; }
-.crafter-cmd input { height: 30px; padding: 0 8px; background: var(--crafter-bg, #16181d); color: var(--o-tx); border: 1px solid var(--o-bd); border-radius: 6px; font-family: ui-monospace, monospace; }
+.crafter-cmd input { height: 30px; padding: 0 8px; background: var(--crafter-bg); color: var(--o-tx); border: 1px solid var(--o-bd); border-radius: var(--crafter-radius-sm); font-family: ui-monospace, monospace; }
 .crafter-cmd > i { color: var(--o-mu); text-align: center; }
 .crafter-cmdref { margin-top: 10px; font-size: 0.88em; color: var(--o-mu); }
 .crafter-cmdref summary { cursor: pointer; }
@@ -552,28 +594,28 @@ html.crafter-reduce-motion *::after {
 
 /* ═════════════ 채팅 이미지 ═════════════ */
 .crafter-chat-images { display: flex; flex-wrap: wrap; gap: 4px; }
-.crafter-chat-img { max-width: 100%; max-height: 240px; border: none; border-radius: 6px; cursor: zoom-in; }
+.crafter-chat-img { max-width: 100%; max-height: 240px; border: none; border-radius: var(--crafter-radius-sm); cursor: zoom-in; }
 .crafter-chat-images .crafter-chat-img { max-width: calc(50% - 2px); flex: 1 1 calc(50% - 2px); object-fit: cover; }
 .crafter-chat-images .crafter-chat-img:only-child { max-width: 100%; }
 .crafter-imgpick { min-width: 420px; }
 .crafter-imgpick__thumbs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 8px; }
-.crafter-imgpick__thumbs img { height: 72px; border: none; border-radius: 6px; object-fit: cover; }
+.crafter-imgpick__thumbs img { height: 72px; border: none; border-radius: var(--crafter-radius-sm); object-fit: cover; }
 .crafter-imgpick__choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .crafter-imgpick__choices button {
   display: flex; flex-direction: column; align-items: center; gap: 4px; height: auto; margin: 0; padding: 14px 10px;
-  background: var(--crafter-bg, #16181d); color: var(--o-tx); border: 1px solid var(--o-bd); border-radius: 10px; cursor: pointer;
+  background: var(--crafter-bg); color: var(--o-tx); border: 1px solid var(--o-bd); border-radius: var(--crafter-radius-lg); cursor: pointer;
 }
-.crafter-imgpick__choices button:hover, .crafter-imgpick__choices button:focus-visible { border-color: var(--crafter-accent, #7aa2f7); }
-.crafter-imgpick__choices i { font-size: 22px; color: var(--crafter-accent, #7aa2f7); }
+.crafter-imgpick__choices button:hover, .crafter-imgpick__choices button:focus-visible { border-color: var(--crafter-accent); }
+.crafter-imgpick__choices i { font-size: 22px; color: var(--crafter-accent); }
 .crafter-imgpick__choices small { color: var(--o-mu); }
 
 /* ═════════════ 설정 창 정리 ═════════════ */
 .crafter-settings-search, .crafter-modlist {
   display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 6px 10px;
-  border: 1px solid var(--crafter-border, #0003); border-radius: 8px; background: rgb(127 127 127 / 8%);
+  border: 1px solid var(--crafter-border); border-radius: var(--crafter-radius); background: rgb(127 127 127 / 8%);
 }
 .crafter-settings-search input { flex: 1; height: 28px; }
-.crafter-settings-search__count { color: var(--crafter-text-muted, #888); font-size: 0.85em; white-space: nowrap; }
+.crafter-settings-search__count { color: var(--crafter-text-muted); font-size: 0.85em; white-space: nowrap; }
 .crafter-searching .tab, .crafter-searching section[data-tab], .crafter-searching [data-application-part] .tab { display: block !important; }
 .crafter-hide { display: none !important; }
 .crafter-modlist span { flex: 1; font-weight: 700; }
@@ -582,29 +624,29 @@ html.crafter-reduce-motion *::after {
 /* ═════════════ 떠 있는 창 공통 ═════════════ */
 .crafter-window {
   position: fixed; display: flex; flex-direction: column; min-width: 200px; min-height: 120px; resize: both; overflow: hidden;
-  background: var(--o-bg); color: var(--o-tx); border: 1px solid var(--o-bd); border-radius: 12px;
-  box-shadow: 0 14px 40px rgb(0 0 0 / 50%); font-family: var(--crafter-ko-font-family, "Noto Sans KR"), sans-serif; word-break: keep-all;
+  background: var(--o-bg); color: var(--o-tx); border: 1px solid var(--o-bd); border-radius: var(--crafter-radius-lg);
+  box-shadow: var(--crafter-shadow-lg); font-family: var(--crafter-font); word-break: keep-all;
 }
-.crafter-window__head { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--crafter-surface-2, #272c36); cursor: move; user-select: none; }
-.crafter-window__head > i { color: var(--crafter-accent, #7aa2f7); }
+.crafter-window__head { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--crafter-surface-2); cursor: move; user-select: none; }
+.crafter-window__head > i { color: var(--crafter-accent); }
 .crafter-window__head h3 { flex: 1; margin: 0; border: none; font-size: 1em; }
-.crafter-window__close { width: 26px; height: 26px; margin: 0; padding: 0; border: none; border-radius: 6px; background: none; color: var(--o-mu); cursor: pointer; }
+.crafter-window__close { width: 26px; height: 26px; margin: 0; padding: 0; border: none; border-radius: var(--crafter-radius-sm); background: none; color: var(--o-mu); cursor: pointer; }
 .crafter-window__close:hover { background: rgb(255 255 255 / 8%); color: var(--o-tx); }
 .crafter-window__body { flex: 1; min-height: 0; overflow: auto; }
 
 /* ═════════════ 위키 ═════════════ */
 .crafter-wiki__layout { display: grid; grid-template-columns: 220px 1fr; height: 100%; }
 .crafter-wiki__side { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-right: 1px solid var(--o-bd); min-height: 0; }
-.crafter-wiki__side input[type=search] { height: 30px; padding: 0 8px; background: var(--crafter-bg, #16181d); color: var(--o-tx); border: 1px solid var(--o-bd); border-radius: 6px; }
+.crafter-wiki__side input[type=search] { height: 30px; padding: 0 8px; background: var(--crafter-bg); color: var(--o-tx); border: 1px solid var(--o-bd); border-radius: var(--crafter-radius-sm); }
 .crafter-wiki__new { width: 100%; }
 .crafter-wiki__list { flex: 1; overflow: auto; }
 .crafter-wiki__group h4 { margin: 10px 0 4px; border: none; font-size: 0.78em; color: var(--o-mu); letter-spacing: 0.04em; }
 .crafter-wiki__group button {
   display: block; width: 100%; height: auto; margin: 0 0 2px; padding: 5px 8px; text-align: left;
-  background: none; border: none; border-radius: 6px; color: var(--o-tx); box-shadow: none; cursor: pointer;
+  background: none; border: none; border-radius: var(--crafter-radius-sm); color: var(--o-tx); box-shadow: none; cursor: pointer;
 }
 .crafter-wiki__group button:hover { background: rgb(255 255 255 / 5%); }
-.crafter-wiki__group button.is-active { background: color-mix(in srgb, var(--crafter-accent, #7aa2f7) 22%, transparent); }
+.crafter-wiki__group button.is-active { background: color-mix(in srgb, var(--crafter-accent) 22%, transparent); }
 .crafter-wiki__group button i { color: var(--o-mu); font-size: 0.8em; }
 .crafter-wiki__empty { color: var(--o-mu); font-size: 0.9em; }
 .crafter-wiki__main { padding: 16px 20px; overflow: auto; min-height: 0; }
@@ -614,21 +656,21 @@ html.crafter-reduce-motion *::after {
 .crafter-wiki__head h2 { margin: 0 0 4px; border: none; font-size: 1.5em; }
 .crafter-wiki__meta { display: flex; flex-wrap: wrap; gap: 4px; }
 .crafter-wiki__tools { display: flex; gap: 6px; align-items: flex-start; }
-.crafter-wiki__tools button { width: auto; height: 30px; padding: 0 10px; border: 1px solid var(--o-bd); border-radius: 6px; background: none; color: var(--o-tx); cursor: pointer; }
+.crafter-wiki__tools button { width: auto; height: 30px; padding: 0 10px; border: 1px solid var(--o-bd); border-radius: var(--crafter-radius-sm); background: none; color: var(--o-tx); cursor: pointer; }
 .crafter-wiki__tools button.is-danger:hover, .crafter-note-menu .is-danger:hover { color: var(--crafter-x); border-color: var(--crafter-x); }
-.crafter-wiki__summary { margin: 0 0 12px; padding: 8px 12px; border-left: 3px solid var(--crafter-accent, #7aa2f7); background: rgb(255 255 255 / 4%); color: var(--o-mu); font-style: italic; }
+.crafter-wiki__summary { margin: 0 0 12px; padding: 8px 12px; border-left: 3px solid var(--crafter-accent); background: rgb(255 255 255 / 4%); color: var(--o-mu); font-style: italic; }
 .crafter-wiki__body { line-height: 1.75; }
 .crafter-wiki__body p { margin: 0 0 0.9em; }
 .crafter-wiki__form .crafter-field input, .crafter-wiki__form textarea { width: 100%; }
 .crafter-wiki__row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .crafter-wiki__actions { display: flex; justify-content: flex-end; gap: 8px; }
-.crafter-wiki__actions button[data-cancel] { width: auto; height: 34px; padding: 0 14px; border: 1px solid var(--o-bd); border-radius: 8px; background: none; color: var(--o-tx); }
+.crafter-wiki__actions button[data-cancel] { width: auto; height: 34px; padding: 0 14px; border: 1px solid var(--o-bd); border-radius: var(--crafter-radius); background: none; color: var(--o-tx); }
 
-.crafter-wiki-link { color: var(--crafter-accent, #7aa2f7); text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
+.crafter-wiki-link { color: var(--crafter-accent); text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
 .crafter-wiki-tip {
   position: fixed; z-index: 400; max-width: 300px; padding: 8px 12px; pointer-events: none;
-  background: var(--o-bg); color: var(--o-tx); border: 1px solid var(--o-bd); border-radius: 10px; box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
-  font: 13px/1.55 var(--crafter-ko-font-family, "Noto Sans KR"), sans-serif; word-break: keep-all;
+  background: var(--o-bg); color: var(--o-tx); border: 1px solid var(--o-bd); border-radius: var(--crafter-radius-lg); box-shadow: var(--crafter-shadow-lg);
+  font: 13px/1.55 var(--crafter-font); word-break: keep-all;
 }
 .crafter-wiki-tip strong { display: inline-block; margin-right: 6px; }
 .crafter-wiki-tip small { color: var(--o-mu); }
@@ -638,16 +680,16 @@ html.crafter-reduce-motion *::after {
 /* ═════════════ 단서 보드 ═════════════ */
 .crafter-clues .crafter-window__body { display: flex; flex-direction: column; }
 .crafter-clues__bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--o-bd); }
-.crafter-clues__bar input { width: 200px; height: 28px; padding: 0 8px; background: var(--crafter-bg, #16181d); color: var(--o-tx); border: 1px solid var(--o-bd); border-radius: 6px; }
+.crafter-clues__bar input { width: 200px; height: 28px; padding: 0 8px; background: var(--crafter-bg); color: var(--o-tx); border: 1px solid var(--o-bd); border-radius: var(--crafter-radius-sm); }
 .crafter-clues__cols { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 10px; min-height: 0; }
-.crafter-clues__col { display: flex; flex-direction: column; min-height: 0; background: rgb(255 255 255 / 3%); border: 1px solid var(--o-bd); border-radius: 10px; }
-.crafter-clues__col.is-over { border-color: var(--crafter-accent, #7aa2f7); background: color-mix(in srgb, var(--crafter-accent, #7aa2f7) 8%, transparent); }
+.crafter-clues__col { display: flex; flex-direction: column; min-height: 0; background: rgb(255 255 255 / 3%); border: 1px solid var(--o-bd); border-radius: var(--crafter-radius-lg); }
+.crafter-clues__col.is-over { border-color: var(--crafter-accent); background: color-mix(in srgb, var(--crafter-accent) 8%, transparent); }
 .crafter-clues__col > header { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--o-bd); }
 .crafter-clues__col > header h4 { flex: 1; margin: 0; border: none; font-size: 0.95em; }
 .col-clue > header i { color: #e5b931; } .col-open > header i { color: #6e8efb; } .col-solved > header i { color: #3fb68b; }
 .crafter-clues__list { flex: 1; overflow: auto; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
 .crafter-clues__empty { margin: 8px 4px; color: var(--o-mu); font-size: 0.85em; }
-.crafter-clue { padding: 8px 10px; background: var(--o-bg); border: 1px solid var(--o-bd); border-radius: 8px; cursor: grab; }
+.crafter-clue { padding: 8px 10px; background: var(--o-bg); border: 1px solid var(--o-bd); border-radius: var(--crafter-radius); cursor: grab; }
 .crafter-clue.is-dragging { opacity: 0.4; }
 .crafter-clue.is-secret { border-style: dashed; }
 .crafter-clue__title { display: flex; align-items: flex-start; gap: 4px; font-weight: 700; }
@@ -660,12 +702,12 @@ html.crafter-reduce-motion *::after {
 /* ═════════════ 명령어 자동완성 ═════════════ */
 .crafter-autocomplete {
   position: fixed; z-index: 400; overflow: hidden;
-  background: var(--o-bg); color: var(--o-tx); border: 1px solid var(--o-bd); border-radius: 10px; box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
-  font: 13px/1.4 var(--crafter-ko-font-family, "Noto Sans KR"), sans-serif;
+  background: var(--o-bg); color: var(--o-tx); border: 1px solid var(--o-bd); border-radius: var(--crafter-radius-lg); box-shadow: var(--crafter-shadow-lg);
+  font: 13px/1.4 var(--crafter-font);
 }
 .crafter-autocomplete__item { display: flex; align-items: center; gap: 8px; padding: 6px 10px; cursor: pointer; }
-.crafter-autocomplete__item:hover, .crafter-autocomplete__item.is-active { background: color-mix(in srgb, var(--crafter-accent, #7aa2f7) 22%, transparent); }
-.crafter-autocomplete__item code { min-width: 84px; color: var(--crafter-accent, #7aa2f7); background: none; border: none; }
+.crafter-autocomplete__item:hover, .crafter-autocomplete__item.is-active { background: color-mix(in srgb, var(--crafter-accent) 22%, transparent); }
+.crafter-autocomplete__item code { min-width: 84px; color: var(--crafter-accent); background: none; border: none; }
 .crafter-autocomplete__item span { flex: 1; color: var(--o-mu); }
 .crafter-autocomplete__item em { font-style: normal; font-size: 10px; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--o-bd); color: var(--o-mu); }
 .crafter-autocomplete__hint { padding: 4px 10px; border-top: 1px solid var(--o-bd); color: var(--o-mu); font-size: 11px; }
@@ -674,7 +716,7 @@ html.crafter-reduce-motion *::after {
 .crafter-note .crafter-window__head > i { display: none; }
 .crafter-note__title { flex: 1; min-width: 0; height: 24px; padding: 0 4px; border: none; background: transparent; color: inherit; font: inherit; font-weight: 700; }
 .crafter-note__title:focus { outline: 1px dashed currentColor; }
-.crafter-note__btn { width: 24px; height: 24px; margin: 0; padding: 0; border: none; border-radius: 6px; background: none; color: inherit; opacity: 0.6; cursor: pointer; }
+.crafter-note__btn { width: 24px; height: 24px; margin: 0; padding: 0; border: none; border-radius: var(--crafter-radius-sm); background: none; color: inherit; opacity: 0.6; cursor: pointer; }
 .crafter-note__btn:hover { opacity: 1; }
 .crafter-note .crafter-window__close { color: inherit; opacity: 0.6; }
 .crafter-note .crafter-window__body { display: flex; }
@@ -682,7 +724,7 @@ html.crafter-reduce-motion *::after {
 .crafter-note__text:focus { outline: none; box-shadow: none; }
 
 /* 메모장(심플): 종이 같은 밝은 창 */
-.crafter-note.style-simple { background: #fbfbf8; color: #2b2b2b; border-color: #d9d6cc; border-radius: 6px; box-shadow: 0 6px 18px rgb(0 0 0 / 35%); }
+.crafter-note.style-simple { background: #fbfbf8; color: #2b2b2b; border-color: #d9d6cc; border-radius: var(--crafter-radius-sm); box-shadow: var(--crafter-shadow-sm); }
 .crafter-note.style-simple .crafter-window__head { background: #efede6; border-bottom: 1px solid #dedad0; }
 .crafter-note.style-simple .crafter-note__text { font-size: 14px; }
 
@@ -700,18 +742,18 @@ html.crafter-reduce-motion *::after {
 
 .crafter-note-menu {
   position: fixed; z-index: 500; display: flex; flex-direction: column; gap: 2px; width: 190px; padding: 6px;
-  background: var(--o-bg); color: var(--o-tx); border: 1px solid var(--o-bd); border-radius: 10px; box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
-  font: 13px var(--crafter-ko-font-family, "Noto Sans KR"), sans-serif;
+  background: var(--o-bg); color: var(--o-tx); border: 1px solid var(--o-bd); border-radius: var(--crafter-radius-lg); box-shadow: var(--crafter-shadow-lg);
+  font: 13px var(--crafter-font);
 }
 .crafter-note-menu__label { padding: 4px 6px 2px; font-size: 11px; color: var(--o-mu); }
-.crafter-note-menu > button { width: 100%; height: 28px; margin: 0; padding: 0 8px; text-align: left; border: none; border-radius: 6px; background: none; color: inherit; cursor: pointer; }
+.crafter-note-menu > button { width: 100%; height: 28px; margin: 0; padding: 0 8px; text-align: left; border: none; border-radius: var(--crafter-radius-sm); background: none; color: inherit; cursor: pointer; }
 .crafter-note-menu > button:hover, .crafter-note-menu > button.is-on { background: rgb(255 255 255 / 7%); }
 .crafter-note-menu__colors { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; padding: 2px 6px 6px; }
 .crafter-note-menu__colors button { height: 22px; margin: 0; padding: 0; border: 2px solid transparent; border-radius: 4px; background: var(--sw); cursor: pointer; }
 .crafter-note-menu__colors button.is-on { border-color: var(--o-tx); }
 .crafter-noteslist .crafter-window__body { padding: 10px 12px; }
 .crafter-noteslist__new { display: flex; gap: 6px; margin-bottom: 8px; }
-.crafter-noteslist__new button { flex: 1; height: 30px; margin: 0; border: 1px solid var(--o-bd); border-radius: 8px; background: none; color: var(--o-tx); cursor: pointer; }
+.crafter-noteslist__new button { flex: 1; height: 30px; margin: 0; border: 1px solid var(--o-bd); border-radius: var(--crafter-radius); background: none; color: var(--o-tx); cursor: pointer; }
 .crafter-noteslist ul { list-style: none; margin: 0; padding: 0; }
 .crafter-noteslist li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--o-bd); }
 .crafter-noteslist__dot { width: 10px; height: 10px; border-radius: 3px; }
@@ -728,23 +770,23 @@ html.crafter-reduce-motion *::after {
 .crafter-imgpick__thumb button:hover { background: var(--crafter-x); color: #fff; }
 .crafter-imgpick__add {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 72px; height: 72px; margin: 0; padding: 0;
-  border: 1px dashed var(--o-bd); border-radius: 6px; background: none; color: var(--o-mu); font-size: 12px; cursor: pointer;
+  border: 1px dashed var(--o-bd); border-radius: var(--crafter-radius-sm); background: none; color: var(--o-mu); font-size: 12px; cursor: pointer;
 }
-.crafter-imgpick__add:hover { color: var(--crafter-accent, #7aa2f7); border-color: var(--crafter-accent, #7aa2f7); }
+.crafter-imgpick__add:hover { color: var(--crafter-accent); border-color: var(--crafter-accent); }
 .crafter-imgpick__choices button:disabled { opacity: 0.5; cursor: not-allowed; }
-#crafter-imgpick.is-over .crafter-center__panel { outline: 2px dashed var(--crafter-accent, #7aa2f7); outline-offset: 4px; }
+#crafter-imgpick.is-over .crafter-center__panel { outline: 2px dashed var(--crafter-accent); outline-offset: 4px; }
 
 /* ─────────── 프리셋 · 자가 진단 · 처음 안내 ─────────── */
 
 .crafter-diag__summary { margin: 10px 0 4px; font-size: 12px; }
-.crafter-diag__summary .ok, .crafter-diag li.ok > i { color: #4caf7a; }
-.crafter-diag__summary .fail, .crafter-diag li.fail > i { color: #e05a5a; }
-.crafter-diag__summary .skip, .crafter-diag li.skip > i { color: #9a9a9a; }
-.crafter-diag { max-height: 360px; overflow: auto; border: 1px solid rgb(127 127 127 / 25%); border-radius: 8px; padding: 4px 10px 8px; }
+.crafter-diag__summary .ok, .crafter-diag li.ok > i { color: var(--crafter-success); }
+.crafter-diag__summary .fail, .crafter-diag li.fail > i { color: var(--crafter-danger); }
+.crafter-diag__summary .skip, .crafter-diag li.skip > i { color: var(--crafter-text-muted); }
+.crafter-diag { max-height: 360px; overflow: auto; border: 1px solid rgb(127 127 127 / 25%); border-radius: var(--crafter-radius); padding: 4px 10px 8px; }
 .crafter-diag h4 { margin: 10px 0 4px; font-size: 12px; border: 0; opacity: 0.75; }
 .crafter-diag ul { list-style: none; margin: 0; padding: 0; }
 .crafter-diag li { display: grid; grid-template-columns: 18px 1fr; column-gap: 6px; padding: 3px 0; font-size: 12px; border-bottom: 1px dashed rgb(127 127 127 / 15%); }
-.crafter-diag li.fail { background: rgb(224 90 90 / 8%); }
+.crafter-diag li.fail { background: color-mix(in srgb, var(--crafter-danger) 8%, transparent); }
 .crafter-diag__detail { grid-column: 2; opacity: 0.7; font-size: 11px; }
 
 .crafter-intro__list { list-style: none; margin: 12px 0 16px; padding: 0; text-align: left; display: grid; gap: 8px; max-width: 420px; }
@@ -755,7 +797,7 @@ html.crafter-reduce-motion *::after {
 
 /* 프리셋 바 */
 .crafter-presets { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0 0 8px; padding: 8px 10px; font-size: 12px;
-  border: 1px solid var(--p-border, rgb(127 127 127 / 25%)); border-radius: 10px; }
+  border: 1px solid var(--p-border, rgb(127 127 127 / 25%)); border-radius: var(--crafter-radius-lg); }
 .crafter-presets label { font-weight: 700; white-space: nowrap; }
 .crafter-presets select { flex: 1 1 140px; min-width: 120px; height: 28px; }
 .crafter-presets > button { width: auto; flex: 0 0 auto; height: 28px; padding: 0 10px; line-height: 26px; font-size: 12px; margin: 0; }
@@ -763,9 +805,9 @@ html.crafter-reduce-motion *::after {
 
 /* 백업 항목 목록 */
 .crafter-backup-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; max-height: 300px; overflow: auto; }
-.crafter-backup-list li label { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; border-radius: 8px; cursor: pointer;
+.crafter-backup-list li label { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; border-radius: var(--crafter-radius); cursor: pointer;
   border: 1px solid rgb(127 127 127 / 18%); }
-.crafter-backup-list li label:hover { border-color: var(--crafter-accent, #7aa2f7); }
+.crafter-backup-list li label:hover { border-color: var(--crafter-accent); }
 .crafter-backup-list li.is-disabled { opacity: 0.5; }
 .crafter-backup-list input { margin-top: 3px; flex: 0 0 auto; }
 .crafter-backup-list em { font-style: normal; font-size: 11px; opacity: 0.7; }
@@ -784,52 +826,52 @@ html.crafter-reduce-motion *::after {
 /* ═════════════ 자가 진단 팝업 ═════════════ */
 .crafter-diag-pop { position: fixed; left: 16px; bottom: 50%; transform: translateY(50%); z-index: 220; width: 340px; max-height: 70vh; display: flex; flex-direction: column;
   padding: 12px 14px; background: var(--o-bg); color: var(--o-tx); border: 1px solid var(--o-bd); border-top: 3px solid var(--crafter-good);
-  border-radius: 12px; box-shadow: 0 10px 32px rgb(0 0 0 / 50%); font-family: var(--crafter-ko-font-family, "Noto Sans KR"), sans-serif; animation: crafter-pop 0.15s ease-out; }
+  border-radius: var(--crafter-radius-lg); box-shadow: var(--crafter-shadow-lg); font-family: var(--crafter-font); animation: crafter-pop 0.15s ease-out; }
 .crafter-diag-pop.has-fail { border-top-color: var(--crafter-poor); }
 .crafter-diag-pop header { display: flex; align-items: center; gap: 8px; font-size: 15px; }
 .crafter-diag-pop header > i { color: var(--crafter-good); font-size: 18px; }
 .crafter-diag-pop.has-fail header > i { color: var(--crafter-poor); }
 .crafter-diag-pop header button { margin-left: auto; width: 24px; height: 24px; padding: 0; border: 0; background: none; color: var(--o-mu); box-shadow: none; }
 .crafter-diag-pop__list { list-style: none; margin: 6px 0; padding: 0; overflow: auto; display: grid; gap: 4px; }
-.crafter-diag-pop__list li { display: flex; gap: 8px; font-size: 12px; padding: 5px 8px; border-radius: 6px; background: rgb(229 72 77 / 10%); }
+.crafter-diag-pop__list li { display: flex; gap: 8px; font-size: 12px; padding: 5px 8px; border-radius: var(--crafter-radius-sm); background: color-mix(in srgb, var(--crafter-danger) 10%, transparent); }
 .crafter-diag-pop__list li > i { color: var(--crafter-poor); margin-top: 2px; }
 .crafter-diag-pop__list small { display: block; color: var(--o-mu); font-size: 11px; }
 .crafter-diag-pop__hint { margin: 6px 0; font-size: 11px; color: var(--o-mu); }
 .crafter-diag-pop footer { display: flex; gap: 6px; justify-content: flex-end; }
 .crafter-diag-pop footer button { width: auto; flex: 0 0 auto; height: 28px; padding: 0 10px; font-size: 12px; margin: 0; }
-.crafter-diag-pop footer .is-primary { background: var(--crafter-accent, #7aa2f7); color: #0f1115; border: 0; font-weight: 700; }
+.crafter-diag-pop footer .is-primary { background: var(--crafter-accent); color: var(--crafter-accent-text); border: 0; font-weight: 700; }
 
 /* ═════════════ 튜토리얼 ═════════════ */
-#crafter-tour { position: fixed; inset: 0; z-index: 300; font-family: var(--crafter-ko-font-family, "Noto Sans KR"), sans-serif; word-break: keep-all; }
-.crafter-tour__hole { position: fixed; border-radius: 12px; box-shadow: 0 0 0 9999px rgb(0 0 0 / 58%); border: 2px solid var(--crafter-accent, #7aa2f7);
+#crafter-tour { position: fixed; inset: 0; z-index: 300; font-family: var(--crafter-font); word-break: keep-all; }
+.crafter-tour__hole { position: fixed; border-radius: var(--crafter-radius-lg); box-shadow: 0 0 0 9999px rgb(0 0 0 / 58%); border: 2px solid var(--crafter-accent);
   transition: all 0.3s cubic-bezier(.2,.8,.2,1); pointer-events: none; animation: crafter-tour-pulse 1.6s ease-in-out infinite; }
 #crafter-tour.is-centered .crafter-tour__hole { left: 50% !important; top: 50% !important; width: 0; height: 0; border: 0; animation: none; }
-@keyframes crafter-tour-pulse { 50% { outline: 6px solid rgb(122 162 247 / 25%); } }
+@keyframes crafter-tour-pulse { 50% { outline: 6px solid color-mix(in srgb, var(--crafter-accent) 25%, transparent); } }
 .crafter-tour__bubble { position: fixed; width: 320px; padding: 14px 16px 12px; background: var(--o-bg); color: var(--o-tx);
-  border: 1px solid var(--o-bd); border-radius: 12px; box-shadow: 0 12px 36px rgb(0 0 0 / 55%); transition: left 0.3s, top 0.3s, bottom 0.3s; }
+  border: 1px solid var(--o-bd); border-radius: var(--crafter-radius-lg); box-shadow: var(--crafter-shadow-lg); transition: left 0.3s, top 0.3s, bottom 0.3s; }
 #crafter-tour.is-centered .crafter-tour__bubble { left: 50%; top: 50%; transform: translate(-50%, -50%); width: 380px; }
-.crafter-tour__count { font-size: 11px; color: var(--crafter-accent, #7aa2f7); font-weight: 700; letter-spacing: 0.05em; }
+.crafter-tour__count { font-size: 11px; color: var(--crafter-accent); font-weight: 700; letter-spacing: 0.05em; }
 .crafter-tour__bubble h3 { margin: 2px 0 6px; border: 0; font-size: 17px; }
 .crafter-tour__bubble p { margin: 0 0 12px; font-size: 13px; line-height: 1.6; color: var(--o-mu); }
 .crafter-tour__bubble footer { display: flex; align-items: center; gap: 6px; }
 .crafter-tour__bubble footer span { flex: 1; }
 .crafter-tour__bubble footer button { width: auto; flex: 0 0 auto; height: 30px; padding: 0 12px; margin: 0; font-size: 12px; }
 .crafter-tour__bubble footer [data-skip] { background: none; border: 0; box-shadow: none; color: var(--o-mu); padding: 0 4px; }
-.crafter-tour__bubble footer .is-primary { background: var(--crafter-accent, #7aa2f7); color: #0f1115; border: 0; font-weight: 700; }
+.crafter-tour__bubble footer .is-primary { background: var(--crafter-accent); color: var(--crafter-accent-text); border: 0; font-weight: 700; }
 
 /* ═════════════ 주사위 통계 ═════════════ */
 .crafter-dice .crafter-window__body { padding: 10px 14px; font-size: 13px; }
 .crafter-dice__bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
-.crafter-seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--o-bd); border-radius: 8px; overflow: hidden; }
+.crafter-seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--o-bd); border-radius: var(--crafter-radius); overflow: hidden; }
 .crafter-seg button { width: auto; flex: 0 0 auto; margin: 0; height: 26px; padding: 0 10px; font-size: 12px; border: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; }
-.crafter-seg button.is-active { background: color-mix(in srgb, var(--crafter-accent, #7aa2f7) 30%, transparent); font-weight: 700; }
+.crafter-seg button.is-active { background: color-mix(in srgb, var(--crafter-accent) 30%, transparent); font-weight: 700; }
 .crafter-dice__since, .crafter-dice__hint { margin: 6px 0; font-size: 11px; opacity: 0.7; }
 .crafter-dice__awards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
-.crafter-dice__awards > div { padding: 8px 10px; border-radius: 10px; font-size: 18px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.crafter-dice__awards > div { padding: 8px 10px; border-radius: var(--crafter-radius-lg); font-size: 18px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .crafter-dice__awards strong { font-size: 14px; }
 .crafter-dice__awards small { flex-basis: 100%; font-size: 11px; opacity: 0.75; }
-.crafter-dice__awards .is-lucky { background: rgb(63 182 139 / 15%); border: 1px solid rgb(63 182 139 / 40%); }
-.crafter-dice__awards .is-cursed { background: rgb(229 72 77 / 12%); border: 1px solid rgb(229 72 77 / 35%); }
+.crafter-dice__awards .is-lucky { background: color-mix(in srgb, var(--crafter-success) 15%, transparent); border: 1px solid color-mix(in srgb, var(--crafter-success) 40%, transparent); }
+.crafter-dice__awards .is-cursed { background: color-mix(in srgb, var(--crafter-danger) 12%, transparent); border: 1px solid color-mix(in srgb, var(--crafter-danger) 35%, transparent); }
 .crafter-dice__table { width: 100%; border-collapse: collapse; margin: 6px 0; }
 .crafter-dice__table th { font-size: 11px; font-weight: 600; opacity: 0.7; text-align: left; padding: 4px; border-bottom: 1px solid rgb(127 127 127 / 30%); }
 .crafter-dice__table td { padding: 6px 4px; border-bottom: 1px dashed rgb(127 127 127 / 18%); vertical-align: middle; }
@@ -837,7 +879,7 @@ html.crafter-reduce-motion *::after {
 .crafter-dice__table small.is-up { color: var(--crafter-good); }
 .crafter-dice__table small.is-down { color: var(--crafter-poor); }
 .crafter-dice__hist { display: flex; align-items: flex-end; gap: 1px; height: 26px; width: 120px; }
-.crafter-dice__hist span { flex: 1; height: max(2px, var(--h)); background: var(--crafter-accent, #7aa2f7); border-radius: 1px 1px 0 0; opacity: 0.85; }
+.crafter-dice__hist span { flex: 1; height: max(2px, var(--h)); background: var(--crafter-accent); border-radius: 1px 1px 0 0; opacity: 0.85; }
 .crafter-dice__empty { text-align: center; padding: 30px 0; opacity: 0.7; }
 .crafter-dice__empty i { font-size: 28px; }
 .crafter-dice__gm { display: flex; gap: 6px; justify-content: flex-end; }
@@ -849,7 +891,7 @@ html.crafter-reduce-motion *::after {
   background: radial-gradient(ellipse at 50% 40%, rgb(0 0 0 / calc(var(--dim, 0.45) * 0.55)), rgb(0 0 0 / var(--dim, 0.45)) 70%),
     linear-gradient(to top, rgb(0 0 0 / calc(var(--dim, 0.45) * 1.2)), transparent 45%); }
 #crafter-stage.is-on .crafter-stage__dim { opacity: 1; }
-.crafter-stage__actor { position: absolute; bottom: 0; margin: 0; height: 86vh; max-width: 46vw; display: flex; justify-content: center;
+.crafter-stage__actor { position: absolute; bottom: 0; margin: 0; height: 86vh; max-width: 46vw; min-width: 18vw; display: flex; justify-content: center;
   opacity: 0; transition: transform 0.55s cubic-bezier(.2,.9,.25,1.05), opacity 0.45s ease, filter 0.4s ease; }
 .crafter-stage__actor.slot-left { left: 4vw; transform: translateX(-12vw); }
 .crafter-stage__actor.slot-right { right: 4vw; transform: translateX(12vw); }
@@ -867,29 +909,29 @@ html.crafter-reduce-motion *::after {
 @keyframes crafter-breathe { 50% { transform: scale(1.008) translateY(-2px); } }
 .crafter-stage__plate { position: absolute; bottom: 7vh; left: 50%; transform: translateX(-50%); min-width: 200px; padding: 8px 22px 9px;
   background: linear-gradient(90deg, transparent, rgb(12 14 18 / 88%) 14%, rgb(12 14 18 / 88%) 86%, transparent);
-  border-top: 2px solid var(--user-color, #7aa2f7); text-align: center; color: #f4f1ea; white-space: nowrap;
-  font-family: var(--crafter-ko-font-family, "Noto Serif KR", "Noto Sans KR"), serif; }
+  border-top: 2px solid var(--user-color, var(--crafter-accent)); text-align: center; color: var(--crafter-recap-text); white-space: nowrap;
+  font-family: var(--crafter-font-display); }
 .crafter-stage__plate strong { display: block; font-size: 22px; letter-spacing: 0.06em; text-shadow: 0 2px 8px rgb(0 0 0 / 70%); }
 .crafter-stage__plate small { font-size: 11px; opacity: 0.7; letter-spacing: 0.1em; }
 .crafter-stage__actor.is-back .crafter-stage__plate { opacity: 0.5; }
-#crafter-stage-btn.is-live { border-color: var(--crafter-recap); box-shadow: 0 0 0 2px rgb(212 166 90 / 35%), 0 2px 8px rgb(0 0 0 / 30%); }
+#crafter-stage-btn.is-live { border-color: var(--crafter-recap); box-shadow: 0 0 0 2px color-mix(in srgb, var(--crafter-gold) 35%, transparent), 0 2px 8px rgb(0 0 0 / 30%); }
 .crafter-stage-menu { flex-direction: column; gap: 4px; min-width: 200px; max-height: 60vh; overflow: auto; }
 .crafter-stage-menu button { display: flex; align-items: center; gap: 8px; width: 100%; margin: 0; padding: 4px 8px; height: auto; text-align: left;
-  background: none; border: 1px solid transparent; border-radius: 8px; color: var(--o-tx); box-shadow: none; font-size: 13px; }
-.crafter-stage-menu button:hover { border-color: var(--crafter-accent, #7aa2f7); }
+  background: none; border: 1px solid transparent; border-radius: var(--crafter-radius); color: var(--o-tx); box-shadow: none; font-size: 13px; }
+.crafter-stage-menu button:hover { border-color: var(--crafter-accent); }
 .crafter-stage-menu button.is-on { border-color: var(--crafter-recap); }
-.crafter-stage-menu img { width: 34px; height: 34px; object-fit: cover; object-position: top; border-radius: 6px; border: 0; }
+.crafter-stage-menu img { width: 34px; height: 34px; object-fit: cover; object-position: top; border-radius: var(--crafter-radius-sm); border: 0; }
 .crafter-stage-menu em { margin-left: auto; font-style: normal; font-size: 11px; color: var(--crafter-recap); }
 .crafter-stage-menu__empty { margin: 4px; font-size: 12px; color: var(--o-mu); }
 
 /* ═════════════ 지난 이야기 ═════════════ */
 #crafter-recap { position: fixed; inset: 0; z-index: 250; background: radial-gradient(ellipse at center, rgb(8 8 10 / 82%), rgb(0 0 0 / 94%));
-  opacity: 0; transition: opacity 0.6s ease; color: #efe9dc; font-family: var(--crafter-ko-font-family, "Noto Serif KR"), "Noto Serif KR", serif; word-break: keep-all; }
+  opacity: 0; transition: opacity 0.6s ease; color: var(--crafter-recap-text); font-family: var(--crafter-font-display); word-break: keep-all; }
 #crafter-recap.is-in { opacity: 1; }
 .crafter-recap__stage { position: absolute; inset: 12vh 15vw; display: grid; place-items: center; }
 .crafter-recap__para { grid-area: 1 / 1; max-width: 760px; text-align: center; opacity: 0; animation: crafter-credit var(--d, 6s) linear forwards; }
 .crafter-recap__para p { margin: 0; font-size: clamp(17px, 1.6vw, 24px); line-height: 2; letter-spacing: 0.02em; text-shadow: 0 2px 12px rgb(0 0 0 / 80%); }
-.crafter-recap__para h1 { margin: 0; border: 0; font-size: clamp(30px, 3.4vw, 52px); font-weight: 700; letter-spacing: 0.3em; color: var(--crafter-recap); text-shadow: 0 0 30px rgb(212 166 90 / 35%); }
+.crafter-recap__para h1 { margin: 0; border: 0; font-size: clamp(30px, 3.4vw, 52px); font-weight: 700; letter-spacing: 0.3em; color: var(--crafter-recap); text-shadow: 0 0 30px color-mix(in srgb, var(--crafter-gold) 35%, transparent); }
 .crafter-recap__para.is-title h1::after { content: ""; display: block; width: 60%; height: 1px; margin: 18px auto 0; background: linear-gradient(90deg, transparent, var(--crafter-recap), transparent); }
 @keyframes crafter-credit {
   0% { opacity: 0; transform: translateY(60px); filter: blur(3px); }
@@ -897,21 +939,21 @@ html.crafter-reduce-motion *::after {
   84% { opacity: 1; transform: translateY(-14px); filter: blur(0); }
   100% { opacity: 0; transform: translateY(-60px); filter: blur(3px); }
 }
-.crafter-recap__by { position: absolute; left: 24px; bottom: 20px; font-size: 12px; opacity: 0.45; font-family: var(--crafter-ko-font-family, "Noto Sans KR"), sans-serif; }
+.crafter-recap__by { position: absolute; left: 24px; bottom: 20px; font-size: 12px; opacity: 0.45; font-family: var(--crafter-font); }
 .crafter-recap__controls { position: absolute; right: 20px; bottom: 16px; display: flex; gap: 8px; opacity: 0.4; transition: opacity 0.2s; }
 .crafter-recap__controls:hover { opacity: 1; }
-.crafter-recap__controls button { width: auto; height: 30px; padding: 0 12px; margin: 0; font-size: 12px; background: rgb(255 255 255 / 8%); color: #efe9dc; border: 1px solid rgb(255 255 255 / 20%); }
+.crafter-recap__controls button { width: auto; height: 30px; padding: 0 12px; margin: 0; font-size: 12px; background: rgb(255 255 255 / 8%); color: var(--crafter-recap-text); border: 1px solid rgb(255 255 255 / 20%); }
 
 /* 어드밴티지 획득 연출: 짧고 키치하게 */
 #crafter-reward { position: fixed; left: 50%; top: 22vh; z-index: 260; transform: translateX(-50%); text-align: center; pointer-events: none;
-  font-family: var(--crafter-ko-font-family, "Noto Sans KR"), sans-serif; animation: crafter-reward-in 0.55s cubic-bezier(.2,1.6,.4,1) both; }
+  font-family: var(--crafter-font); animation: crafter-reward-in 0.55s cubic-bezier(.2,1.6,.4,1) both; }
 #crafter-reward.is-out { animation: crafter-reward-out 0.5s ease-in forwards; }
 .crafter-reward__main { display: flex; align-items: center; justify-content: center; gap: 10px; }
 .crafter-reward__plus { font-size: 64px; font-weight: 900; color: #ffd76a; -webkit-text-stroke: 2px #6b3d00;
   text-shadow: 0 4px 0 #6b3d00, 0 8px 22px rgb(0 0 0 / 50%); font-style: italic; }
 .crafter-reward__icon { font-size: 58px; display: inline-block; animation: crafter-reward-spin 0.9s cubic-bezier(.2,1.4,.4,1) 0.15s both; filter: drop-shadow(0 6px 10px rgb(0 0 0 / 45%)); }
 .crafter-reward__label { display: inline-block; margin-top: 4px; padding: 4px 16px; border-radius: 999px; background: linear-gradient(90deg, #ff9f43, #ffd76a);
-  color: #3a2200; font-weight: 800; font-size: 15px; box-shadow: 0 4px 14px rgb(0 0 0 / 35%); }
+  color: #3a2200; font-weight: 800; font-size: 15px; box-shadow: var(--crafter-shadow-sm); }
 .crafter-reward__burst { position: absolute; left: 50%; top: 40%; width: 10px; height: 10px; transform: translate(-50%, -50%); border-radius: 50%;
   box-shadow: 0 -70px 0 #ffd76a, 60px -40px 0 #ff9f43, 70px 20px 0 #ffd76a, 30px 65px 0 #ff6b6b, -35px 62px 0 #ffd76a, -72px 15px 0 #ff9f43, -58px -45px 0 #6bd6ff;
   animation: crafter-burst 0.8s ease-out forwards; }
@@ -932,3 +974,78 @@ html.crafter-reduce-motion *::after {
 /* 움직임 줄이기: 지난 이야기는 위아래 이동 없이 서서히 나타났다 사라지기만 */
 html.crafter-reduce-motion .crafter-recap__para { animation: crafter-credit-fade var(--d, 6s) linear forwards !important; }
 @keyframes crafter-credit-fade { 0%, 100% { opacity: 0; } 12%, 88% { opacity: 1; } }
+
+/* ═════════════ 편집기 공통 부품 (룰 프로필·테마 편집기) ═════════════ */
+.cc-ui .crafter-window__body { padding: 0; display: flex; flex-direction: column; }
+.cc-section { padding: 12px 16px; border-bottom: 1px solid var(--crafter-border); }
+.cc-section h4 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 10px; font-size: 13px; font-weight: 700; }
+.cc-section h4 i { color: var(--crafter-accent); }
+.cc-section h4 small { font-weight: 400; font-size: 11px; color: var(--crafter-text-muted); }
+.cc-row { display: grid; grid-template-columns: 140px 1fr; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 13px; }
+.cc-row > span { color: var(--crafter-text-muted); }
+.cc-hint { margin: 4px 0 8px; font-size: 11.5px; color: var(--crafter-text-muted); line-height: 1.5; }
+.cc-muted { color: var(--crafter-text-muted); }
+:where(.cc-ui, .crafter-panel, .crafter-window) button.cc-link { height: auto; padding: 0; border: 0; background: none; color: var(--crafter-accent); text-decoration: underline; font-size: inherit; }
+:where(.cc-ui) button.cc-icon { width: 28px; padding: 0; background: none; border-color: transparent; color: var(--crafter-text-muted); }
+:where(.cc-ui) button.cc-icon:hover { color: var(--crafter-danger); border-color: transparent; }
+.cc-card { margin-bottom: 10px; padding: 10px; background: var(--crafter-surface-2); border: 1px solid var(--crafter-border); border-radius: var(--crafter-radius); }
+.cc-card__head { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+.cc-card__head label { display: flex; align-items: center; gap: 2px; font-weight: 700; }
+.cc-card__head input[type=number] { width: 64px; }
+.cc-card__head input[type=text] { flex: 1; }
+.cc-table { width: 100%; border-collapse: collapse; margin: 4px 0; }
+.cc-table th { font-size: 11px; font-weight: 500; color: var(--crafter-text-muted); text-align: left; padding: 2px 4px; }
+.cc-table td { padding: 2px 4px; }
+.cc-table input, .cc-table select { width: 100%; }
+.cc-table td:nth-child(2), .cc-table td:nth-child(3) { width: 72px; }
+.cc-table td:last-child { width: 30px; }
+.cc-grid3 { display: grid; grid-template-columns: 80px 1fr 80px; gap: 8px; }
+.cc-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; font-size: 12px; }
+.cc-field > span { color: var(--crafter-text-muted); }
+.cc-footer { display: flex; gap: 6px; align-items: center; padding: 10px 16px; margin-top: auto; border-top: 1px solid var(--crafter-border); background: var(--crafter-surface); position: sticky; bottom: 0; }
+.cc-spacer { flex: 1; }
+
+/* 테마 편집기 */
+.cc-theme { display: grid; grid-template-columns: 1fr 260px; min-height: 0; flex: 1; overflow: hidden; }
+.cc-theme__form { overflow: auto; }
+.cc-theme__preview { overflow: auto; padding: 14px; background: var(--crafter-bg); border-left: 1px solid var(--crafter-border); }
+.cc-tokens { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; }
+.cc-token { display: grid; grid-template-columns: 1fr 30px 78px; align-items: center; gap: 6px; font-size: 12px; }
+.cc-token > span { color: var(--crafter-text-muted); }
+.cc-token input[type=color] { width: 30px; height: 26px; padding: 0; border: 1px solid var(--crafter-border); border-radius: var(--crafter-radius-sm); background: none; }
+.cc-token__hex { font-family: ui-monospace, monospace; font-size: 11px !important; }
+.cc-token--wide { grid-column: 1 / -1; grid-template-columns: 140px 1fr 48px; }
+.cc-token--wide select { grid-column: 2 / -1; }
+.cc-token output { text-align: right; font-variant-numeric: tabular-nums; color: var(--crafter-text-muted); }
+.cc-preview { display: flex; flex-direction: column; gap: 12px; }
+.cc-preview__window { background: var(--crafter-surface); border: 1px solid var(--crafter-border); border-radius: var(--crafter-radius); box-shadow: var(--crafter-shadow); overflow: hidden; }
+.cc-preview__window header { padding: 6px 10px; background: var(--crafter-surface-2); border-bottom: 1px solid var(--crafter-border); font-size: 12px; font-weight: 700; }
+.cc-preview__window header i { color: var(--crafter-accent); }
+.cc-preview__window p { margin: 8px 10px; font-size: 13px; }
+.cc-preview__badges { display: flex; gap: 6px; margin: 0 10px 8px; }
+.cc-preview__window .crafter-switch { margin: 0 10px 8px; display: inline-block; }
+.cc-preview__buttons { display: flex; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--crafter-border); }
+.cc-preview__tiles { display: flex; gap: 6px; }
+.cc-preview__tiles .crafter-card-tile { width: auto; flex: 1; height: 80px; padding: 8px; cursor: default; }
+.cc-preview__tiles .crafter-card-tile strong { font-size: 12px; }
+.cc-preview__toast { position: static; animation: none; }
+.cc-preview__display { padding: 18px 10px; text-align: center; border-radius: var(--crafter-radius); background: #0b0b0d;
+  font-family: var(--crafter-font-display); color: var(--crafter-gold); letter-spacing: 0.3em; font-size: 20px; }
+
+/* 룰 프로필 요약 (도구 탭) */
+.crafter-profile-sum { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 12.5px; }
+.crafter-profile-sum li { padding: 5px 10px; border-radius: var(--crafter-radius-sm); background: var(--p-surface-2); }
+.crafter-profile-sum i { color: var(--p-accent); width: 16px; text-align: center; }
+
+/* 주사위 통계: 결과 구간 색 */
+.crafter-dice__table .tone-good { color: var(--crafter-success); }
+.crafter-dice__table .tone-bad { color: var(--crafter-danger); }
+.crafter-dice__table td.tone-good, .crafter-dice__table td.tone-bad { font-weight: 700; }
+.crafter-reward__note { margin-top: 6px; font-size: 13px; color: #fff; text-shadow: 0 2px 6px rgb(0 0 0 / 70%); }
+.cc-table { table-layout: fixed; }
+.cc-table th:nth-child(2), .cc-table th:nth-child(3) { width: 72px; }
+.cc-table th:nth-child(4) { width: 84px; }
+.cc-table th:last-child { width: 32px; }
+.cc-table input, .cc-table select, .cc-card__head input, .cc-row input, .cc-row select, .cc-field input { box-sizing: border-box; min-width: 0; }
+:where(.cc-ui, .crafter-panel, .crafter-window) button.cc-link { font-size: 12px; }
+.cc-preview__toast { max-width: 100%; min-width: 0; box-sizing: border-box; }

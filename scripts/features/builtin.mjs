@@ -65,8 +65,10 @@ export function registerBuiltinFeatures() {
 
   /* ─────────── 테마 ─────────── */
   const applyCurrentTheme = ({ options }) => {
-    applyTheme(resolveThemeId(options.theme, getActiveRuleset()));
+    const id = resolveThemeId(options.theme, getActiveRuleset());
+    applyTheme(id);
     const root = document.documentElement;
+    root.classList.toggle("crafter-themed", id !== "none" && options.foundryUI !== false);
     root.classList.toggle("crafter-glass", !!options.glass);
     root.style.setProperty("--crafter-glass-blur", `${options.blur}px`);
     root.style.setProperty("--crafter-glass-alpha", String(options.opacity));
@@ -74,9 +76,11 @@ export function registerBuiltinFeatures() {
   registerFeature({
     id: "theme", category: "theme", default: true,
     title: "화면 테마",
-    description: "창, 채팅, 버튼의 색과 모서리를 정돈합니다. '자동'이면 현재 룰 모듈의 분위기 테마를 따릅니다. 레이아웃은 건드리지 않아 Carolingian UI와 함께 쓸 수 있습니다.",
+    description: "Crafter 화면 전체(도크, 카드, 창)와 Foundry 창·채팅의 색, 모서리, 글꼴을 한 벌로 맞춥니다. '자동'이면 룰 모듈의 분위기 테마를 따라요. 도구 탭 > 테마 편집기에서 직접 만들고 내보내고 불러올 수 있어요.",
     options: [
       { key: "theme", label: "테마", type: "select", default: "auto", choices: () => themeSettingChoices() },
+      { key: "foundryUI", label: "Foundry 창·채팅도 꾸미기", type: "boolean", default: true,
+        hint: "끄면 Crafter 화면에만 테마를 쓰고 Foundry 기본 창은 그대로 둬요. 다른 UI 모듈과 겹칠 때 끄세요." },
       { key: "glass", label: "유리 질감 (반투명 + 흐림)", type: "boolean", default: false,
         hint: "저사양 PC에서는 느려질 수 있어요." },
       { key: "blur", label: "흐림 강도 (px)", type: "number", default: 10, min: 0, max: 30, step: 1 },
@@ -183,10 +187,9 @@ export function registerBuiltinFeatures() {
   registerFeature({
     id: "dice-stats", category: "records", scope: "world", default: true,
     title: "주사위 통계",
-    description: "채팅에 올라온 굴림을 사람별·주사위별로 모아 평균, 최대·최소 횟수, 분포를 보여 주고 '오늘의 행운아'를 뽑아요. '기록' 버튼에서 열어요. 블라인드 굴림은 세지 않아요.",
+    description: "채팅에 올라온 굴림을 사람별·주사위별로 모아 평균, 결과 구간(대성공·대실패 등) 횟수, 분포를 보여 주고 '오늘의 행운아'를 뽑아요. 판정 기준은 룰 프로필(도구 탭)을 따라요. '기록' 버튼에서 열어요. 블라인드 굴림은 세지 않아요.",
     options: [
-      { key: "playersView", label: "플레이어도 보기", type: "boolean", default: true },
-      { key: "lowGood", label: "낮을수록 좋은 주사위 (면수)", type: "string", default: "", hint: "예: 100 (CoC 판정). 비우면 룰셋이 정한 값을 써요." }
+      { key: "playersView", label: "플레이어도 보기", type: "boolean", default: true }
     ],
     ...diceStatsFeature
   });
@@ -225,15 +228,13 @@ export function registerBuiltinFeatures() {
   registerFeature({
     id: "recap", category: "session", scope: "world", default: true,
     title: "지난 이야기",
-    description: "'카드' 메뉴에서 줄거리를 입력하면 모두의 화면에 영화 크레딧처럼 문단씩 떠올랐다 사라져요. 속도 조절, BGM 자동 재생. GM이 어드밴티지(예: 🎲 자유 보너스 다이스)를 정해 두면 재생한 플레이어가 받아요.",
+    description: "'카드' 메뉴에서 줄거리를 입력하면 모두의 화면에 영화 크레딧처럼 문단씩 떠올랐다 사라져요. 속도 조절, BGM 자동 재생. 보상을 켜면 재생한 플레이어가 룰 프로필에 정한 어드밴티지(예: 🎲 보너스 주사위, ✨ 영감)를 받아요.",
     options: [
       { key: "speed", label: "기본 속도", type: "select", default: "normal", choices: { slow: "느리게", normal: "보통", fast: "빠르게" } },
       { key: "bgm", label: "BGM 파일 경로", type: "string", default: "", hint: "비우면 음악 없이 재생해요. 예: music/recap.ogg (Foundry 데이터 폴더 기준)" },
       { key: "bgmVolume", label: "BGM 음량 (%)", type: "number", default: 60, min: 0, max: 100, step: 5 },
-      { key: "rewardEnabled", label: "재생 보상 (어드밴티지) 주기", type: "boolean", default: false },
-      { key: "rewardIcon", label: "보상 아이콘 (이모지)", type: "string", default: "🎲" },
-      { key: "rewardLabel", label: "보상 이름", type: "string", default: "자유 보너스 다이스", hint: "룰에 맞게 바꾸세요. 예: 행운 +1, 재굴림 1회" },
-      { key: "rewardAmount", label: "보상 개수", type: "number", default: 1, min: 1, max: 5, step: 1 },
+      { key: "rewardEnabled", label: "재생 보상 (어드밴티지) 주기", type: "boolean", default: false,
+        hint: "보상 이름·아이콘·개수는 룰마다 달라서 도구 탭 > 룰 프로필에서 정해요." },
       { key: "rewardCooldown", label: "보상 간격 (시간)", type: "number", default: 6, min: 0, max: 72, step: 1,
         hint: "한 번 보상하면 이 시간 동안은 다시 주지 않아요. 0이면 재생할 때마다 줘요. 카드 > 어드밴티지에서 초기화할 수 있어요." }
     ],

@@ -1,6 +1,6 @@
 import { MODULE_ID } from "../constants.mjs";
 import { isEnabled, getFeatureState } from "./registry.mjs";
-import { getActiveRuleset } from "../api/rulesets.mjs";
+import { getRuleProfile, diceRuleFor, PROFILE_CHANGED } from "../api/rule-profiles.mjs";
 import { esc } from "../ui/overlay.mjs";
 import { floatingWindow } from "../ui/window.mjs";
 import { registerRecordEntry, refreshRecordsButton } from "./records.mjs";
@@ -28,6 +28,7 @@ export const diceStatsFeature = {
     });
     registerRecordEntry({ feature: FEATURE, icon: "fa-solid fa-dice-d20", title: "주사위 통계", sub: "굴림 기록과 오늘의 운", open: openDiceStats });
     Hooks.on("createChatMessage", msg => { if (isEnabled(FEATURE) && isLeader()) collect(msg); });
+    Hooks.on(PROFILE_CHANGED, () => renderWindow());
   },
   enable() { refreshRecordsButton(); },
   disable() { win?.close(); refreshRecordsButton(); }
@@ -82,15 +83,6 @@ async function reset(which) {
   await game.settings.set(MODULE_ID, SETTING, data);
 }
 
-/* 낮게 나올수록 좋은 주사위 (예: CoC d100). 룰셋 diceLowIsGood 또는 옵션 */
-function lowGoodFaces() {
-  const o = String(opts().lowGood ?? "").split(/[,\s]+/).map(Number).filter(Boolean);
-  if (o.length) return o;
-  const rs = getActiveRuleset();
-  if (rs?.diceLowIsGood) return rs.diceLowIsGood;
-  return /coc/i.test(game.system?.id ?? "") ? [100] : [];
-}
-
 /* ═══════════════ 화면 ═══════════════ */
 
 export function openDiceStats() {
@@ -103,6 +95,7 @@ export function openDiceStats() {
     if (!b) return;
     if (b.dataset.range) view.range = b.dataset.range;
     if (b.dataset.faces) view.faces = Number(b.dataset.faces);
+    if (b.dataset.profile != null) return (await import("../tools/profile-editor.mjs")).openProfileEditor();
     if (b.dataset.reset) {
       const all = b.dataset.reset === "all";
       const ok = await foundry.applications.api.DialogV2.confirm({ window: { title: all ? "전체 기록 지우기" : "새 세션 시작" },
@@ -123,7 +116,10 @@ function renderWindow() {
   const faces = [...facesSet].sort((a, b) => a - b);
   if (!faces.includes(view.faces)) view.faces = faces.includes(20) ? 20 : faces.includes(100) ? 100 : faces.at(-1) ?? null;
   const f = view.faces;
-  const lowGood = lowGoodFaces().includes(f);
+  const profile = getRuleProfile();
+  const rule = diceRuleFor(f ?? 20, profile);
+  const lowGood = rule.dir === "low";
+  const countIn = (d, o) => Object.entries(d.hist).reduce((a, [v, c]) => a + (Number(v) >= o.min && Number(v) <= o.max ? c : 0), 0);
 
   const rows = Object.entries(bucket.users).map(([uid, u]) => {
     const d = u.dice[f];
@@ -137,7 +133,6 @@ function renderWindow() {
   const eligible = rows.filter(r => r.d.n >= 5);
   const lucky = eligible.length > 1 ? eligible.reduce((a, b) => (b.luck > a.luck ? b : a)) : null;
   const cursed = eligible.length > 1 ? eligible.reduce((a, b) => (b.luck < a.luck ? b : a)) : null;
-  const best = lowGood ? "1" : "최대", worst = lowGood ? "최대" : "1";
 
   const hist = d => {
     const bins = f <= 20 ? f : 10;
@@ -157,17 +152,18 @@ function renderWindow() {
       </div>
       <div class="crafter-seg">${faces.map(x => `<button type="button" data-faces="${x}" class="${x === f ? "is-active" : ""}">d${x}</button>`).join("") || ""}</div>
     </div>
-    <p class="crafter-dice__since">${since}부터 · ${lowGood ? `d${f}는 낮을수록 좋은 주사위로 계산해요` : "높을수록 좋은 주사위로 계산해요"}</p>
+    <p class="crafter-dice__since">${since}부터 · <i class="fa-solid fa-scale-balanced"></i> ${esc(profile.label)} · ${esc(rule.label)} ${lowGood ? "낮을수록 좋음" : "높을수록 좋음"}
+      ${game.user.isGM ? `<button type="button" class="cc-link" data-profile>판정 기준 바꾸기</button>` : ""}</p>
     ${lucky && cursed && lucky !== cursed ? `<div class="crafter-dice__awards">
       <div class="is-lucky">🍀 <strong>${esc(lucky.name)}</strong><small>오늘의 행운아</small></div>
       <div class="is-cursed">💀 <strong>${esc(cursed.name)}</strong><small>주사위의 저주</small></div></div>` : ""}
     ${rows.length ? `<table class="crafter-dice__table">
-      <thead><tr><th>이름</th><th>굴림</th><th>평균</th><th>${best}</th><th>${worst}</th><th>분포</th></tr></thead>
+      <thead><tr><th>이름</th><th>굴림</th><th>평균</th>${rule.outcomes.map(o => `<th class="tone-${o.tone}" title="${o.min === o.max ? o.min : `${o.min}~${o.max}`}">${esc(o.label)}</th>`).join("")}<th>분포</th></tr></thead>
       <tbody>${rows.map(r => `<tr>
         <td><span class="crafter-dice__name" style="--user-color:${r.color}">${esc(r.name)}</span></td>
         <td>${r.d.n}</td>
         <td><strong>${r.avg.toFixed(1)}</strong> <small class="${r.luck >= 0 ? "is-up" : "is-down"}">${r.luck >= 0 ? "▲" : "▼"}${Math.abs(r.luck).toFixed(0)}%</small></td>
-        <td>${lowGood ? r.d.lo : r.d.hi}</td><td>${lowGood ? r.d.hi : r.d.lo}</td>
+        ${rule.outcomes.map(o => `<td class="tone-${o.tone}">${countIn(r.d, o)}</td>`).join("")}
         <td>${hist(r.d)}</td></tr>`).join("")}</tbody></table>`
       : `<p class="crafter-dice__empty"><i class="fa-solid fa-dice"></i><br>아직 기록된 굴림이 없어요.<br><small>GM이 접속해 있을 때 채팅에 올라온 굴림을 모아요.</small></p>`}
     <p class="crafter-dice__hint">평균 옆 ▲▼는 기대값보다 얼마나 운이 좋았는지예요. 5번 이상 굴린 사람끼리 행운아를 뽑아요.</p>

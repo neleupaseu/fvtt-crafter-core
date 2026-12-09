@@ -2,7 +2,7 @@
   "id": "crafter-core",
   "title": "Crafter Core Essential",
   "description": "룰과 무관하게 쓰는 공통 기본 틀입니다. 한국어 보정, 테마, 채팅 초상화, 화면 정리, 접근성 기능을 하나의 기능 관리 창에서 켜고 끄며, 룰별 특수 모듈이 얹힐 확장 API를 제공합니다.",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "authors": [
     {
       "name": "총괄매니저"

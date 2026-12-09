@@ -10,6 +10,10 @@ import {
   listPresets, applySavedPreset, saveCurrentPreset, deletePreset, suggestPreset, exportPreset, importPreset, PRESETS_CHANGED
 } from "../tools/presets.mjs";
 import { showIntro } from "../features/intro.mjs";
+import { getRuleProfile, PROFILE_CHANGED } from "../api/rule-profiles.mjs";
+import { openProfileEditor } from "../tools/profile-editor.mjs";
+import { openThemeEditor } from "../tools/theme-editor.mjs";
+import { getTheme, currentThemeId, THEMES_CHANGED } from "../api/themes.mjs";
 import { exportChat, defaultTitle } from "../tools/chat-export.mjs";
 import { openTagEditor } from "../features/handout.mjs";
 
@@ -48,7 +52,9 @@ export class FeaturePanel extends HandlebarsApplicationMixin(ApplicationV2) {
       backupImport: () => importBackup(),
       publishDefaults: FeaturePanel.#onPublishDefaults,
       clearDefaults: FeaturePanel.#onClearDefaults,
-      showIntro: () => showIntro()
+      showIntro: () => showIntro(),
+      openProfile: () => openProfileEditor(),
+      openTheme: () => openThemeEditor()
     }
   };
 
@@ -69,6 +75,7 @@ export class FeaturePanel extends HandlebarsApplicationMixin(ApplicationV2) {
   #diag = null;
   #preset = "builtin:default";
   #presetHook = null;
+  #otherHooks = [];
   #diagRunning = false;
 
   async _prepareContext(options) {
@@ -107,6 +114,8 @@ export class FeaturePanel extends HandlebarsApplicationMixin(ApplicationV2) {
       exportTitle: defaultTitle(),
       hasDefaults: hasClientDefaults(),
       presets: this.#presetContext(),
+      profile: profileContext(),
+      themeName: loc(getTheme(currentThemeId())?.label ?? "CRAFTER.Theme.None"),
       backup: listBackupSections().map(b => ({ id: b.id, label: b.label, description: b.description, summary: b.summary, isRule: b.isRule, isWorld: b.isWorld })),
       diag: this.#diag && groupDiag(this.#diag),
       diagRunning: this.#diagRunning,
@@ -123,6 +132,7 @@ export class FeaturePanel extends HandlebarsApplicationMixin(ApplicationV2) {
     // 다른 사용자(GM)가 월드 기능을 바꾸면 창도 새로 그린다.
     this.#hookId = Hooks.on("crafterCore.featuresChanged", () => this.render());
     this.#presetHook = Hooks.on(PRESETS_CHANGED, () => this.render());
+    this.#otherHooks = [[PROFILE_CHANGED, Hooks.on(PROFILE_CHANGED, () => this.render())], [THEMES_CHANGED, Hooks.on(THEMES_CHANGED, () => this.render())]];
   }
 
   _onClose(options) {
@@ -130,6 +140,8 @@ export class FeaturePanel extends HandlebarsApplicationMixin(ApplicationV2) {
     this.#hookId = null;
     if (this.#presetHook != null) Hooks.off(PRESETS_CHANGED, this.#presetHook);
     this.#presetHook = null;
+    for (const [n, id] of this.#otherHooks) Hooks.off(n, id);
+    this.#otherHooks = [];
   }
 
   #presetContext() {
@@ -305,6 +317,17 @@ function prepareOption(feature, opt, value, editable) {
     isString: opt.type === "string",
     min: opt.min, max: opt.max, step: opt.step ?? 1,
     choices: Object.entries(choices).map(([k, label]) => ({ value: k, label: loc(label), selected: k === value }))
+  };
+}
+
+function profileContext() {
+  const p = getRuleProfile();
+  return {
+    label: p.label, description: p.description ?? "",
+    dice: p.dice.map(d => ({ label: d.label || `d${d.faces}`, dir: d.dir === "low" ? "낮을수록 좋음" : "높을수록 좋음",
+      outcomes: d.outcomes.map(o => `${o.label} ${o.min === o.max ? o.min : `${o.min}~${o.max}`}`).join(" · ") })),
+    defaultDir: p.defaultDir === "low" ? "낮을수록 좋음" : "높을수록 좋음",
+    reward: `${p.reward.icon} ${p.reward.label} +${p.reward.amount}`, rewardNote: p.reward.note ?? ""
   };
 }
 

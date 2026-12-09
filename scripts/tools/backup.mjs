@@ -38,6 +38,9 @@ const settingSection = (id, label, description, keys, scope = "world", count) =>
 settingSection("wiki", "위키", "인물·장소·용어 항목 전체 (요약, 본문, 별칭, 공개 여부)", ["store.wiki"]);
 settingSection("clues", "단서 보드", "단서·미해결 질문·해결됨 카드와 위치, GM 전용 표시", ["store.clues"]);
 settingSection("tags", "플레이어 태그", "핸드아웃 공개에 쓰는 태그 묶음", ["playerTags"]);
+settingSection("ruleProfile", "룰 프로필", "주사위 판정 기준(대성공·대실패 구간 등)과 지난 이야기 보상 설정", ["ruleProfile"], "world", d => d?.ruleProfile?.custom ? "직접 설정" : "기본");
+settingSection("themes", "공유 테마", "GM이 저장해 공유한 테마", ["store.themes"]);
+settingSection("myThemes", "내 테마", "내가 만든 테마", ["myThemes"], "client");
 settingSection("presets", "공유 프리셋", "GM이 저장해 플레이어에게 공유한 기능 프리셋", ["store.presets"]);
 settingSection("worldFeatures", "월드 기능 설정", "모두에게 적용되는 기능의 켜짐/꺼짐·옵션, 플레이어 기본값 배포 내용", ["featuresWorld", "clientDefaults"], "world", () => "설정");
 settingSection("advantages", "어드밴티지", "플레이어별 보유 개수 (지난 이야기 보상 등)", ["advantages"], "world",

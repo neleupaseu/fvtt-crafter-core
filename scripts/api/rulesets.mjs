@@ -12,7 +12,7 @@ import { HOOKS } from "../constants.mjs";
  * @property {Record<string, object>} [settings] 룰셋 전용 설정 (registerSettings 형식)
  * @property {string}   [settingsNamespace] 설정을 등록할 모듈 id
  * @property {string}   [theme]       테마 설정이 "자동"일 때 쓸 테마 id (registerTheme으로 등록)
- * @property {number[]} [diceLowIsGood] 낮을수록 좋은 주사위 면수 (주사위 통계용, 예: [100])
+ * @property {object}   [profile]     룰 프로필 (주사위 판정 기준·지난 이야기 보상). rule-profiles.mjs의 RuleProfile 형식
  * @property {{get:Function,set:Function,description?:string,scope?:string}} [backup] 데이터 백업에 넣을 룰 데이터
  */
 

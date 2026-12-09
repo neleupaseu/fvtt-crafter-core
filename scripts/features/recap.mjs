@@ -3,6 +3,7 @@ import { isEnabled, getFeatureState } from "./registry.mjs";
 import { onSocket, emitSocket, gmIds } from "../net/socket.mjs";
 import { esc, toast, formModal, playSound, serverNow, whenReady, dockSlot, cleanupDock } from "../ui/overlay.mjs";
 import { registerCard, refreshCardsButton } from "./safety-cards.mjs";
+import { getRuleProfile, PROFILE_CHANGED } from "../api/rule-profiles.mjs";
 
 /**
  * 지난 이야기: 입력한 줄거리를 영화 크레딧처럼 문단 단위로 띄워 모두에게 보여 준다.
@@ -12,6 +13,8 @@ const FEATURE = "recap";
 const ADV = "advantages";
 const DRAFT = "recapDraft";
 const opts = () => getFeatureState(FEATURE).options;
+/** 보상 내용은 룰 프로필에서 (룰마다 다르므로) */
+const reward = () => getRuleProfile().reward;
 export const ADVANTAGE_HOOK = "crafterCore.advantageChanged";
 
 const SPEED = { slow: 1.4, normal: 1, fast: 0.7 };
@@ -28,6 +31,7 @@ export const recapFeature = {
       scope: "world", config: false, type: Object, default: { holdings: {}, lastRewardAt: 0 },
       onChange: () => renderChip()
     });
+    Hooks.on(PROFILE_CHANGED, () => renderChip());
     game.settings.register(MODULE_ID, DRAFT, { scope: "client", config: false, type: Object, default: {} });
 
     registerCard({ id: "recap", feature: FEATURE, icon: "fa-solid fa-film", title: "지난 이야기", sub: "줄거리를 영화 크레딧처럼", tone: "recap", open: openRecap });
@@ -64,10 +68,11 @@ export const recapFeature = {
 async function openRecap() {
   const draft = game.settings.get(MODULE_ID, DRAFT) ?? {};
   const o = opts();
-  const reward = o.rewardEnabled && o.rewardLabel ? `재생하면 ${o.rewardIcon} ${o.rewardLabel} +${o.rewardAmount}을(를) 받아요${o.rewardCooldown > 0 ? ` (${o.rewardCooldown}시간에 한 번)` : ""}.` : "";
+  const rw = reward();
+  const rewardText = o.rewardEnabled ? `재생하면 ${rw.icon} ${rw.label} +${rw.amount}을(를) 받아요${o.rewardCooldown > 0 ? ` (${o.rewardCooldown}시간에 한 번)` : ""}.` : "";
   const res = await formModal({
     title: "지난 이야기", icon: "fa-solid fa-film", tone: "recap", submitLabel: "모두에게 재생",
-    intro: `빈 줄로 문단을 나눠요. 문단마다 차례로 떠올랐다 사라져요. ${o.bgm ? "설정된 BGM이 함께 나와요. " : ""}${reward}`,
+    intro: `빈 줄로 문단을 나눠요. 문단마다 차례로 떠올랐다 사라져요. ${o.bgm ? "설정된 BGM이 함께 나와요. " : ""}${rewardText}`,
     fields: [
       { name: "title", type: "text", label: "제목", value: draft.title ?? "지난 이야기" },
       { name: "text", type: "textarea", label: "줄거리", rows: 10, maxlength: 6000, value: draft.text ?? "",
@@ -175,16 +180,17 @@ export function getAdvantages() {
 async function grantRecapReward(userId, p) {
   const o = opts();
   const user = game.users.get(userId);
-  if (!o.rewardEnabled || !o.rewardLabel || !user || user.isGM) return;
+  const rw = reward();
+  if (!o.rewardEnabled || !rw.label || !user || user.isGM) return;
   const state = game.settings.get(MODULE_ID, ADV) ?? {};
   const cooldown = (o.rewardCooldown ?? 0) * 3600_000;
   if (cooldown && Date.now() - (state.lastRewardAt ?? 0) < cooldown) {
     emitSocket("advReward", { userId, denied: true, name: user.name }, { recipients: [userId], local: userId === game.user.id });
     return;
   }
-  const amount = Math.max(1, o.rewardAmount ?? 1);
+  const amount = Math.max(1, Number(rw.amount) || 1);
   await changeAdvantage(userId, amount, "recap", { lastRewardAt: Date.now() });
-  emitSocket("advReward", { userId, name: user.name, amount, icon: o.rewardIcon || "🎲", label: o.rewardLabel, at: p.start + p.duration });
+  emitSocket("advReward", { userId, name: user.name, amount, icon: rw.icon || "🎲", label: rw.label, note: rw.note, at: p.start + p.duration });
 }
 
 async function changeAdvantage(userId, delta, reason, extra = {}) {
@@ -196,7 +202,7 @@ async function changeAdvantage(userId, delta, reason, extra = {}) {
   state.holdings[userId] = after;
   Object.assign(state, extra);
   await game.settings.set(MODULE_ID, ADV, state);
-  const o = opts();
+  const o = { rewardIcon: reward().icon, rewardLabel: reward().label };
   if (reason === "use" && after < before) {
     const user = game.users.get(userId);
     ChatMessage.create({
@@ -240,7 +246,7 @@ function showReward_(p) {
   el.id = "crafter-reward";
   el.innerHTML = `<div class="crafter-reward__burst"></div>
     <div class="crafter-reward__main"><span class="crafter-reward__plus">+${p.amount}</span><span class="crafter-reward__icon">${esc(p.icon)}</span></div>
-    <div class="crafter-reward__label">${esc(p.label)} 획득!</div>`;
+    <div class="crafter-reward__label">${esc(p.label)} 획득!</div>${p.note ? `<div class="crafter-reward__note">${esc(p.note)}</div>` : ""}`;
   document.body.append(el);
   playSound("sounds/notify.wav", 0.5);
   setTimeout(() => el.classList.add("is-out"), 2600);
@@ -250,7 +256,7 @@ function showReward_(p) {
 /* 보유 칩: 내가 가진 어드밴티지를 도크에 작게 보여 주고, 누르면 사용 */
 function renderChip() {
   if (!game.ready) return;
-  const o = opts();
+  const o = { rewardIcon: reward().icon, rewardLabel: reward().label, note: reward().note };
   const n = getAdvantages()[game.user.id] ?? 0;
   const existing = document.getElementById("crafter-adv-chip");
   if (!isEnabled(FEATURE) || game.user.isGM || n <= 0) {
@@ -267,18 +273,18 @@ function renderChip() {
     btn.addEventListener("click", async () => {
       const ok = await foundry.applications.api.DialogV2.confirm({
         window: { title: "어드밴티지 사용" },
-        content: `<p>${esc(opts().rewardIcon || "🎲")} <strong>${esc(opts().rewardLabel || "어드밴티지")}</strong> 1개를 사용할까요?</p><p class="hint">채팅에 사용 기록이 남아요.</p>`
+        content: `<p>${esc(reward().icon || "🎲")} <strong>${esc(reward().label || "어드밴티지")}</strong> 1개를 사용할까요?</p><p class="hint">채팅에 사용 기록이 남아요.</p>`
       });
       if (ok) useAdvantage();
     });
   }
   btn.innerHTML = `<span class="crafter-adv-chip__icon">${esc(o.rewardIcon || "🎲")}</span><span>×${n}</span>`;
-  btn.dataset.tooltip = `${o.rewardLabel || "어드밴티지"} ${n}개 보유 · 눌러서 사용`;
+  btn.dataset.tooltip = `${o.rewardLabel || "어드밴티지"} ${n}개 보유${o.note ? ` · ${o.note}` : ""} · 눌러서 사용`;
 }
 
 /* GM: 보유 현황 보고 +/- */
 function openAdvantageManager() {
-  const o = opts();
+  const o = { ...opts(), rewardIcon: reward().icon, rewardLabel: reward().label, rewardAmount: reward().amount };
   const id = "crafter-adv-manager";
   document.getElementById(id)?.remove();
   const wrap = document.createElement("div");
@@ -289,7 +295,7 @@ function openAdvantageManager() {
       <button type="button" data-d="1" data-u="${u.id}" aria-label="더하기">+</button></li>`).join("");
   wrap.innerHTML = `<div class="crafter-center__panel crafter-form tone-recap" role="dialog">
     <header><i class="fa-solid fa-gift"></i><h2>${esc(o.rewardIcon || "🎲")} ${esc(o.rewardLabel || "어드밴티지")} 현황</h2></header>
-    <p class="crafter-form__intro">${o.rewardEnabled ? `지난 이야기를 재생한 플레이어가 +${o.rewardAmount} 받아요.` : "보상이 꺼져 있어요. 기능 관리 > 지난 이야기 옵션에서 켤 수 있어요."} 여기서 직접 더하거나 뺄 수도 있어요.</p>
+    <p class="crafter-form__intro">${o.rewardEnabled ? `지난 이야기를 재생한 플레이어가 +${o.rewardAmount} 받아요.` : "보상이 꺼져 있어요. 기능 관리 > 지난 이야기 옵션에서 켤 수 있어요."} 여기서 직접 더하거나 뺄 수도 있어요. 보상 이름은 도구 탭 > 룰 프로필에서 바꿔요.</p>
     <ul class="crafter-adv-list">${rows()}</ul>
     <footer><button type="button" data-reset>쿨타임 초기화</button><button type="button" class="is-primary" data-close>닫기</button></footer></div>`;
   document.body.append(wrap);

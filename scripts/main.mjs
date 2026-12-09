@@ -1,5 +1,9 @@
 import { initDiagnostics, runDiagnostics, downloadReport } from "./tools/diagnostics.mjs";
 import { initPresets } from "./tools/presets.mjs";
+import { registerRuleProfile, registerRuleProfileSettings, getRuleProfile, listRuleProfiles } from "./api/rule-profiles.mjs";
+import { openProfileEditor } from "./tools/profile-editor.mjs";
+import { registerThemeSettings, TOKENS } from "./api/themes.mjs";
+import { initThemeStore, openThemeEditor } from "./tools/theme-editor.mjs";
 import { registerBackupSection } from "./tools/backup.mjs";
 import { toggleSpotlight, toggleOwnSpotlight } from "./features/spotlight.mjs";
 import { getAdvantages, addAdvantage, ADVANTAGE_HOOK } from "./features/recap.mjs";
@@ -36,7 +40,11 @@ const api = Object.freeze({
   registerRuleset, getRuleset, listRulesets, getActiveRuleset,
   postChatCard, performCheck,
   // 테마
-  registerTheme, listThemes,
+  registerTheme, listThemes, THEME_TOKENS: TOKENS,
+  openThemeEditor: id => openThemeEditor(id),
+  // 룰 프로필 (판정 기준·보상)
+  registerRuleProfile, getRuleProfile, listRuleProfiles,
+  openRuleProfileEditor: () => openProfileEditor(),
   // 기능
   registerFeature, registerCategory, getFeature, listFeatures, getFeatureState, isEnabled,
   setFeatureEnabled, setFeatureOption, cssFeature,
@@ -105,6 +113,9 @@ Hooks.once("setup", () => {
   initWorldStore();
   initDiagnostics();
   initPresets();
+  registerRuleProfileSettings();
+  registerThemeSettings();
+  initThemeStore();
   activateFeatures();
 });
 
