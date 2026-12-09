@@ -40,7 +40,7 @@
 
 1. 이 폴더(`crafter-core`)를 통째로 Foundry 데이터 폴더의 `Data/modules/` 안에 복사합니다.
    - 윈도우 기본 위치: `%localappdata%\FoundryVTT\Data\modules\crafter-core`
-2. Foundry를 다시 켜고, 월드에 들어가 **모듈 관리**에서 `FVTT Crafter Core`를 켭니다.
+2. Foundry를 다시 켜고, 월드에 들어가 **모듈 관리**에서 `Crafter Core Essential`을 켭니다.
 3. 함께 추천하는 모듈: Rutz's Translation: Korean [Core](v14 검증), Babele, libWrapper, socketlib, Dice So Nice!
 
 ## 룰 모듈 만드는 법
