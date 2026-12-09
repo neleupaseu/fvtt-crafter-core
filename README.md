@@ -6,16 +6,18 @@
 - 모든 기능은 **기능 관리 창**에서 설명과 함께 보이고, 하나씩 켜고 끌 수 있습니다.
 - 화면 문구는 한국어, 코드는 전부 v14 API로 새로 작성했습니다. 아이디어를 참고한 외부 모듈은 기능 카드 아래에 출처를 적었습니다.
 
-## 설치 (내 PC 호스팅 기준)
+## 설치
 
-1. `crafter-core-버전.zip`의 압축을 풉니다. 안에 `crafter-core` 폴더가 있습니다.
-2. 그 폴더를 Foundry 데이터 폴더의 `Data/modules/` 안에 넣습니다.
-   - 윈도우 기본 위치: `%localappdata%\FoundryVTT\Data\modules\crafter-core`
-   - 정확한 위치는 Foundry 첫 화면 **Configuration(설정) > User Data Path**에서 확인할 수 있습니다.
-   - `modules/crafter-core/module.json`이 바로 보여야 합니다. (`modules/crafter-core/crafter-core/…`처럼 한 겹 더 들어가면 안 됩니다)
-3. Foundry를 완전히 껐다 켭니다. **Add-on Modules** 탭에 `Crafter Core Essential`이 보이면 설치 완료입니다.
-4. 월드에 들어가 **설정 > 모듈 관리**에서 켜고 저장합니다. 처음 접속하면 튜토리얼이 자동으로 시작됩니다.
-5. 업데이트할 때는 기존 `crafter-core` 폴더를 지우고 새 폴더로 바꿉니다. 위키·단서·설정 같은 데이터는 월드에 저장되어 있어 사라지지 않습니다. (걱정되면 먼저 도구 탭 > 데이터 백업)
+Foundry 첫 화면 **Add-on Modules > Install Module** 아래 **Manifest URL**에 붙여 넣고 Install:
+
+```
+https://github.com/neleupaseu/fvtt-crafter-core/releases/latest/download/module.json
+```
+
+설치 뒤 월드에 들어가 **설정 > 모듈 관리**에서 `Crafter Core Essential`을 켭니다. 처음 접속하면 튜토리얼이 자동으로 시작됩니다.
+업데이트는 Add-on Modules 탭의 업데이트 버튼으로 받습니다. 위키·단서·설정 같은 데이터는 월드에 저장되어 있어 사라지지 않습니다.
+
+zip으로 직접 넣을 때는 릴리스의 `crafter-core.zip`을 풀어 `Data/modules/crafter-core/module.json`이 되도록 넣고 Foundry를 다시 켭니다.
 
 ## 처음 켠 뒤 확인할 것
 
