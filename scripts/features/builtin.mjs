@@ -6,6 +6,7 @@ import { safetyCardsFeature } from "./safety-cards.mjs";
 import { connectionFeature } from "./connection.mjs";
 import { handoutFeature } from "./handout.mjs";
 import { chatImagesFeature } from "./chat-images.mjs";
+import { settingsTidyFeature } from "./settings-tidy.mjs";
 import { chatStyleFeature, typingFeature, commandsFeature } from "./chat-tools.mjs";
 
 /** 초상화 모양은 html 속성으로 바꿔서 이미 표시된 메시지에도 바로 반영되게 한다. */
@@ -179,6 +180,14 @@ export function registerBuiltinFeatures() {
     description: "왼쪽 아래 접속자 목록을 작게 줄여 두고, 마우스를 올리면 펼칩니다.",
     source: "Minimal UI(MIT) 아이디어 참고",
     ...cssFeature("crafter-collapse-players")
+  });
+
+  registerFeature({
+    id: "settings-tidy", category: "layout", default: true,
+    title: "설정 창 정리",
+    description: "설정 창 맨 위에 모든 분류를 한 번에 찾는 검색창을 붙이고, 모듈 관리 창에서 켜진 모듈 목록을 파일로 내보내거나 불러올 수 있게 해요. 룰별 월드를 새로 만들 때 편해요.",
+    source: "Tidy UI Game Settings 아이디어 참고",
+    ...settingsTidyFeature
   });
 
   registerFeature({

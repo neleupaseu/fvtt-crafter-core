@@ -98,7 +98,7 @@ async function handleImages(items) {
     emitSocket("handout", {
       title: `${game.user.name}님이 보낸 이미지`,
       blocks: srcs.map(src => ({ kind: "image", src })),
-      autoClose: 0, from: game.user.name
+      autoClose: 0, from: game.user.name, fromChatImage: true
     });
   }
 }

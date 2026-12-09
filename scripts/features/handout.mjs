@@ -9,10 +9,13 @@ const ACTION = "crafterQuickShare";
 
 /* ═══════════════ 기능 진입점 ═══════════════ */
 
+export { showHandout };
 export const handoutFeature = {
   setup() {
     game.settings.register(MODULE_ID, TAGS_SETTING, { scope: "world", config: false, type: Object, default: {} });
-    onSocket("handout", payload => { if (isEnabled(FEATURE)) showHandout(payload); });
+    onSocket("handout", payload => {
+      if (isEnabled(FEATURE) || (payload.fromChatImage && isEnabled("chat-images"))) showHandout(payload);
+    });
 
     // 저널·저널 페이지·이미지 창 머리에 "빠른 공개" 버튼 (GM)
     Hooks.on("getHeaderControlsApplicationV2", (app, controls) => {

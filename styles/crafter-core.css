@@ -562,3 +562,15 @@ html.crafter-reduce-motion *::after {
 .crafter-imgpick__choices button:hover, .crafter-imgpick__choices button:focus-visible { border-color: var(--crafter-accent, #7aa2f7); }
 .crafter-imgpick__choices i { font-size: 22px; color: var(--crafter-accent, #7aa2f7); }
 .crafter-imgpick__choices small { color: var(--o-mu); }
+
+/* ═════════════ 설정 창 정리 ═════════════ */
+.crafter-settings-search, .crafter-modlist {
+  display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 6px 10px;
+  border: 1px solid var(--crafter-border, #0003); border-radius: 8px; background: rgb(127 127 127 / 8%);
+}
+.crafter-settings-search input { flex: 1; height: 28px; }
+.crafter-settings-search__count { color: var(--crafter-text-muted, #888); font-size: 0.85em; white-space: nowrap; }
+.crafter-searching .tab, .crafter-searching section[data-tab], .crafter-searching [data-application-part] .tab { display: block !important; }
+.crafter-hide { display: none !important; }
+.crafter-modlist span { flex: 1; font-weight: 700; }
+.crafter-modlist button { width: auto; height: 28px; padding: 0 10px; }
