@@ -1,0 +1,81 @@
+<div class="crafter-panel__inner">
+  <header class="crafter-panel__header">
+    <div class="crafter-panel__summary">
+      <strong>{{enabledCount}}</strong> / {{total}} {{localize "CRAFTER.Panel.EnabledCount"}}
+    </div>
+    <input type="search" name="crafter-search" value="{{query}}" placeholder="{{localize "CRAFTER.Panel.Search"}}" aria-label="{{localize "CRAFTER.Panel.Search"}}">
+  </header>
+
+  <p class="crafter-panel__legend">
+    <span class="crafter-badge client">{{localize "CRAFTER.Panel.ScopeClient"}}</span> {{localize "CRAFTER.Panel.LegendClient"}}
+    <span class="crafter-badge world">{{localize "CRAFTER.Panel.ScopeWorld"}}</span> {{localize "CRAFTER.Panel.LegendWorld"}}
+  </p>
+
+  <div class="crafter-panel__list">
+    {{#each categories}}
+    <section class="crafter-panel__category">
+      <h3 class="crafter-panel__category-title">{{label}} <span class="crafter-panel__count">{{count}}</span></h3>
+
+      {{#each features}}
+      <article class="crafter-feature{{#if enabled}} is-on{{/if}}{{#if expanded}} is-expanded{{/if}}{{#if locked}} is-locked{{/if}}"
+               data-feature-id="{{id}}" data-search="{{search}}">
+        <div class="crafter-feature__head">
+          <div class="crafter-feature__text">
+            <div class="crafter-feature__title">
+              {{title}}
+              <span class="crafter-badge {{scopeClass}}">{{scopeLabel}}</span>
+              {{#if module}}<span class="crafter-badge module">{{module}}</span>{{/if}}
+            </div>
+            <p class="crafter-feature__desc">{{description}}</p>
+          </div>
+          <label class="crafter-switch" title="{{#if locked}}{{localize "CRAFTER.Features.GMOnly"}}{{/if}}">
+            <input type="checkbox" data-toggle="{{id}}" {{#if enabled}}checked{{/if}} {{#if locked}}disabled{{/if}} aria-label="{{title}}">
+            <span class="crafter-switch__track"></span>
+          </label>
+        </div>
+
+        {{#if hasOptions}}
+        <button type="button" class="crafter-feature__more" data-action="toggleDetails" aria-expanded="{{#if expanded}}true{{else}}false{{/if}}">
+          <i class="fa-solid fa-chevron-down"></i> {{localize "CRAFTER.Panel.Options"}}
+        </button>
+        <div class="crafter-feature__options">
+          {{#each options}}
+          <div class="crafter-option">
+            <label class="crafter-option__label">{{label}}</label>
+            <div class="crafter-option__control">
+              {{#if isBoolean}}
+                <input type="checkbox" data-feature="{{feature}}" data-option="{{key}}" {{#if value}}checked{{/if}} {{#if disabled}}disabled{{/if}}>
+              {{/if}}
+              {{#if isSelect}}
+                <select data-feature="{{feature}}" data-option="{{key}}" {{#if disabled}}disabled{{/if}}>
+                  {{#each choices}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+                </select>
+              {{/if}}
+              {{#if isNumber}}
+                <input type="range" min="{{min}}" max="{{max}}" step="{{step}}" value="{{value}}" data-feature="{{feature}}" data-option="{{key}}" {{#if disabled}}disabled{{/if}}>
+                <output>{{value}}</output>
+              {{/if}}
+              {{#if isColor}}
+                <input type="color" value="{{value}}" data-feature="{{feature}}" data-option="{{key}}" {{#if disabled}}disabled{{/if}}>
+              {{/if}}
+              {{#if isString}}
+                <input type="text" value="{{value}}" data-feature="{{feature}}" data-option="{{key}}" {{#if disabled}}disabled{{/if}}>
+              {{/if}}
+            </div>
+            {{#if hint}}<p class="crafter-option__hint">{{hint}}</p>{{/if}}
+          </div>
+          {{/each}}
+          <div class="crafter-feature__footer">
+            {{#if source}}<span class="crafter-feature__source">{{source}}</span>{{/if}}
+            {{#unless locked}}<button type="button" class="crafter-link" data-action="resetFeature">{{localize "CRAFTER.Panel.Reset"}}</button>{{/unless}}
+          </div>
+        </div>
+        {{else}}
+          {{#if source}}<div class="crafter-feature__footer"><span class="crafter-feature__source">{{source}}</span></div>{{/if}}
+        {{/if}}
+      </article>
+      {{/each}}
+    </section>
+    {{/each}}
+  </div>
+</div>

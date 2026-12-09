@@ -1,32 +1,38 @@
 {
   "CRAFTER": {
-    "Settings": {
-      "KoreanFont": {
-        "Name": "한국어 폰트 사용",
-        "Hint": "화면 글꼴을 Noto Sans KR로 바꿉니다."
-      },
-      "KeepAll": {
-        "Name": "어절 단위 줄바꿈",
-        "Hint": "한국어 단어가 줄 끝에서 중간에 끊기지 않게 합니다."
-      },
-      "Theme": {
-        "Name": "화면 테마",
-        "Hint": "자동으로 두면 현재 룰 모듈이 정한 테마를 씁니다. 다른 UI 테마 모듈과 함께 쓸 때는 '사용 안 함'을 고르세요."
-      },
-      "Typography": {
-        "Name": "한국어 가독성 보정",
-        "Hint": "채팅과 저널의 줄 간격과 자간을 한국어에 맞게 넓힙니다."
-      }
+    "Panel": {
+      "Title": "Crafter 기능 관리",
+      "Open": "기능 관리 열기",
+      "Hint": "Crafter Core에 들어 있는 기능을 한눈에 보고 켜고 끕니다. 단축키 Ctrl+Shift+K.",
+      "Search": "기능 검색",
+      "EnabledCount": "개 기능 사용 중",
+      "ScopeClient": "개인",
+      "ScopeWorld": "월드",
+      "LegendClient": "각자 자기 화면에만 적용 ·",
+      "LegendWorld": "GM이 정하면 모두에게 적용",
+      "Options": "세부 설정",
+      "Reset": "기본값으로"
     },
-    "Card": {
-      "Target": "목표값",
-      "Result": "결과"
+    "Features": {
+      "GMOnly": "월드 기능은 GM만 바꿀 수 있어요."
+    },
+    "Category": {
+      "Korean": "한국어",
+      "Theme": "테마",
+      "Chat": "채팅",
+      "Layout": "화면 정리",
+      "A11y": "접근성",
+      "Etc": "기타"
     },
     "Theme": {
       "None": "사용 안 함 (Foundry 기본)",
       "Dark": "Crafter 다크",
       "Light": "Crafter 라이트",
       "Auto": "자동 (룰셋 테마 따르기)"
+    },
+    "Card": {
+      "Target": "목표값",
+      "Result": "결과"
     }
   }
 }

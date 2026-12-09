@@ -22,6 +22,26 @@ Hooks.once("crafterCore.ready", api => {
     }
   });
 
+  // 룰 전용 기능: 기능 관리 창에 자동으로 나타나고 켜고 끌 수 있다.
+  api.registerCategory("example", "예시 룰", 60);
+  api.registerFeature({
+    id: "example-sanity-glow",
+    module: MODULE_ID,
+    category: "example",
+    title: "판정 실패 시 화면 붉게",
+    description: "판정에 실패하면 화면 가장자리가 잠깐 붉게 빛납니다.",
+    scope: "world",
+    default: false,
+    setup() {
+      Hooks.on("crafterCore.check", result => {
+        if (!api.isEnabled("example-sanity-glow") || result.outcome !== "failure") return;
+        document.body.animate(
+          [{ boxShadow: "inset 0 0 0 rgba(200,0,0,0)" }, { boxShadow: "inset 0 0 120px rgba(200,0,0,0.6)" }, { boxShadow: "inset 0 0 0 rgba(200,0,0,0)" }],
+          { duration: 900 });
+      });
+    }
+  });
+
   api.registerRuleset({
     id: "example-d100",
     label: "예시: d100 이하 판정",

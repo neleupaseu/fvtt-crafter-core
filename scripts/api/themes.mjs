@@ -1,5 +1,3 @@
-import { MODULE_ID } from "../constants.mjs";
-
 /**
  * @typedef {object} ThemeDefinition
  * @property {string} id                     고유 id (예: "coc-sepia")
@@ -76,5 +74,3 @@ export function themeSettingChoices() {
   return choices;
 }
 
-export const THEME_SETTING = "theme";
-export { MODULE_ID };

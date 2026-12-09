@@ -1,20 +1,40 @@
-# FVTT Crafter Core
+# Crafter Core Essential
 
 룰과 무관하게 쓰는 **공통 기본 틀** 모듈입니다. Foundry VTT v13~v14 대상(v14.371 기준으로 작성).
 각 룰 스레드(Call of Cthulhu 7판, Triangle Agency 등)의 특수 모듈은 이 코어 위에 얹습니다.
 
-## 들어 있는 것
+## 기능 관리 창
+
+인게임에서 **설정 → 모듈 설정 → Crafter 기능 관리 열기** 또는 **Ctrl+Shift+K**로 엽니다.
+모든 기능이 분류별 카드로 정리되어 있고, 각 카드에 설명, 적용 범위, 켜기/끄기 스위치, 세부 설정이 있습니다. 바꾸는 즉시 적용됩니다.
+
+- **개인** 배지: 각자 자기 화면에만 적용 (누구나 변경)
+- **월드** 배지: GM이 정하면 모든 참가자에게 적용 (GM만 변경)
+
+| 분류 | 기능 | 범위 | 기본 | 세부 설정 |
+|---|---|---|---|---|
+| 한국어 | 한국어 폰트 | 개인 | 켜짐 | 고딕/명조 |
+| 한국어 | 어절 단위 줄바꿈 | 개인 | 켜짐 | |
+| 한국어 | 한국어 가독성 보정 | 개인 | 켜짐 | 줄 간격 |
+| 테마 | 화면 테마 | 개인 | 켜짐 | 테마 선택(자동/다크/라이트/룰 테마), 유리 질감, 흐림 강도, 불투명도 |
+| 채팅 | 채팅 초상화 | 월드 | 켜짐 | 이미지 종류, 모양, 크기, 플레이어 아바타 대체 |
+| 화면 정리 | 매크로 바 자동 숨김 | 개인 | 꺼짐 | |
+| 화면 정리 | 접속자 목록 접기 | 개인 | 꺼짐 | |
+| 화면 정리 | Foundry 로고 숨기기 | 개인 | 꺼짐 | |
+| 접근성 | 키보드 포커스 강조 | 개인 | 켜짐 | |
+| 접근성 | 움직임 줄이기 | 개인 | 꺼짐 | |
+
+외부 모듈에서 아이디어를 참고한 기능은 카드 아래에 출처가 표시됩니다. 코드는 모두 v14 API로 새로 작성했습니다.
+
+## 개발자용 API 요약
 
 | 기능 | 설명 |
 |---|---|
-| 한국어 화면 보정 | Noto Sans KR 폰트, 어절 단위 줄바꿈(`keep-all`). 각 사용자가 설정에서 켜고 끌 수 있음 |
-| 룰셋 등록 | `registerRuleset()`으로 룰 모듈이 자기 판정 규칙을 등록. 게임 시스템에 맞는 룰셋이 자동 선택됨 |
-| 공통 판정 | `performCheck()` 하나로 굴림 → 룰셋 판정 → 채팅 카드 출력. Dice So Nice! 자동 연동 |
-| 채팅 카드 | `postChatCard()`로 템플릿 기반 카드 게시. 공개 범위(public/self/gm/blind) 지정 가능 |
-| 테마 레이어 | Crafter 다크/라이트 기본 테마, 룰 모듈이 `registerTheme()`으로 분위기 테마 추가. "자동"이면 활성 룰셋의 테마 적용 |
-| 한국어 가독성 | 채팅·저널 줄 간격과 자간 보정 |
-| 설정 도우미 | `registerSettings()`로 설정 여러 개를 한 번에 등록 |
-| 훅 | `crafterCore.ready`, `crafterCore.rulesetRegistered`, `crafterCore.preCheck`, `crafterCore.check` |
+| 기능 등록 | `registerFeature()`로 룰 모듈 기능을 기능 관리 창에 추가 |
+| 룰셋 등록 | `registerRuleset()`으로 판정 규칙 등록. 게임 시스템에 맞는 룰셋이 자동 선택 |
+| 공통 판정 | `performCheck()`로 굴림 → 룰셋 판정 → 채팅 카드. Dice So Nice! 연동 |
+| 테마 | `registerTheme()`으로 룰별 분위기 테마 추가 |
+| 훅 | `crafterCore.ready`, `crafterCore.rulesetRegistered`, `crafterCore.preCheck`, `crafterCore.check`, `crafterCore.featuresChanged` |
 
 ## 설치 (내 PC 호스팅 기준)
 
@@ -58,6 +78,20 @@ api.registerTheme({
 쓸 수 있는 변수: `bg`, `surface`, `surface-2`, `border`, `text`, `text-muted`, `accent`, `accent-text`, `radius`, `shadow`.
 레이아웃 정리는 Carolingian UI에 맡기고, crafter 테마는 색·모서리·그림자만 다룹니다.
 
+룰 전용 기능 (기능 관리 창에 자동 등장):
+
+```js
+api.registerCategory("coc", "CoC 7판", 60);
+api.registerFeature({
+  id: "coc-sanity-fx", module: "내모듈", category: "coc",
+  title: "이성 판정 연출", description: "이성 판정 실패 시 화면 효과를 보여 줍니다.",
+  scope: "world", default: true,
+  options: [{ key: "intensity", label: "강도", type: "number", default: 0.6, min: 0, max: 1, step: 0.1 }],
+  enable(ctx) { /* 켜질 때 */ }, disable(ctx) { /* 꺼질 때 */ }, update(ctx) { /* 옵션 변경 */ }
+});
+// 간단한 CSS 토글이면: ...api.cssFeature("내-클래스", { intensity: "--내-변수" })
+```
+
 매크로나 시트에서 판정:
 
 ```js
@@ -74,7 +108,8 @@ await CrafterCore.performCheck({ label: "듣기", target: 50, actor: _token?.act
 - `registerRuleset(def)` / `getRuleset(id)` / `listRulesets()` / `getActiveRuleset()`
 - `performCheck(request)` → 결과 객체 (`preCheck` 훅에서 `false` 반환 시 `null`)
 - `postChatCard(data, { template, speaker, rolls, mode, flags })`
-- `registerTheme(def)` / `listThemes()` / `applyTheme()`
+- `registerTheme(def)` / `listThemes()`
+- `registerFeature(def)` / `registerCategory(id, label, order)` / `getFeature(id)` / `listFeatures()` / `getFeatureState(id)` / `isEnabled(id)` / `setFeatureEnabled(id, on)` / `setFeatureOption(id, key, value)` / `cssFeature(cls, vars)` / `refreshFeatures()` / `openFeaturePanel()`
 - `HOOKS`, `version`
 
 ## 앞으로 붙일 후보

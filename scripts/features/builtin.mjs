@@ -1,0 +1,135 @@
+import { registerCategory, registerFeature, cssFeature } from "./registry.mjs";
+import { applyTheme, resolveThemeId, themeSettingChoices } from "../api/themes.mjs";
+import { getActiveRuleset } from "../api/rulesets.mjs";
+import { setupChatPortrait } from "./chat-portrait.mjs";
+
+/** 초상화 모양은 html 속성으로 바꿔서 이미 표시된 메시지에도 바로 반영되게 한다. */
+function withShape(base) {
+  const set = ctx => { ctx.root.dataset.crafterPortraitShape = ctx.options.shape; };
+  return {
+    enable(ctx) { base.enable(ctx); set(ctx); },
+    update(ctx) { base.update(ctx); set(ctx); },
+    disable(ctx) { base.disable(ctx); delete ctx.root.dataset.crafterPortraitShape; }
+  };
+}
+
+export function registerBuiltinFeatures() {
+  registerCategory("korean", "CRAFTER.Category.Korean", 10);
+  registerCategory("theme", "CRAFTER.Category.Theme", 20);
+  registerCategory("chat", "CRAFTER.Category.Chat", 30);
+  registerCategory("layout", "CRAFTER.Category.Layout", 40);
+  registerCategory("a11y", "CRAFTER.Category.A11y", 50);
+  registerCategory("etc", "CRAFTER.Category.Etc", 999);
+
+  /* ─────────── 한국어 ─────────── */
+  registerFeature({
+    id: "korean-font", category: "korean", default: true,
+    title: "한국어 폰트",
+    description: "화면 글꼴을 Noto Sans KR로 바꿔 한글을 또렷하게 보여 줍니다.",
+    options: [{ key: "font", label: "글꼴", type: "select", default: "Noto Sans KR",
+      choices: { "Noto Sans KR": "Noto Sans KR (고딕)", "Noto Serif KR": "Noto Serif KR (명조)" } }],
+    ...cssFeature("crafter-ko-font", { font: "--crafter-ko-font-family" })
+  });
+
+  registerFeature({
+    id: "korean-keep-all", category: "korean", default: true,
+    title: "어절 단위 줄바꿈",
+    description: "줄 끝에서 한국어 단어가 중간에 잘리지 않고 어절 단위로 넘어가게 합니다.",
+    ...cssFeature("crafter-keep-all")
+  });
+
+  registerFeature({
+    id: "korean-typography", category: "korean", default: true,
+    title: "한국어 가독성 보정",
+    description: "채팅과 저널의 줄 간격과 자간을 한국어 글에 맞게 조정합니다.",
+    options: [{ key: "lineHeight", label: "줄 간격", type: "number", default: 1.65, min: 1.2, max: 2.2, step: 0.05 }],
+    ...cssFeature("crafter-ko-typo", { lineHeight: "--crafter-ko-line-height" })
+  });
+
+  /* ─────────── 테마 ─────────── */
+  const applyCurrentTheme = ({ options }) => {
+    applyTheme(resolveThemeId(options.theme, getActiveRuleset()));
+    const root = document.documentElement;
+    root.classList.toggle("crafter-glass", !!options.glass);
+    root.style.setProperty("--crafter-glass-blur", `${options.blur}px`);
+    root.style.setProperty("--crafter-glass-alpha", String(options.opacity));
+  };
+  registerFeature({
+    id: "theme", category: "theme", default: true,
+    title: "화면 테마",
+    description: "창, 채팅, 버튼의 색과 모서리를 정돈합니다. '자동'이면 현재 룰 모듈의 분위기 테마를 따릅니다. 레이아웃은 건드리지 않아 Carolingian UI와 함께 쓸 수 있습니다.",
+    options: [
+      { key: "theme", label: "테마", type: "select", default: "auto", choices: () => themeSettingChoices() },
+      { key: "glass", label: "유리 질감 (반투명 + 흐림)", type: "boolean", default: false,
+        hint: "저사양 PC에서는 느려질 수 있어요." },
+      { key: "blur", label: "흐림 강도 (px)", type: "number", default: 10, min: 0, max: 30, step: 1 },
+      { key: "opacity", label: "창 불투명도", type: "number", default: 0.82, min: 0.5, max: 1, step: 0.02 }
+    ],
+    source: "A Clean Modern UI(MIT)의 유리 질감 아이디어 참고, 코드는 새로 작성",
+    enable: applyCurrentTheme,
+    update: applyCurrentTheme,
+    disable() {
+      applyTheme("none");
+      document.documentElement.classList.remove("crafter-glass");
+    }
+  });
+
+  /* ─────────── 채팅 ─────────── */
+  registerFeature({
+    id: "chat-portrait", category: "chat", scope: "world", default: true,
+    title: "채팅 초상화",
+    description: "채팅 메시지 옆에 말한 캐릭터의 초상화(또는 토큰, 플레이어 아바타)를 보여 줍니다.",
+    options: [
+      { key: "source", label: "이미지", type: "select", default: "actor",
+        choices: { actor: "캐릭터 초상화", token: "토큰 이미지" },
+        hint: "이미지 종류는 새로 올라오는 메시지부터 적용돼요." },
+      { key: "shape", label: "모양", type: "select", default: "rounded",
+        choices: { circle: "원형", rounded: "둥근 사각형", square: "사각형" } },
+      { key: "size", label: "크기 (px)", type: "number", default: 40, min: 24, max: 96, step: 4 },
+      { key: "userAvatar", label: "캐릭터가 없으면 플레이어 아바타 표시", type: "boolean", default: true }
+    ],
+    source: "Chat Portrait 아이디어 참고, v14 API로 새로 작성",
+    setup: setupChatPortrait,
+    ...withShape(cssFeature("crafter-chat-portrait", { size: "--crafter-portrait-size-px" }))
+  });
+
+  /* ─────────── 화면 정리 ─────────── */
+  registerFeature({
+    id: "autohide-hotbar", category: "layout",
+    title: "매크로 바 자동 숨김",
+    description: "아래쪽 매크로 바를 평소엔 숨기고, 마우스를 가까이 가져가면 보여 줍니다.",
+    source: "Minimal UI(MIT) 아이디어 참고",
+    ...cssFeature("crafter-autohide-hotbar")
+  });
+
+  registerFeature({
+    id: "collapse-players", category: "layout",
+    title: "접속자 목록 접기",
+    description: "왼쪽 아래 접속자 목록을 작게 줄여 두고, 마우스를 올리면 펼칩니다.",
+    source: "Minimal UI(MIT) 아이디어 참고",
+    ...cssFeature("crafter-collapse-players")
+  });
+
+  registerFeature({
+    id: "hide-logo", category: "layout",
+    title: "Foundry 로고 숨기기",
+    description: "왼쪽 위 Foundry 로고를 숨겨 화면을 넓게 씁니다.",
+    source: "Minimal UI(MIT) 아이디어 참고",
+    ...cssFeature("crafter-hide-logo")
+  });
+
+  /* ─────────── 접근성 ─────────── */
+  registerFeature({
+    id: "focus-ring", category: "a11y", default: true,
+    title: "키보드 포커스 강조",
+    description: "Tab 키로 이동할 때 지금 선택된 버튼과 입력칸을 뚜렷한 테두리로 표시합니다.",
+    ...cssFeature("crafter-focus-ring")
+  });
+
+  registerFeature({
+    id: "reduce-motion", category: "a11y",
+    title: "움직임 줄이기",
+    description: "창 열림, 펼침 같은 화면 애니메이션을 줄여 어지러움과 부하를 덜어 줍니다.",
+    ...cssFeature("crafter-reduce-motion")
+  });
+}

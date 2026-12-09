@@ -3,58 +3,68 @@ import { registerSettings, getSetting, setSetting } from "./api/settings.mjs";
 import { registerRuleset, getRuleset, listRulesets, getActiveRuleset } from "./api/rulesets.mjs";
 import { postChatCard } from "./api/chat.mjs";
 import { performCheck } from "./api/checks.mjs";
-import { registerKoreanSettings, applyKoreanStyles } from "./korean.mjs";
+import { registerTheme, listThemes, registerBuiltinThemes } from "./api/themes.mjs";
 import {
-  registerTheme, listThemes, applyTheme, resolveThemeId,
-  registerBuiltinThemes, themeSettingChoices, THEME_SETTING
-} from "./api/themes.mjs";
+  registerFeature, registerCategory, getFeature, listFeatures, getFeatureState, isEnabled,
+  setFeatureEnabled, setFeatureOption, registerFeatureSettings, activateFeatures, reconcile, cssFeature
+} from "./features/registry.mjs";
+import { registerBuiltinFeatures } from "./features/builtin.mjs";
+import { FeaturePanel } from "./apps/feature-panel.mjs";
 
 const api = Object.freeze({
   version: API_VERSION,
   HOOKS,
+  // 설정
   registerSettings, getSetting, setSetting,
+  // 룰셋·판정
   registerRuleset, getRuleset, listRulesets, getActiveRuleset,
-  postChatCard,
-  performCheck,
+  postChatCard, performCheck,
+  // 테마
   registerTheme, listThemes,
-  applyTheme: () => applyCurrentTheme()
+  // 기능
+  registerFeature, registerCategory, getFeature, listFeatures, getFeatureState, isEnabled,
+  setFeatureEnabled, setFeatureOption, cssFeature,
+  refreshFeatures: () => reconcile({ force: true }),
+  openFeaturePanel: () => FeaturePanel.open()
 });
 
-function applyCurrentTheme() {
-  const choice = getSetting(THEME_SETTING);
-  applyTheme(resolveThemeId(choice, getActiveRuleset()));
-}
-
 Hooks.once("init", () => {
-  registerKoreanSettings();
-  registerBuiltinThemes();
   game.modules.get(MODULE_ID).api = api;
   globalThis.CrafterCore = api;
-  console.log(`${MODULE_ID} | 초기화 (API v${API_VERSION})`);
-  // 룰 모듈은 이 훅에서 registerRuleset()과 registerSettings()를 호출한다.
-  // init 단계라서 룰 모듈 설정도 정상적으로 설정 창에 나타난다.
-  Hooks.callAll(HOOKS.READY, api);
 
-  // 룰 모듈이 테마를 등록한 뒤에 선택지를 만든다.
-  registerSettings(MODULE_ID, {
-    [THEME_SETTING]: {
-      name: "CRAFTER.Settings.Theme.Name",
-      hint: "CRAFTER.Settings.Theme.Hint",
-      scope: "client",
-      type: String,
-      choices: themeSettingChoices(),
-      default: "auto",
-      onChange: applyCurrentTheme
-    }
+  registerFeatureSettings();
+  registerBuiltinThemes();
+  registerBuiltinFeatures();
+
+  // 설정 창 > 모듈 설정에 "기능 관리" 버튼
+  game.settings.registerMenu(MODULE_ID, "featurePanel", {
+    name: "CRAFTER.Panel.Title",
+    label: "CRAFTER.Panel.Open",
+    hint: "CRAFTER.Panel.Hint",
+    icon: "fa-solid fa-sliders",
+    type: FeaturePanel,
+    restricted: false
   });
+
+  // 단축키: Ctrl+Shift+K
+  game.keybindings.register(MODULE_ID, "openFeaturePanel", {
+    name: "CRAFTER.Panel.Title",
+    editable: [{ key: "KeyK", modifiers: ["Control", "Shift"] }],
+    onDown: () => { FeaturePanel.open(); return true; }
+  });
+
+  console.log(`${MODULE_ID} | 초기화 (API v${API_VERSION})`);
+  // 룰 모듈은 이 훅에서 registerRuleset / registerTheme / registerFeature를 호출한다.
+  Hooks.callAll(HOOKS.READY, api);
 });
 
 Hooks.once("setup", () => {
-  applyKoreanStyles();
-  applyCurrentTheme();
+  activateFeatures();
 });
 
 Hooks.once("ready", () => {
+  // 룰셋이 정해진 뒤 '자동' 테마 등을 다시 맞춘다.
+  reconcile({ force: true });
   const active = getActiveRuleset();
-  console.log(`${MODULE_ID} | 활성 룰셋: ${active?.id ?? "없음"}`);
+  console.log(`${MODULE_ID} | 활성 룰셋: ${active?.id ?? "없음"}, 켜진 기능 ${listFeatures().filter(f => isEnabled(f.id)).length}개`);
 });

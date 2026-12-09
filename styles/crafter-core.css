@@ -1,13 +1,12 @@
-@import url("https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;700&display=swap");
 
-/* 한국어 폰트 */
+/* ═════════════ 한국어 ═════════════ */
 html.crafter-ko-font {
-  --font-body: "Noto Sans KR", "Signika", sans-serif;
-  --font-sans: "Noto Sans KR", "Signika", sans-serif;
+  --font-body: var(--crafter-ko-font-family, "Noto Sans KR"), "Signika", sans-serif;
+  --font-sans: var(--crafter-ko-font-family, "Noto Sans KR"), "Signika", sans-serif;
 }
 html.crafter-ko-font body { font-family: var(--font-body); }
 
-/* 어절 단위 줄바꿈: 한국어 단어가 중간에서 끊기지 않게 */
 html.crafter-keep-all .chat-message,
 html.crafter-keep-all .journal-entry-page,
 html.crafter-keep-all .window-content,
@@ -16,36 +15,23 @@ html.crafter-keep-all .editor-content {
   overflow-wrap: anywhere;
 }
 
-/* 공통 판정 카드. 룰 모듈은 .outcome-* 클래스나 자체 템플릿으로 덮어쓴다. */
-.crafter-card { border: 1px solid var(--color-border, #999); border-radius: 6px; padding: 6px 8px; }
-.crafter-card__title { font-weight: 700; font-size: 1.1em; margin-bottom: 4px; }
-.crafter-card__row { display: flex; justify-content: space-between; }
-.crafter-card__outcome { margin-top: 6px; text-align: center; font-weight: 700; font-size: 1.15em; }
-.crafter-card__details { margin-top: 4px; font-size: 0.9em; opacity: 0.85; }
-.crafter-card.outcome-success .crafter-card__outcome { color: #2e7d32; }
-.crafter-card.outcome-failure .crafter-card__outcome { color: #c62828; }
-
-/* ───────── 한국어 가독성: 줄 간격·자간 ───────── */
 html.crafter-ko-typo .chat-message .message-content,
 html.crafter-ko-typo .journal-entry-page .journal-page-content,
 html.crafter-ko-typo .editor-content {
-  line-height: 1.65;
+  line-height: var(--crafter-ko-line-height, 1.65);
   letter-spacing: -0.01em;
 }
 html.crafter-ko-typo .journal-entry-page .journal-page-content p { margin: 0.5em 0 0.9em; }
 
-/* ───────── 테마 레이어 ─────────
- * 테마는 --crafter-* 변수만 바꾼다. 룰 모듈은 registerTheme({ vars })로 자기 분위기를 얹는다.
- * Carolingian UI 같은 레이아웃 모듈과 겹치지 않도록 색·모서리·그림자만 다룬다. */
+/* ═════════════ 테마 ═════════════
+ * 테마는 --crafter-* 변수만 바꾼다. 레이아웃은 건드리지 않는다(Carolingian UI와 공존). */
 html.crafter-themed {
   --crafter-bg: #16181d; --crafter-surface: #1f232b; --crafter-surface-2: #272c36;
   --crafter-border: #343a46; --crafter-text: #e6e8ec; --crafter-text-muted: #9aa3b2;
   --crafter-accent: #7aa2f7; --crafter-accent-text: #0f1115;
   --crafter-radius: 8px; --crafter-shadow: 0 6px 24px rgb(0 0 0 / 35%);
 }
-
-/* 창 */
-html.crafter-themed .application,
+html.crafter-themed .application:not(.crafter-panel),
 html.crafter-themed .app.window-app {
   border-radius: var(--crafter-radius);
   box-shadow: var(--crafter-shadow);
@@ -58,8 +44,6 @@ html.crafter-themed .app.window-app .window-header {
   color: var(--crafter-text);
   border-bottom: 1px solid var(--crafter-border);
 }
-
-/* 채팅 메시지 */
 html.crafter-themed #chat .chat-message,
 html.crafter-themed .chat-popout .chat-message {
   background: var(--crafter-surface);
@@ -69,29 +53,171 @@ html.crafter-themed .chat-popout .chat-message {
 }
 html.crafter-themed .chat-message .message-header .message-sender { color: var(--crafter-accent); }
 html.crafter-themed .chat-message .message-metadata { color: var(--crafter-text-muted); }
-
-/* 버튼 강조색 */
 html.crafter-themed button.bright,
 html.crafter-themed button[type="submit"] {
   background: var(--crafter-accent);
   color: var(--crafter-accent-text);
   border-color: transparent;
 }
-
-/* 포커스 표시 (키보드 접근성) */
-html.crafter-themed :focus-visible {
-  outline: 2px solid var(--crafter-accent);
-  outline-offset: 2px;
-}
-
-/* 스크롤바 */
 html.crafter-themed * { scrollbar-color: var(--crafter-border) transparent; }
 
-/* 판정 카드 */
-html.crafter-themed .crafter-card {
-  background: var(--crafter-surface-2);
-  border-color: var(--crafter-border);
-  color: var(--crafter-text);
-  border-radius: var(--crafter-radius);
+/* 유리 질감 */
+html.crafter-themed.crafter-glass .application,
+html.crafter-themed.crafter-glass .app.window-app,
+html.crafter-themed.crafter-glass #sidebar,
+html.crafter-themed.crafter-glass #chat .chat-message {
+  background: color-mix(in srgb, var(--crafter-surface) calc(var(--crafter-glass-alpha, 0.82) * 100%), transparent);
+  backdrop-filter: blur(var(--crafter-glass-blur, 10px)) saturate(1.2);
+  -webkit-backdrop-filter: blur(var(--crafter-glass-blur, 10px)) saturate(1.2);
 }
-html.crafter-themed .crafter-card__title { color: var(--crafter-accent); }
+
+/* ═════════════ 판정 카드 ═════════════ */
+.crafter-card { border: 1px solid var(--crafter-border, #999); border-radius: var(--crafter-radius, 6px); padding: 6px 8px;
+  background: var(--crafter-surface-2, transparent); color: var(--crafter-text, inherit); }
+.crafter-card__title { font-weight: 700; font-size: 1.1em; margin-bottom: 4px; color: var(--crafter-accent, inherit); }
+.crafter-card__row { display: flex; justify-content: space-between; }
+.crafter-card__outcome { margin-top: 6px; text-align: center; font-weight: 700; font-size: 1.15em; }
+.crafter-card__details { margin-top: 4px; font-size: 0.9em; opacity: 0.85; }
+.crafter-card.outcome-success .crafter-card__outcome { color: #2e7d32; }
+.crafter-card.outcome-failure .crafter-card__outcome { color: #c62828; }
+
+/* ═════════════ 채팅 초상화 ═════════════ */
+.crafter-portrait { display: none; }
+html.crafter-chat-portrait .chat-message .message-header { display: flex; align-items: center; gap: 8px; }
+html.crafter-chat-portrait .crafter-portrait {
+  display: block; flex: 0 0 auto;
+  width: var(--crafter-portrait-size-px, 40px); height: var(--crafter-portrait-size-px, 40px);
+  object-fit: cover; object-position: top; border: 1px solid var(--crafter-border, #0005); border-radius: 6px;
+}
+html[data-crafter-portrait-shape="circle"] .crafter-portrait { border-radius: 50%; }
+html[data-crafter-portrait-shape="square"] .crafter-portrait { border-radius: 0; }
+
+/* ═════════════ 화면 정리 ═════════════ */
+html.crafter-autohide-hotbar #hotbar { opacity: 0; transition: opacity 0.2s ease 0.4s; }
+html.crafter-autohide-hotbar #hotbar:hover,
+html.crafter-autohide-hotbar #hotbar:focus-within { opacity: 1; transition-delay: 0s; }
+
+html.crafter-collapse-players #players { max-height: 2.4em; overflow: hidden; opacity: 0.7; transition: max-height 0.25s, opacity 0.25s; }
+html.crafter-collapse-players #players:hover,
+html.crafter-collapse-players #players:focus-within { max-height: 60vh; opacity: 1; }
+
+html.crafter-hide-logo #logo { display: none; }
+
+/* ═════════════ 접근성 ═════════════ */
+html.crafter-focus-ring :focus-visible {
+  outline: 2px solid var(--crafter-accent, #ff9d2e) !important;
+  outline-offset: 2px;
+}
+html.crafter-reduce-motion *,
+html.crafter-reduce-motion *::before,
+html.crafter-reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0s !important;
+}
+
+/* ═════════════ 기능 관리 창 ═════════════ */
+.crafter-panel {
+  --p-bg: var(--crafter-bg, #16181d);
+  --p-surface: var(--crafter-surface, #1f232b);
+  --p-surface-2: var(--crafter-surface-2, #272c36);
+  --p-border: var(--crafter-border, #343a46);
+  --p-text: var(--crafter-text, #e6e8ec);
+  --p-muted: var(--crafter-text-muted, #9aa3b2);
+  --p-accent: var(--crafter-accent, #7aa2f7);
+  --p-accent-text: var(--crafter-accent-text, #0f1115);
+  font-family: var(--crafter-ko-font-family, "Noto Sans KR"), sans-serif;
+  word-break: keep-all;
+}
+.crafter-panel .window-content { padding: 0; background: var(--p-bg); color: var(--p-text); }
+.crafter-panel__inner { display: flex; flex-direction: column; height: 100%; }
+
+.crafter-panel__header {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 16px; border-bottom: 1px solid var(--p-border); background: var(--p-surface);
+}
+.crafter-panel__summary { color: var(--p-muted); white-space: nowrap; }
+.crafter-panel__summary strong { color: var(--p-accent); font-size: 1.2em; }
+.crafter-panel__header input[type=search] {
+  flex: 1; max-width: 280px; height: 32px; padding: 0 10px;
+  background: var(--p-bg); color: var(--p-text); border: 1px solid var(--p-border); border-radius: 6px;
+}
+.crafter-panel__legend { margin: 0; padding: 8px 16px; font-size: 0.85em; color: var(--p-muted); border-bottom: 1px solid var(--p-border); }
+
+.crafter-panel__list { flex: 1; overflow-y: auto; padding: 8px 16px 16px; }
+.crafter-panel__category-title {
+  margin: 16px 0 8px; padding: 0; border: none;
+  font-size: 0.85em; font-weight: 700; letter-spacing: 0.04em; color: var(--p-muted);
+}
+.crafter-panel__count {
+  display: inline-block; min-width: 1.6em; padding: 0 6px; margin-left: 4px;
+  border-radius: 999px; background: var(--p-surface-2); text-align: center; font-weight: 500;
+}
+
+.crafter-feature {
+  margin-bottom: 8px; padding: 12px 14px;
+  background: var(--p-surface); border: 1px solid var(--p-border); border-radius: 10px;
+  border-left: 3px solid var(--p-border);
+  transition: border-color 0.15s;
+}
+.crafter-feature.is-on { border-left-color: var(--p-accent); }
+.crafter-feature__head { display: flex; align-items: flex-start; gap: 12px; }
+.crafter-feature__text { flex: 1; min-width: 0; }
+.crafter-feature__title { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-weight: 700; font-size: 1.05em; }
+.crafter-feature__desc { margin: 4px 0 0; color: var(--p-muted); line-height: 1.55; font-size: 0.92em; }
+
+.crafter-badge {
+  display: inline-block; padding: 1px 7px; border-radius: 999px;
+  font-size: 0.72em; font-weight: 500; line-height: 1.6; border: 1px solid var(--p-border); color: var(--p-muted);
+}
+.crafter-badge.world { color: #f0b86e; border-color: #f0b86e66; }
+.crafter-badge.client { color: #8fd3a8; border-color: #8fd3a866; }
+.crafter-badge.module { color: var(--p-accent); border-color: color-mix(in srgb, var(--p-accent) 40%, transparent); }
+
+/* 스위치 */
+.crafter-switch { position: relative; flex: 0 0 auto; width: 42px; height: 24px; margin-top: 2px; cursor: pointer; }
+.crafter-switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: inherit; }
+.crafter-switch__track {
+  position: absolute; inset: 0; border-radius: 999px; background: var(--p-surface-2); border: 1px solid var(--p-border);
+  transition: background 0.15s;
+}
+.crafter-switch__track::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--p-muted); transition: transform 0.15s, background 0.15s;
+}
+.crafter-switch input:checked + .crafter-switch__track { background: var(--p-accent); border-color: var(--p-accent); }
+.crafter-switch input:checked + .crafter-switch__track::after { transform: translateX(18px); background: var(--p-accent-text); }
+.crafter-switch input:focus-visible + .crafter-switch__track { outline: 2px solid var(--p-accent); outline-offset: 2px; }
+.crafter-feature.is-locked .crafter-switch { cursor: not-allowed; opacity: 0.55; }
+
+/* 세부 옵션 */
+.crafter-feature__more {
+  display: inline-flex; align-items: center; gap: 6px; width: auto; height: auto; margin-top: 8px; padding: 2px 0;
+  background: none; border: none; color: var(--p-accent); font-size: 0.88em; cursor: pointer; box-shadow: none;
+}
+.crafter-feature__more i { transition: transform 0.15s; }
+.crafter-feature.is-expanded .crafter-feature__more i { transform: rotate(180deg); }
+.crafter-feature__options { display: none; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--p-border); }
+.crafter-feature.is-expanded .crafter-feature__options { display: block; }
+.crafter-feature:not(.is-on) .crafter-feature__options { opacity: 0.6; }
+
+.crafter-option { display: grid; grid-template-columns: 1fr minmax(160px, 45%); align-items: center; gap: 4px 12px; margin-bottom: 8px; }
+.crafter-option__label { font-size: 0.92em; }
+.crafter-option__control { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+.crafter-option__control select,
+.crafter-option__control input[type=text] {
+  width: 100%; height: 28px; background: var(--p-bg); color: var(--p-text); border: 1px solid var(--p-border); border-radius: 6px;
+}
+.crafter-option__control input[type=range] { flex: 1; accent-color: var(--p-accent); }
+.crafter-option__control output { min-width: 3em; text-align: right; font-variant-numeric: tabular-nums; color: var(--p-muted); }
+.crafter-option__control input[type=checkbox] { accent-color: var(--p-accent); width: 18px; height: 18px; }
+.crafter-option__hint { grid-column: 1 / -1; margin: 0; font-size: 0.8em; color: var(--p-muted); }
+
+.crafter-feature__footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; font-size: 0.8em; color: var(--p-muted); }
+.crafter-feature__source::before { content: "ⓘ "; }
+.crafter-link {
+  width: auto; height: auto; margin-left: auto; padding: 0; background: none; border: none; box-shadow: none;
+  color: var(--p-muted); text-decoration: underline; cursor: pointer; font-size: 1em;
+}
+.crafter-link:hover { color: var(--p-accent); }
