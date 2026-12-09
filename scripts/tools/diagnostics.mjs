@@ -1,6 +1,7 @@
 import { MODULE_ID } from "../constants.mjs";
 import { listFeatures, isEnabled, isActive, getFeatureErrors } from "../features/registry.mjs";
 import { onSocket, emitSocket } from "../net/socket.mjs";
+import { esc, dockSlot, cleanupDock, whenReady } from "../ui/overlay.mjs";
 
 /**
  * 자가 진단: 실제 Foundry 화면에서 각 기능이 기대하는 요소·API가 있는지 확인한다.
@@ -13,6 +14,26 @@ export function initDiagnostics() {
   socketReady = true;
   onSocket("diagPing", (p, { senderId, local }) => { if (!local) emitSocket("diagPong", { nonce: p.nonce }, { recipients: [senderId], local: false }); });
   onSocket("diagPong", (p, { senderId }) => { pongs.get(p.nonce)?.add(senderId); });
+  captureErrors();
+}
+
+/* 진단 파일에 넣을 최근 오류: crafter-core 관련 콘솔 오류와 잡히지 않은 오류 */
+const recentErrors = [];
+function remember(text) {
+  recentErrors.push(`${new Date().toLocaleTimeString("ko-KR")} ${text}`.slice(0, 1200));
+  if (recentErrors.length > 40) recentErrors.shift();
+}
+function captureErrors() {
+  const orig = console.error.bind(console);
+  console.error = (...args) => {
+    try {
+      const text = args.map(a => a instanceof Error ? `${a.message}\n${a.stack ?? ""}` : typeof a === "string" ? a : JSON.stringify(a)).join(" ");
+      if (/crafter/i.test(text)) remember(text);
+    } catch { /* */ }
+    orig(...args);
+  };
+  window.addEventListener("error", ev => { if (/crafter/i.test(`${ev.filename} ${ev.error?.stack}`)) remember(`${ev.message}\n${ev.error?.stack ?? ""}`); });
+  window.addEventListener("unhandledrejection", ev => { const r = ev.reason; if (/crafter/i.test(String(r?.stack ?? r))) remember(`(promise) ${r?.message ?? r}\n${r?.stack ?? ""}`); });
 }
 
 async function socketCheck() {
@@ -91,3 +112,80 @@ export function reportText(results) {
   }
   return lines.join("\n");
 }
+
+/** 개발자에게 줄 진단 파일: 요약 + 모듈 목록 + 기능 상태 + 최근 오류 */
+export function downloadReport(results) {
+  const mods = game.modules.filter(m => m.active).map(m => `- ${m.id} ${m.version ?? ""}`).join("\n");
+  const feats = listFeatures().map(f => `- ${f.id}: ${isEnabled(f.id) ? "켜짐" : "꺼짐"}`).join("\n");
+  const text = [reportText(results),
+    `\n## 브라우저\n${navigator.userAgent}\n화면 ${window.innerWidth}×${window.innerHeight}`,
+    `\n## 켜진 모듈 (${game.modules.filter(m => m.active).length})\n${mods}`,
+    `\n## 기능 상태\n${feats}`,
+    `\n## 최근 오류 (${recentErrors.length})\n${recentErrors.join("\n\n") || "없음"}`].join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+  a.download = `crafter-진단-${game.user.name}-${new Date().toISOString().slice(0, 16).replace(/[T:]/g, "")}.txt`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/* ═══════════════ 구석 진단 버튼 ═══════════════ */
+
+let last = null;
+async function runFromCorner() {
+  const btn = document.getElementById("crafter-diag-btn");
+  btn?.classList.add("is-busy");
+  try { last = await runDiagnostics(); }
+  finally { btn?.classList.remove("is-busy"); }
+  showSummary(last);
+}
+
+function showSummary(results) {
+  const id = "crafter-diag-pop";
+  document.getElementById(id)?.remove();
+  const ok = results.filter(r => r.ok === true).length;
+  const bad = results.filter(r => r.ok === false);
+  const skip = results.length - ok - bad.length;
+  const el = document.createElement("div");
+  el.id = id;
+  el.className = `crafter-diag-pop ${bad.length ? "has-fail" : "all-ok"}`;
+  el.innerHTML = `<header><i class="fa-solid ${bad.length ? "fa-triangle-exclamation" : "fa-circle-check"}"></i>
+      <strong>${bad.length ? `문제 ${bad.length}개 발견` : "모두 정상이에요"}</strong>
+      <button type="button" data-close aria-label="닫기"><i class="fa-solid fa-xmark"></i></button></header>
+    <p class="crafter-diag__summary"><span class="ok">정상 ${ok}</span> · <span class="fail">문제 ${bad.length}</span> · <span class="skip">해당 없음 ${skip}</span>${recentErrors.length ? ` · 최근 오류 ${recentErrors.length}건` : ""}</p>
+    ${bad.length ? `<ul class="crafter-diag-pop__list">${bad.map(r => `<li><i class="fa-solid fa-circle-xmark"></i><span><strong>${esc(r.name)}</strong>${r.detail ? `<small>${esc(r.detail)}</small>` : ""}</span></li>`).join("")}</ul>` : ""}
+    <p class="crafter-diag-pop__hint">문제가 있으면 진단 파일을 받아 개발자에게 보내 주세요.</p>
+    <footer><button type="button" data-again><i class="fa-solid fa-rotate"></i> 다시</button>
+      <button type="button" data-copy><i class="fa-solid fa-copy"></i> 복사</button>
+      <button type="button" data-file class="is-primary"><i class="fa-solid fa-download"></i> 진단 파일 받기</button></footer>`;
+  document.body.append(el);
+  el.addEventListener("click", async ev => {
+    const b = ev.target.closest("button");
+    if (!b) return;
+    if (b.dataset.close != null) el.remove();
+    else if (b.dataset.again != null) { el.remove(); runFromCorner(); }
+    else if (b.dataset.file != null) downloadReport(results);
+    else if (b.dataset.copy != null) {
+      try { await navigator.clipboard.writeText(reportText(results)); ui.notifications.info("진단 결과를 복사했어요."); }
+      catch { ui.notifications.warn("복사가 막혔어요. 진단 파일 받기를 써 주세요."); }
+    }
+  });
+}
+
+export const diagButtonFeature = {
+  enable() {
+    whenReady(() => {
+      if (document.getElementById("crafter-diag-btn")) return;
+      const item = document.createElement("div");
+      item.className = "crafter-dock__item";
+      item.innerHTML = `<button type="button" id="crafter-diag-btn" class="crafter-dock-btn is-icon" data-tooltip="자가 진단" aria-label="자가 진단"><i class="fa-solid fa-stethoscope"></i></button>`;
+      dockSlot("row").append(item);
+      item.querySelector("button").addEventListener("click", runFromCorner);
+    });
+  },
+  disable() {
+    document.getElementById("crafter-diag-btn")?.closest(".crafter-dock__item")?.remove();
+    document.getElementById("crafter-diag-pop")?.remove();
+    cleanupDock();
+  }
+};

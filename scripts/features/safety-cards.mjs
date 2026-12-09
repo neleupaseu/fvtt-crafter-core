@@ -38,16 +38,16 @@ export const safetyCardsFeature = {
   enable() {
     whenReady(() => {
       if (!isEnabled(FEATURE)) return;
-      mountButton();
+      refreshCardsButton();
       renderAway();
       renderBreak();
     });
   },
   update() { renderAway(); },
   disable() {
-    document.getElementById("crafter-cards-btn")?.closest(".crafter-dock__item")?.remove();
     closeMenu();
-    dockSlot("stack").replaceChildren();
+    refreshCardsButton();
+    dockSlot("stack").querySelectorAll(".crafter-away").forEach(n => n.remove());
     document.getElementById("crafter-away-return")?.remove();
     stopBreakUI();
     cleanupDock();
@@ -56,8 +56,26 @@ export const safetyCardsFeature = {
 
 /* ═══════════════ 도크 버튼과 카드 메뉴 ═══════════════ */
 
-function mountButton() {
-  if (document.getElementById("crafter-cards-btn")) return;
+/** 카드 메뉴 항목. 다른 기능(지난 이야기 등)도 registerCard로 끼워 넣는다. */
+const CARDS = [
+  { id: "x", feature: FEATURE, icon: "fa-solid fa-xmark", title: "X카드", sub: "이 장면을 넘어가 주세요", tone: "x", open: () => openXCard() },
+  { id: "away", feature: FEATURE, icon: "fa-solid fa-moon", title: "자리비움", sub: "잠시 자리를 비워요", tone: "away", open: () => openAway() },
+  { id: "break", feature: FEATURE, icon: "fa-solid fa-mug-hot", title: "쉬는시간", sub: "휴식을 요청하거나 공지해요", tone: "break", open: () => openBreak() }
+];
+export function registerCard(card) { CARDS.push(card); }
+const visibleCards = () => CARDS.filter(c => isEnabled(c.feature) && (c.visible?.() ?? true));
+
+/** 보여 줄 카드가 하나라도 있으면 '카드' 버튼을 달고, 없으면 뗀다. */
+export function refreshCardsButton() {
+  if (!game.ready) return;
+  const existing = document.getElementById("crafter-cards-btn");
+  if (!visibleCards().length) {
+    existing?.closest(".crafter-dock__item")?.remove();
+    closeMenu();
+    cleanupDock();
+    return;
+  }
+  if (existing) return;
   const item = document.createElement("div");
   item.className = "crafter-dock__item";
   item.innerHTML = `<button type="button" id="crafter-cards-btn" class="crafter-dock-btn" aria-haspopup="true" aria-expanded="false"
@@ -67,19 +85,14 @@ function mountButton() {
   item.querySelector("button").addEventListener("click", toggleMenu);
 }
 
-const CARDS = [
-  { id: "x", icon: "fa-solid fa-xmark", title: "X카드", sub: "이 장면을 넘어가 주세요", tone: "x" },
-  { id: "away", icon: "fa-solid fa-moon", title: "자리비움", sub: "잠시 자리를 비워요", tone: "away" },
-  { id: "break", icon: "fa-solid fa-mug-hot", title: "쉬는시간", sub: "휴식을 요청하거나 공지해요", tone: "break" }
-];
-
 function toggleMenu() {
   if (document.getElementById("crafter-cards-menu")) return closeMenu();
   const btn = document.getElementById("crafter-cards-btn");
   const menu = document.createElement("div");
   menu.id = "crafter-cards-menu";
   menu.setAttribute("role", "menu");
-  menu.innerHTML = CARDS.map(c => `
+  const list = visibleCards();
+  menu.innerHTML = list.map(c => `
     <button type="button" role="menuitem" class="crafter-card-tile tone-${c.tone}" data-card="${c.id}">
       <i class="${c.icon}"></i><strong>${c.title}</strong><small>${c.sub}</small>
     </button>`).join("");
@@ -89,7 +102,7 @@ function toggleMenu() {
     const id = ev.target.closest("[data-card]")?.dataset.card;
     if (!id) return;
     closeMenu();
-    ({ x: openXCard, away: openAway, break: openBreak })[id]();
+    list.find(c => c.id === id)?.open();
   });
   setTimeout(() => document.addEventListener("mousedown", outsideClose), 0);
   menu.querySelector("button")?.focus();

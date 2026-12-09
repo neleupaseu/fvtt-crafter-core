@@ -12,6 +12,10 @@ import { clueBoardFeature } from "./clue-board.mjs";
 import { notesFeature, NOTE_STYLES } from "./notes.mjs";
 import { autocompleteFeature } from "./autocomplete.mjs";
 import { introFeature } from "./intro.mjs";
+import { recapFeature } from "./recap.mjs";
+import { spotlightFeature } from "./spotlight.mjs";
+import { diceStatsFeature } from "./dice-stats.mjs";
+import { diagButtonFeature } from "../tools/diagnostics.mjs";
 import { chatStyleFeature, typingFeature, commandsFeature } from "./chat-tools.mjs";
 
 /** 초상화 모양은 html 속성으로 바꿔서 이미 표시된 메시지에도 바로 반영되게 한다. */
@@ -176,6 +180,17 @@ export function registerBuiltinFeatures() {
     ...notesFeature
   });
 
+  registerFeature({
+    id: "dice-stats", category: "records", scope: "world", default: true,
+    title: "주사위 통계",
+    description: "채팅에 올라온 굴림을 사람별·주사위별로 모아 평균, 최대·최소 횟수, 분포를 보여 주고 '오늘의 행운아'를 뽑아요. '기록' 버튼에서 열어요. 블라인드 굴림은 세지 않아요.",
+    options: [
+      { key: "playersView", label: "플레이어도 보기", type: "boolean", default: true },
+      { key: "lowGood", label: "낮을수록 좋은 주사위 (면수)", type: "string", default: "", hint: "예: 100 (CoC 판정). 비우면 룰셋이 정한 값을 써요." }
+    ],
+    ...diceStatsFeature
+  });
+
   /* ─────────── 세션 진행 ─────────── */
   registerFeature({
     id: "handout-share", category: "session", scope: "world", default: true,
@@ -205,6 +220,38 @@ export function registerBuiltinFeatures() {
       { key: "sound", label: "끊김 알림음", type: "boolean", default: false }
     ],
     ...connectionFeature
+  });
+
+  registerFeature({
+    id: "recap", category: "session", scope: "world", default: true,
+    title: "지난 이야기",
+    description: "'카드' 메뉴에서 줄거리를 입력하면 모두의 화면에 영화 크레딧처럼 문단씩 떠올랐다 사라져요. 속도 조절, BGM 자동 재생. GM이 어드밴티지(예: 🎲 자유 보너스 다이스)를 정해 두면 재생한 플레이어가 받아요.",
+    options: [
+      { key: "speed", label: "기본 속도", type: "select", default: "normal", choices: { slow: "느리게", normal: "보통", fast: "빠르게" } },
+      { key: "bgm", label: "BGM 파일 경로", type: "string", default: "", hint: "비우면 음악 없이 재생해요. 예: music/recap.ogg (Foundry 데이터 폴더 기준)" },
+      { key: "bgmVolume", label: "BGM 음량 (%)", type: "number", default: 60, min: 0, max: 100, step: 5 },
+      { key: "rewardEnabled", label: "재생 보상 (어드밴티지) 주기", type: "boolean", default: false },
+      { key: "rewardIcon", label: "보상 아이콘 (이모지)", type: "string", default: "🎲" },
+      { key: "rewardLabel", label: "보상 이름", type: "string", default: "자유 보너스 다이스", hint: "룰에 맞게 바꾸세요. 예: 행운 +1, 재굴림 1회" },
+      { key: "rewardAmount", label: "보상 개수", type: "number", default: 1, min: 1, max: 5, step: 1 },
+      { key: "rewardCooldown", label: "보상 간격 (시간)", type: "number", default: 6, min: 0, max: 72, step: 1,
+        hint: "한 번 보상하면 이 시간 동안은 다시 주지 않아요. 0이면 재생할 때마다 줘요. 카드 > 어드밴티지에서 초기화할 수 있어요." }
+    ],
+    ...recapFeature
+  });
+
+  registerFeature({
+    id: "spotlight", category: "session", scope: "world", default: true,
+    title: "캐릭터 강조 (연출)",
+    description: "보이스로 대사할 때 내 캐릭터 그림을 비주얼 노벨처럼 크게 띄우고 배경을 살짝 어둡게 해요. 도크 '연출' 버튼, 내 토큰 Alt+클릭, Alt+V로 켜고 끕니다. 최대 3명까지, 가장 최근 사람이 앞에 서요.",
+    options: [
+      { key: "dim", label: "배경 어둡기 (%)", type: "number", default: 45, min: 0, max: 85, step: 5 },
+      { key: "side", label: "먼저 설 자리", type: "select", default: "left", choices: { left: "왼쪽", right: "오른쪽", center: "가운데" } },
+      { key: "nameplate", label: "이름표 보이기", type: "boolean", default: true },
+      { key: "useToken", label: "초상화 대신 토큰 그림 쓰기", type: "boolean", default: false, hint: "배경이 투명한 토큰 그림이 더 자연스러울 때 켜세요." },
+      { key: "autoHide", label: "자동으로 내리기 (초)", type: "number", default: 0, min: 0, max: 120, step: 5, hint: "0이면 직접 내릴 때까지 떠 있어요." }
+    ],
+    ...spotlightFeature
   });
 
   /* ─────────── 화면 정리 ─────────── */
@@ -257,8 +304,15 @@ export function registerBuiltinFeatures() {
 
   registerFeature({
     id: "intro", category: "a11y", default: true,
-    title: "처음 사용자 안내",
-    description: "처음 접속한 사람에게 켜진 기능의 버튼 위치와 쓰는 법을 한 장으로 보여 줍니다. 한 번 닫으면 다시 뜨지 않아요. (도구 탭에서 다시 보기)",
+    title: "처음 사용자 튜토리얼",
+    description: "처음 접속한 사람에게 켜진 기능의 버튼을 하나씩 비추며 쓰는 법을 알려 줘요. 도크의 ? 버튼이나 도구 탭에서 언제든 다시 볼 수 있어요.",
     ...introFeature
+  });
+
+  registerFeature({
+    id: "diag-button", category: "etc", default: true,
+    title: "자가 진단 버튼",
+    description: "도크 끝에 청진기 아이콘을 달아요. 누르면 바로 진단하고 결과를 요약해 보여 주며, 개발자에게 보낼 진단 파일(.txt)을 받을 수 있어요.",
+    ...diagButtonFeature
   });
 }

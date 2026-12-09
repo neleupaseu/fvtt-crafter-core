@@ -1,4 +1,11 @@
-import { initDiagnostics } from "./tools/diagnostics.mjs";
+import { initDiagnostics, runDiagnostics, downloadReport } from "./tools/diagnostics.mjs";
+import { initPresets } from "./tools/presets.mjs";
+import { registerBackupSection } from "./tools/backup.mjs";
+import { toggleSpotlight, toggleOwnSpotlight } from "./features/spotlight.mjs";
+import { getAdvantages, addAdvantage, ADVANTAGE_HOOK } from "./features/recap.mjs";
+import { openDiceStats } from "./features/dice-stats.mjs";
+import { showIntro } from "./features/intro.mjs";
+import { registerCard } from "./features/safety-cards.mjs";
 import { MODULE_ID, API_VERSION, HOOKS } from "./constants.mjs";
 import { registerSettings, getSetting, setSetting } from "./api/settings.mjs";
 import { registerRuleset, getRuleset, listRulesets, getActiveRuleset } from "./api/rulesets.mjs";
@@ -41,7 +48,17 @@ const api = Object.freeze({
   openChatSettings: () => openChatSettings(),
   openWiki: id => openWiki(id),
   openClueBoard: () => openClueBoard(),
-  createNote: style => createNote(style)
+  createNote: style => createNote(style),
+  // 연출·세션
+  spotlight: (actor, token) => toggleSpotlight(actor, token),
+  registerCard,
+  getAdvantages, addAdvantage, ADVANTAGE_HOOK,
+  openDiceStats: () => openDiceStats(),
+  // 관리
+  registerBackupSection,
+  startTutorial: () => showIntro(),
+  runDiagnostics: () => runDiagnostics(),
+  downloadDiagnostics: async () => downloadReport(await runDiagnostics())
 });
 
 Hooks.once("init", () => {
@@ -69,6 +86,14 @@ Hooks.once("init", () => {
     onDown: () => { FeaturePanel.open(); return true; }
   });
 
+  // 단축키: Alt+V 캐릭터 강조
+  game.keybindings.register(MODULE_ID, "spotlight", {
+    name: "캐릭터 강조 (연출) 켜기/끄기",
+    hint: "내 캐릭터(또는 선택한 토큰)를 화면에 크게 띄워요.",
+    editable: [{ key: "KeyV", modifiers: ["Alt"] }],
+    onDown: () => { toggleOwnSpotlight(); return true; }
+  });
+
   console.log(`${MODULE_ID} | 초기화 (API v${API_VERSION})`);
   // 룰 모듈은 이 훅에서 registerRuleset / registerTheme / registerFeature를 호출한다.
   Hooks.callAll(HOOKS.READY, api);
@@ -79,6 +104,7 @@ Hooks.once("setup", () => {
   initUserData();
   initWorldStore();
   initDiagnostics();
+  initPresets();
   activateFeatures();
 });
 

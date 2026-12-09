@@ -24,7 +24,8 @@ export function refreshRecordsButton() {
     <i class="fa-solid fa-book-open"></i><span>기록</span></button>`;
   const row = dockSlot("row");
   const cards = row.querySelector("#crafter-cards-btn")?.closest(".crafter-dock__item");
-  if (cards) cards.after(item); else row.prepend(item);
+  const stage = row.querySelector("#crafter-stage-btn")?.closest(".crafter-dock__item");
+  if (stage) stage.before(item); else if (cards) cards.after(item); else row.prepend(item);
   item.querySelector("button").addEventListener("click", toggleMenu);
 }
 

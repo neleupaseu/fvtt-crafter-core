@@ -15,10 +15,19 @@
   </header>
 
   <div class="crafter-presets">
-    <span>한 번에:</span>
-    <button type="button" data-action="applyPreset" data-preset="light" title="저사양용. 유리 효과 끄고 움직임 줄이기, 나머지는 기본값"><i class="fa-solid fa-feather"></i> 가볍게</button>
-    <button type="button" data-action="applyPreset" data-preset="default" title="처음 설치한 상태로"><i class="fa-solid fa-rotate-left"></i> 기본</button>
-    <button type="button" data-action="applyPreset" data-preset="all" title="모든 기능 켜기"><i class="fa-solid fa-bolt"></i> 모두 켜기</button>
+    <label for="crafter-preset-select"><i class="fa-solid fa-wand-magic-sparkles"></i> 프리셋</label>
+    <select name="crafter-preset" id="crafter-preset-select">
+      <optgroup label="기본 제공">{{#each presets.builtin}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</optgroup>
+      {{#if presets.shared.length}}<optgroup label="GM 공유">{{#each presets.shared}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</optgroup>{{/if}}
+      {{#if presets.mine.length}}<optgroup label="내 프리셋">{{#each presets.mine}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</optgroup>{{/if}}
+    </select>
+    <button type="button" class="crafter-btn-primary" data-action="presetApply"><i class="fa-solid fa-check"></i> 적용</button>
+    <button type="button" data-action="presetSave" data-tooltip="지금 설정을 프리셋으로 저장"><i class="fa-solid fa-floppy-disk"></i></button>
+    {{#if presets.canSuggest}}<button type="button" data-action="presetSuggest" data-tooltip="접속한 플레이어에게 적용 알림 보내기"><i class="fa-solid fa-bullhorn"></i></button>{{/if}}
+    {{#if presets.canExport}}<button type="button" data-action="presetExport" data-tooltip="파일로 내보내기 (다른 월드로 옮길 때)"><i class="fa-solid fa-file-export"></i></button>{{/if}}
+    <button type="button" data-action="presetImport" data-tooltip="파일에서 불러오기"><i class="fa-solid fa-file-import"></i></button>
+    {{#if presets.canDelete}}<button type="button" data-action="presetDelete" data-tooltip="삭제"><i class="fa-solid fa-trash"></i></button>{{/if}}
+    {{#if presets.desc}}<p class="crafter-presets__desc">{{presets.desc}}</p>{{/if}}
   </div>
 
   <p class="crafter-panel__legend">
@@ -135,11 +144,12 @@
 
     <section class="crafter-tool">
       <h3 class="crafter-tool__title"><i class="fa-solid fa-stethoscope"></i> 자가 진단</h3>
-      <p class="crafter-tool__desc">지금 Foundry에서 각 기능이 제대로 붙었는지 확인해요. 뭔가 이상하면 결과를 복사해서 보내 주세요.</p>
+      <p class="crafter-tool__desc">지금 Foundry에서 각 기능이 제대로 붙었는지 확인해요. 뭔가 이상하면 진단 파일을 받아 보내 주세요. 도크 끝 청진기 아이콘으로도 바로 할 수 있어요.</p>
       <div class="crafter-tool__actions">
         <button type="button" class="crafter-btn-primary" data-action="runDiag" {{#if diagRunning}}disabled{{/if}}>
           <i class="fa-solid {{#if diagRunning}}fa-spinner fa-spin{{else}}fa-play{{/if}}"></i> {{#if diagRunning}}확인 중…{{else}}진단 실행{{/if}}</button>
-        {{#if diag}}<button type="button" data-action="copyDiag"><i class="fa-solid fa-copy"></i> 결과 복사</button>{{/if}}
+        {{#if diag}}<button type="button" data-action="copyDiag"><i class="fa-solid fa-copy"></i> 결과 복사</button>
+        <button type="button" data-action="fileDiag"><i class="fa-solid fa-download"></i> 진단 파일 받기</button>{{/if}}
       </div>
       {{#if diag}}
       <p class="crafter-diag__summary"><span class="ok">정상 {{diagSummary.ok}}</span> · <span class="fail">문제 {{diagSummary.fail}}</span> · <span class="skip">해당 없음 {{diagSummary.skip}}</span></p>
@@ -154,11 +164,18 @@
 
     <section class="crafter-tool">
       <h3 class="crafter-tool__title"><i class="fa-solid fa-box-archive"></i> 데이터 백업</h3>
-      <p class="crafter-tool__desc">위키·단서 보드·태그·기능 설정(월드)과 메모·명령어·개인 설정(나)을 JSON 파일로 저장하고 되살려요. 월드를 옮기거나 모듈을 다시 깔 때 쓰세요.</p>
+      <p class="crafter-tool__desc">항목을 골라 JSON 파일 하나로 저장해요. 파일 안에 항목 설명이 같이 들어가고, 불러올 때도 항목별로 골라 되살릴 수 있어요. 월드를 옮기거나 모듈을 다시 깔 때 쓰세요.{{#unless isGM}} 플레이어는 내 데이터만 보여요.{{/unless}}</p>
+      <ul class="crafter-backup-list">
+        {{#each backup}}
+        <li><label><input type="checkbox" data-backup="{{id}}" checked>
+          <span><strong>{{label}}</strong> {{#if isRule}}<span class="crafter-badge module">룰</span>{{/if}}{{#if isWorld}}<span class="crafter-badge world">월드</span>{{else}}<span class="crafter-badge client">개인</span>{{/if}} <em>{{summary}}</em>
+          <small>{{description}}</small></span></label></li>
+        {{/each}}
+      </ul>
       <div class="crafter-tool__actions">
-        {{#if isGM}}<button type="button" class="crafter-btn-primary" data-action="exportWorld"><i class="fa-solid fa-globe"></i> 월드 데이터 저장</button>{{/if}}
-        <button type="button" data-action="exportMine"><i class="fa-solid fa-user"></i> 내 데이터 저장</button>
-        <button type="button" data-action="importData"><i class="fa-solid fa-file-import"></i> 불러오기</button>
+        <button type="button" data-action="backupImport"><i class="fa-solid fa-file-import"></i> 불러오기</button>
+        <button type="button" data-action="backupExport"><i class="fa-solid fa-square-check"></i> 고른 항목 저장</button>
+        <button type="button" class="crafter-btn-primary" data-action="backupAll"><i class="fa-solid fa-download"></i> 전부 저장</button>
       </div>
     </section>
 
@@ -181,9 +198,9 @@
     {{/if}}
 
     <section class="crafter-tool">
-      <h3 class="crafter-tool__title"><i class="fa-solid fa-hand-sparkles"></i> 사용 안내</h3>
-      <p class="crafter-tool__desc">처음 접속했을 때 보여 준 기능 안내를 다시 볼 수 있어요.</p>
-      <div class="crafter-tool__actions"><button type="button" data-action="showIntro"><i class="fa-solid fa-circle-question"></i> 안내 다시 보기</button></div>
+      <h3 class="crafter-tool__title"><i class="fa-solid fa-hand-sparkles"></i> 튜토리얼</h3>
+      <p class="crafter-tool__desc">처음 접속했을 때 나온 단계별 안내를 다시 봐요. 도크의 ? 버튼으로도 열 수 있어요.</p>
+      <div class="crafter-tool__actions"><button type="button" data-action="showIntro"><i class="fa-solid fa-circle-question"></i> 튜토리얼 다시 보기</button></div>
     </section>
   </div>
   {{/if}}

@@ -2,10 +2,13 @@ import { MODULE_ID } from "../constants.mjs";
 import {
   listFeatures, listCategories, getFeatureState, canEdit,
   setFeatureEnabled, setFeatureOption, resetFeature,
-  applyPreset, publishClientDefaults, hasClientDefaults
+  publishClientDefaults, hasClientDefaults
 } from "../features/registry.mjs";
-import { runDiagnostics, reportText } from "../tools/diagnostics.mjs";
-import { exportWorldData, exportMyData, importData } from "../tools/backup.mjs";
+import { runDiagnostics, reportText, downloadReport } from "../tools/diagnostics.mjs";
+import { listBackupSections, exportBackup, importBackup } from "../tools/backup.mjs";
+import {
+  listPresets, applySavedPreset, saveCurrentPreset, deletePreset, suggestPreset, exportPreset, importPreset, PRESETS_CHANGED
+} from "../tools/presets.mjs";
 import { showIntro } from "../features/intro.mjs";
 import { exportChat, defaultTitle } from "../tools/chat-export.mjs";
 import { openTagEditor } from "../features/handout.mjs";
@@ -31,12 +34,18 @@ export class FeaturePanel extends HandlebarsApplicationMixin(ApplicationV2) {
       switchTab: FeaturePanel.#onSwitchTab,
       exportChat: FeaturePanel.#onExportChat,
       editTags: () => openTagEditor(),
-      applyPreset: FeaturePanel.#onPreset,
+      presetApply: FeaturePanel.#onPresetApply,
+      presetSave: FeaturePanel.#onPresetSave,
+      presetDelete: FeaturePanel.#onPresetPick(id => deletePreset(id)),
+      presetSuggest: FeaturePanel.#onPresetPick(id => suggestPreset(id)),
+      presetExport: FeaturePanel.#onPresetPick(id => exportPreset(id)),
+      presetImport: () => importPreset(),
       runDiag: FeaturePanel.#onRunDiag,
       copyDiag: FeaturePanel.#onCopyDiag,
-      exportWorld: () => exportWorldData(),
-      exportMine: () => exportMyData(),
-      importData: () => importData(),
+      fileDiag: FeaturePanel.#onFileDiag,
+      backupExport: FeaturePanel.#onBackupExport,
+      backupAll: FeaturePanel.#onBackupAll,
+      backupImport: () => importBackup(),
       publishDefaults: FeaturePanel.#onPublishDefaults,
       clearDefaults: FeaturePanel.#onClearDefaults,
       showIntro: () => showIntro()
@@ -58,6 +67,8 @@ export class FeaturePanel extends HandlebarsApplicationMixin(ApplicationV2) {
   #expanded = new Set();
   #hookId = null;
   #diag = null;
+  #preset = "builtin:default";
+  #presetHook = null;
   #diagRunning = false;
 
   async _prepareContext(options) {
@@ -95,6 +106,8 @@ export class FeaturePanel extends HandlebarsApplicationMixin(ApplicationV2) {
       tab: this.#tab, isFeaturesTab: this.#tab === "features", isToolsTab: this.#tab === "tools",
       exportTitle: defaultTitle(),
       hasDefaults: hasClientDefaults(),
+      presets: this.#presetContext(),
+      backup: listBackupSections().map(b => ({ id: b.id, label: b.label, description: b.description, summary: b.summary, isRule: b.isRule, isWorld: b.isWorld })),
       diag: this.#diag && groupDiag(this.#diag),
       diagRunning: this.#diagRunning,
       diagSummary: this.#diag && {
@@ -109,11 +122,26 @@ export class FeaturePanel extends HandlebarsApplicationMixin(ApplicationV2) {
   _onFirstRender(context, options) {
     // 다른 사용자(GM)가 월드 기능을 바꾸면 창도 새로 그린다.
     this.#hookId = Hooks.on("crafterCore.featuresChanged", () => this.render());
+    this.#presetHook = Hooks.on(PRESETS_CHANGED, () => this.render());
   }
 
   _onClose(options) {
     if (this.#hookId != null) Hooks.off("crafterCore.featuresChanged", this.#hookId);
     this.#hookId = null;
+    if (this.#presetHook != null) Hooks.off(PRESETS_CHANGED, this.#presetHook);
+    this.#presetHook = null;
+  }
+
+  #presetContext() {
+    const { builtin, shared, mine } = listPresets();
+    const all = [...builtin, ...shared, ...mine];
+    if (!all.some(p => p.id === this.#preset)) this.#preset = "builtin:default";
+    const opt = p => ({ id: p.id, name: p.name, desc: p.desc ?? "", selected: p.id === this.#preset });
+    const cur = all.find(p => p.id === this.#preset);
+    return {
+      builtin: builtin.map(opt), shared: shared.map(opt), mine: mine.map(opt),
+      desc: cur?.desc ?? "", canDelete: !!cur?.canDelete, canExport: !cur?.builtin, canSuggest: !!cur?.shared && game.user.isGM
+    };
   }
 
   _onRender(context, options) {
@@ -149,6 +177,8 @@ export class FeaturePanel extends HandlebarsApplicationMixin(ApplicationV2) {
       exp.addEventListener("change", sync);
       sync();
     }
+
+    el.querySelector("select[name=crafter-preset]")?.addEventListener("change", ev => { this.#preset = ev.currentTarget.value; this.render(); });
 
     const search = el.querySelector("input[name=crafter-search]");
     search?.addEventListener("input", ev => {
@@ -187,17 +217,37 @@ export class FeaturePanel extends HandlebarsApplicationMixin(ApplicationV2) {
     } finally { target.disabled = false; }
   }
 
-  static async #onPreset(event, target) {
-    const preset = target.dataset.preset;
-    const label = { light: "가볍게", default: "기본", all: "모두 켜기" }[preset];
+  static async #onPresetApply() {
+    const id = this.#preset;
+    const name = this.element.querySelector("select[name=crafter-preset] option:checked")?.textContent ?? "";
     const ok = await foundry.applications.api.DialogV2.confirm({
-      window: { title: `프리셋: ${label}` },
-      content: `<p>내가 바꿀 수 있는 기능 전체에 <strong>${label}</strong> 프리셋을 적용할까요?</p>
-        <p class="hint">${game.user.isGM ? "월드 기능(모두에게 적용)도 함께 바뀌어요." : "내 화면에만 적용돼요."}</p>`
+      window: { title: `프리셋 적용: ${name}` },
+      content: `<p>내가 바꿀 수 있는 기능 전체에 <strong>${name}</strong> 프리셋을 적용할까요?</p>
+        <p class="hint">${game.user.isGM ? "기본 제공 프리셋은 월드 기능(모두에게 적용)도 함께 바꿔요." : "내 화면에만 적용돼요."}</p>`
     });
-    if (!ok) return;
-    await applyPreset(preset);
-    ui.notifications.info(`프리셋 '${label}'을 적용했어요.`);
+    if (ok) await applySavedPreset(id);
+  }
+
+  static async #onPresetSave() {
+    const id = await saveCurrentPreset();
+    if (id) { this.#preset = id; setTimeout(() => this.render(), 300); }
+  }
+
+  static #onPresetPick(fn) {
+    return function () { return fn(this.#preset); };
+  }
+
+  static #onBackupExport() {
+    const ids = [...this.element.querySelectorAll("input[data-backup]:checked")].map(i => i.dataset.backup);
+    exportBackup(ids);
+  }
+
+  static #onBackupAll() {
+    exportBackup(null);
+  }
+
+  static #onFileDiag() {
+    if (this.#diag) downloadReport(this.#diag);
   }
 
   static async #onRunDiag() {
