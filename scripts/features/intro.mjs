@@ -1,10 +1,10 @@
 import { MODULE_ID } from "../constants.mjs";
 import { isEnabled } from "./registry.mjs";
-import { dockSlot, cleanupDock, whenReady } from "../ui/overlay.mjs";
+import { dockSlot, cornerSlot, cleanupDock, whenReady } from "../ui/overlay.mjs";
 
 /**
  * 처음 사용자 튜토리얼: 켜진 기능의 버튼을 하나씩 비추며 쓰는 법을 알려 준다.
- * 처음 접속하면 자동으로 시작하고, 도크의 ? 버튼이나 기능 관리 > 도구 탭에서 다시 볼 수 있다.
+ * 처음 접속하면 자동으로 시작하고, 오른쪽 위 ? 버튼이나 기능 관리 > 도구 탭에서 다시 볼 수 있다.
  */
 const TOUR_VERSION = 2;
 const SETTING = "introSeen";
@@ -15,12 +15,12 @@ const STEPS = [
   { f: ["clue-board", "wiki", "notes", "dice-stats"], sel: "#crafter-records-btn", title: "기록", text: "단서 보드, 위키, 나만 보는 메모, 주사위 통계를 여기서 열어요." },
   { f: "spotlight", sel: "#crafter-stage-btn", title: "연출", text: "보이스로 대사할 때 내 캐릭터를 화면에 크게 띄워요. 내 토큰을 Alt+클릭하거나 Alt+V를 눌러도 돼요. 한 번 더 하면 내려가요." },
   { f: "recap", sel: "#crafter-adv-chip", optional: true, title: "어드밴티지", text: "지난 이야기를 재생하면 받는 보상이에요. 눌러서 쓰면 채팅에 기록돼요." },
-  { f: "connection-status", sel: "#crafter-conn", title: "접속 상태", text: "내 지연 시간과 접속 인원이에요. 마우스를 올리면 모두의 상태가 보여요." },
+  { f: "connection-status", sel: "#crafter-conn", title: "접속 상태", text: "오른쪽 위에 내 지연 시간과 접속 인원이 보여요. 마우스를 올리면 모두의 상태가 보여요." },
   { f: ["chat-style", "typing-indicator", "custom-commands"], sel: ".crafter-chat-gear", title: "채팅 꾸미기", text: "이름·글자 색, '입력 중' 문구, 나만의 명령어를 정해요." },
   { f: "command-autocomplete", sel: "#chat-message, .chat-form textarea", title: "채팅 입력란", text: "/를 치면 명령어 후보가 떠요. 이미지를 붙여 넣으면 채팅이나 모두의 화면에 올릴 수 있어요." },
   { f: "wiki", title: "밑줄 친 단어", text: "채팅에 위키 용어가 나오면 밑줄이 생겨요. 마우스를 올리면 요약, 누르면 위키가 열려요." },
-  { f: "diag-button", sel: "#crafter-diag-btn", title: "자가 진단", text: "뭔가 이상하면 눌러 보세요. 결과 파일을 받아 개발자에게 전달하면 돼요." },
-  { f: "intro", sel: "#crafter-help-btn", title: "다시 보기", text: "이 안내는 ? 버튼으로 언제든 다시 볼 수 있어요. 모든 기능은 Ctrl+Shift+K(기능 관리)에서 켜고 꺼요." }
+  { f: "diag-button", sel: "#crafter-diag-btn", title: "자가 진단", text: "오른쪽 위 청진기 버튼이에요. 뭔가 이상하면 눌러 보세요. 결과 파일을 받아 개발자에게 전달하면 돼요." },
+  { f: "intro", sel: "#crafter-help-btn", title: "다시 보기", text: "이 안내는 오른쪽 위 ? 버튼으로 언제든 다시 볼 수 있어요. 모든 기능은 Ctrl+Shift+K(기능 관리)에서 켜고 꺼요." }
 ];
 
 const visible = el => { const r = el?.getBoundingClientRect(); return r && r.width > 0 && r.height > 0; };
@@ -116,7 +116,7 @@ function mountHelp() {
   const item = document.createElement("div");
   item.className = "crafter-dock__item";
   item.innerHTML = `<button type="button" id="crafter-help-btn" class="crafter-dock-btn is-icon" data-tooltip="사용 안내 다시 보기" aria-label="사용 안내"><i class="fa-solid fa-circle-question"></i></button>`;
-  dockSlot("row").append(item);
+  cornerSlot().append(item);
   item.querySelector("button").addEventListener("click", showIntro);
 }
 

@@ -16,6 +16,12 @@ export function getDock() {
   dock.id = "crafter-dock";
   dock.innerHTML = `<div class="crafter-dock__stack" data-slot="stack"></div><div class="crafter-dock__row" data-slot="row"></div>`;
   document.body.append(dock);
+  // 메뉴는 한 번에 하나만: 다른 메뉴 버튼을 누르면 열려 있던 메뉴를 먼저 닫는다
+  dock.addEventListener("click", ev => {
+    const b = ev.target.closest(".crafter-dock-btn[aria-haspopup]");
+    if (!b) return;
+    dock.querySelectorAll('.crafter-dock-btn[aria-expanded="true"]').forEach(o => { if (o !== b) o.click(); });
+  }, true);
   window.addEventListener("resize", positionDock);
   positionDock();
   return dock;
@@ -44,8 +50,45 @@ export function dockSlot(name) {
   return getDock().querySelector(`[data-slot="${name}"]`);
 }
 
-/** 도크가 비면 치운다 */
+/* ───────── 오른쪽 위 모서리: 접속 상태·도움말·진단처럼 늘 떠 있는 작은 버튼 ───────── */
+let corner = null;
+let cornerObserver = null;
+
+/** 오른쪽 사이드바 바로 왼쪽, 화면 위쪽에 붙인다 */
+export function positionCorner() {
+  if (!corner) return;
+  const side = document.getElementById("sidebar") ?? document.getElementById("ui-right");
+  if (side && !cornerObserver && "ResizeObserver" in window) {
+    cornerObserver = new ResizeObserver(positionCorner);
+    cornerObserver.observe(side);
+  }
+  const rect = side?.getBoundingClientRect();
+  const right = rect && rect.width > 0 && rect.left > window.innerWidth / 2 ? Math.max(12, window.innerWidth - rect.left + 10) : 12;
+  corner.style.right = `${right}px`;
+  document.documentElement.style.setProperty("--crafter-corner-right", `${right}px`);
+}
+
+export function cornerSlot() {
+  if (!corner?.isConnected) {
+    corner = document.createElement("div");
+    corner.id = "crafter-corner";
+    corner.innerHTML = `<div class="crafter-dock__row" data-slot="corner"></div>`;
+    document.body.append(corner);
+    window.addEventListener("resize", positionCorner);
+    positionCorner();
+  }
+  return corner.querySelector("[data-slot]");
+}
+
+/** 도크·모서리가 비면 치운다 */
 export function cleanupDock() {
+  if (corner && !corner.querySelector("[data-slot]")?.children.length) {
+    cornerObserver?.disconnect();
+    cornerObserver = null;
+    window.removeEventListener("resize", positionCorner);
+    corner.remove();
+    corner = null;
+  }
   if (!dock) return;
   const empty = [...dock.querySelectorAll("[data-slot]")].every(s => !s.children.length);
   if (empty) {

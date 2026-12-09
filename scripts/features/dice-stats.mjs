@@ -90,6 +90,9 @@ export function openDiceStats() {
   if (win?.el.isConnected) { win.el.style.zIndex = "999"; return renderWindow(); }
   win = floatingWindow({ id: "crafter-dice", title: "주사위 통계", icon: "fa-solid fa-dice-d20", className: "crafter-dice", w: 560, h: 560,
     onClose: () => { win = null; } });
+  // 내용만큼만 높이를 잡는다 (사람이 많으면 화면 80%까지 늘고 그 뒤로는 스크롤)
+  win.el.style.height = "auto";
+  win.el.style.maxHeight = "80vh";
   win.body.addEventListener("click", async ev => {
     const b = ev.target.closest("button");
     if (!b) return;

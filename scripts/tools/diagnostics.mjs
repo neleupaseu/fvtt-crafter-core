@@ -1,7 +1,7 @@
 import { MODULE_ID } from "../constants.mjs";
 import { listFeatures, isEnabled, isActive, getFeatureErrors } from "../features/registry.mjs";
 import { onSocket, emitSocket } from "../net/socket.mjs";
-import { esc, dockSlot, cleanupDock, whenReady } from "../ui/overlay.mjs";
+import { esc, dockSlot, cornerSlot, cleanupDock, whenReady } from "../ui/overlay.mjs";
 import { chatInputRoots, chatInput } from "../ui/chat-input.mjs";
 
 /**
@@ -184,7 +184,7 @@ export const diagButtonFeature = {
       const item = document.createElement("div");
       item.className = "crafter-dock__item";
       item.innerHTML = `<button type="button" id="crafter-diag-btn" class="crafter-dock-btn is-icon" data-tooltip="자가 진단" aria-label="자가 진단"><i class="fa-solid fa-stethoscope"></i></button>`;
-      dockSlot("row").append(item);
+      cornerSlot().append(item);
       item.querySelector("button").addEventListener("click", runFromCorner);
     });
   },

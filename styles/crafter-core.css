@@ -22,22 +22,22 @@
 
 /* 공통 부품: Crafter 화면 안의 버튼·입력칸·스크롤바를 한 모양으로.
  * :where()라 우선순위가 0이어서 각 부품의 개별 스타일이 언제든 이긴다. */
-:where(#crafter-dock, #crafter-toasts, .crafter-center, .crafter-window, .crafter-diag-pop, #crafter-tour, #crafter-recap, .crafter-panel, .cc-ui, .crafter-autocomplete) {
+:where(#crafter-dock, #crafter-corner, #crafter-toasts, .crafter-center, .crafter-window, .crafter-diag-pop, #crafter-tour, #crafter-recap, .crafter-panel, .cc-ui, .crafter-autocomplete) {
   font-family: var(--crafter-font); word-break: keep-all; color: var(--crafter-text);
   scrollbar-width: thin; scrollbar-color: var(--crafter-border) transparent;
 }
-:where(#crafter-dock, #crafter-toasts, .crafter-center, .crafter-window, .crafter-diag-pop, #crafter-tour, #crafter-recap, .crafter-panel, .cc-ui) :where(button) {
+:where(#crafter-dock, #crafter-corner, #crafter-toasts, .crafter-center, .crafter-window, .crafter-diag-pop, #crafter-tour, #crafter-recap, .crafter-panel .window-content, .cc-ui) :where(button:not(.header-control)) {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: auto; height: 28px; margin: 0; padding: 0 12px;
   font: inherit; font-size: 12.5px; line-height: 1.2; color: var(--crafter-text); background: var(--crafter-surface-2);
   border: 1px solid var(--crafter-border); border-radius: var(--crafter-radius-sm); box-shadow: none; cursor: pointer;
   transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.1s;
 }
-:where(#crafter-dock, #crafter-toasts, .crafter-center, .crafter-window, .crafter-diag-pop, #crafter-tour, #crafter-recap, .crafter-panel, .cc-ui) :where(button):hover { border-color: var(--crafter-accent); }
-:where(#crafter-dock, #crafter-toasts, .crafter-center, .crafter-window, .crafter-diag-pop, #crafter-tour, #crafter-recap, .crafter-panel, .cc-ui) :where(button):active { transform: translateY(1px); }
-:where(#crafter-dock, #crafter-toasts, .crafter-center, .crafter-window, .crafter-diag-pop, #crafter-tour, #crafter-recap, .crafter-panel, .cc-ui) :where(button.is-primary, .crafter-btn-primary) {
+:where(#crafter-dock, #crafter-corner, #crafter-toasts, .crafter-center, .crafter-window, .crafter-diag-pop, #crafter-tour, #crafter-recap, .crafter-panel .window-content, .cc-ui) :where(button:not(.header-control)):hover { border-color: var(--crafter-accent); }
+:where(#crafter-dock, #crafter-corner, #crafter-toasts, .crafter-center, .crafter-window, .crafter-diag-pop, #crafter-tour, #crafter-recap, .crafter-panel .window-content, .cc-ui) :where(button:not(.header-control)):active { transform: translateY(1px); }
+:where(#crafter-dock, #crafter-corner, #crafter-toasts, .crafter-center, .crafter-window, .crafter-diag-pop, #crafter-tour, #crafter-recap, .crafter-panel .window-content, .cc-ui) :where(button:not(.header-control).is-primary, .crafter-btn-primary) {
   background: var(--crafter-accent); color: var(--crafter-accent-text); border-color: transparent; font-weight: 700;
 }
-:where(#crafter-dock, #crafter-toasts, .crafter-center, .crafter-window, .crafter-diag-pop, #crafter-tour, #crafter-recap, .crafter-panel, .cc-ui) :where(button.is-primary, .crafter-btn-primary):hover { filter: brightness(1.08); }
+:where(#crafter-dock, #crafter-corner, #crafter-toasts, .crafter-center, .crafter-window, .crafter-diag-pop, #crafter-tour, #crafter-recap, .crafter-panel .window-content, .cc-ui) :where(button:not(.header-control).is-primary, .crafter-btn-primary):hover { filter: brightness(1.08); }
 :where(.crafter-center, .crafter-window, .crafter-diag-pop, .crafter-panel, .cc-ui) :where(input[type=text], input[type=number], input[type=search], select, textarea) {
   min-height: 28px; padding: 0 8px; font: inherit; font-size: 13px; color: var(--crafter-text); background: var(--crafter-bg);
   border: 1px solid var(--crafter-border); border-radius: var(--crafter-radius-sm);
@@ -140,7 +140,15 @@ html.crafter-autohide-hotbar #hotbar { opacity: 0; transition: opacity 0.2s ease
 html.crafter-autohide-hotbar #hotbar:hover,
 html.crafter-autohide-hotbar #hotbar:focus-within { opacity: 1; transition-delay: 0s; }
 
-html.crafter-collapse-players #players { max-height: 2.4em; overflow: hidden; opacity: 0.7; transition: max-height 0.25s, opacity 0.25s; }
+/* 접속자 목록 접기: 접히면 흐릿하고 얇은 가로 바. 바 위아래 투명 테두리가 마우스를 받는 영역이 된다 */
+html.crafter-collapse-players #players { transition: max-height 0.25s var(--crafter-ease), opacity 0.2s; }
+html.crafter-collapse-players #players:not(:hover):not(:focus-within) {
+  box-sizing: border-box; max-height: 22px; height: 22px; min-height: 0; min-width: 120px; padding: 0; overflow: hidden; opacity: 0.55;
+  border: 8px solid transparent; border-radius: 999px; background-clip: padding-box;
+  background-color: color-mix(in srgb, var(--crafter-text) 28%, transparent); box-shadow: none;
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+html.crafter-collapse-players #players:not(:hover):not(:focus-within) > * { visibility: hidden; }
 html.crafter-collapse-players #players:hover,
 html.crafter-collapse-players #players:focus-within { max-height: 60vh; opacity: 1; }
 
@@ -347,6 +355,14 @@ html.crafter-reduce-motion *::after {
 .crafter-away > i { color: var(--crafter-away); margin-top: 2px; }
 .crafter-away__reason, .crafter-away__time { display: block; color: var(--o-mu); }
 
+/* 오른쪽 위 모서리: 접속 상태·도움말·진단 */
+#crafter-corner { position: fixed; top: 8px; right: 12px; z-index: 60; font-family: var(--crafter-font); word-break: keep-all; pointer-events: none; }
+#crafter-corner > * { pointer-events: auto; }
+#crafter-corner .crafter-dock__item:has(#crafter-conn) { order: 1; }
+#crafter-corner .crafter-dock__item:has(#crafter-help-btn) { order: 2; }
+#crafter-corner .crafter-dock__item:has(#crafter-diag-btn) { order: 3; }
+#crafter-corner .crafter-conn__pop { top: calc(100% + 8px); bottom: auto; left: auto; right: 0; }
+
 /* 접속 상태 */
 .crafter-conn { cursor: default; gap: 4px; font-variant-numeric: tabular-nums; }
 .crafter-conn small { color: var(--o-mu); font-size: 10px; }
@@ -406,7 +422,7 @@ html.crafter-reduce-motion *::after {
   background: var(--o-bg); color: var(--o-tx); border: 1px solid var(--o-bd); border-top: 4px solid var(--tone, var(--crafter-accent));
   border-radius: 14px; box-shadow: var(--crafter-shadow-lg); animation: crafter-pop 0.2s ease-out;
 }
-.crafter-center .crafter-center__panel { --tone: inherit; }
+.crafter-center .crafter-center__panel:not([class*="tone-"]) { --tone: inherit; }
 .crafter-center.tone-away .crafter-center__panel { border-top-color: var(--crafter-away); }
 .crafter-center.tone-break .crafter-center__panel { border-top-color: var(--crafter-break); }
 .crafter-center__icon { font-size: 30px; color: var(--tone); margin-bottom: 6px; }
@@ -443,7 +459,7 @@ html.crafter-reduce-motion *::after {
 .crafter-field input[type=number] { width: 120px; }
 .crafter-field em { position: absolute; left: 132px; bottom: 9px; font-style: normal; color: var(--o-mu); }
 .crafter-check { display: flex; align-items: center; gap: 8px; margin: 4px 0 10px; cursor: pointer; }
-.crafter-check input { accent-color: var(--tone); width: 18px; height: 18px; }
+.crafter-check input { accent-color: var(--tone, var(--crafter-accent)); width: 18px; height: 18px; margin: 0; flex: 0 0 auto; }
 .crafter-radio { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px; padding: 0; border: none; }
 .crafter-radio legend { margin-bottom: 4px; font-size: 0.9em; color: var(--o-mu); }
 .crafter-radio label { display: grid; grid-template-columns: 20px 1fr; gap: 0 6px; padding: 8px 10px; border: 1px solid var(--o-bd); border-radius: var(--crafter-radius); cursor: pointer; }
@@ -451,11 +467,14 @@ html.crafter-reduce-motion *::after {
 .crafter-radio input { accent-color: var(--tone); }
 .crafter-radio small { grid-column: 2; color: var(--o-mu); font-size: 0.82em; }
 .crafter-form footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
-.crafter-form footer button {
-  width: auto; height: 34px; padding: 0 16px; border-radius: var(--crafter-radius); border: 1px solid var(--o-bd);
+.crafter-form footer button, .crafter-form footer button.is-primary {
+  margin: 0; width: auto; height: 34px; padding: 0 16px; border-radius: var(--crafter-radius); border: 1px solid var(--o-bd);
   background: none; color: var(--o-tx); cursor: pointer;
 }
-.crafter-form footer button.is-primary { border: none; background: var(--tone); color: #fff; font-weight: 700; }
+.crafter-form footer button.is-primary { border: 1px solid transparent; background: var(--tone, var(--crafter-accent)); color: var(--crafter-accent-text); font-weight: 700; }
+.crafter-form footer button:hover { border-color: var(--tone, var(--crafter-accent)); }
+.crafter-form footer button.is-primary:hover { filter: brightness(1.08); }
+.crafter-form.tone-x footer button.is-primary, .crafter-form.tone-away footer button.is-primary { color: #fff; }
 .crafter-form.tone-break footer button.is-primary { color: var(--crafter-accent-text); }
 
 /* ═════════════ X카드 (전체 화면) ═════════════ */
@@ -824,7 +843,7 @@ html.crafter-reduce-motion *::after {
 #crafter-cards-menu:has(> :only-child) { grid-template-columns: 118px; }
 
 /* ═════════════ 자가 진단 팝업 ═════════════ */
-.crafter-diag-pop { position: fixed; left: 16px; bottom: 50%; transform: translateY(50%); z-index: 220; width: 340px; max-height: 70vh; display: flex; flex-direction: column;
+.crafter-diag-pop { position: fixed; right: var(--crafter-corner-right, 12px); top: 48px; z-index: 220; width: 340px; max-height: 70vh; display: flex; flex-direction: column;
   padding: 12px 14px; background: var(--o-bg); color: var(--o-tx); border: 1px solid var(--o-bd); border-top: 3px solid var(--crafter-good);
   border-radius: var(--crafter-radius-lg); box-shadow: var(--crafter-shadow-lg); font-family: var(--crafter-font); animation: crafter-pop 0.15s ease-out; }
 .crafter-diag-pop.has-fail { border-top-color: var(--crafter-poor); }

@@ -1,6 +1,6 @@
 import { isEnabled, getFeatureState } from "./registry.mjs";
 import { onSocket, emitSocket } from "../net/socket.mjs";
-import { esc, dockSlot, cleanupDock, toast, playSound, whenReady } from "../ui/overlay.mjs";
+import { esc, dockSlot, cornerSlot, cleanupDock, toast, playSound, whenReady } from "../ui/overlay.mjs";
 
 const FEATURE = "connection-status";
 const INTERVAL = 5000;
@@ -67,7 +67,7 @@ function mount() {
   item.className = "crafter-dock__item";
   item.innerHTML = `<button type="button" id="crafter-conn" class="crafter-conn" aria-label="접속 상태"></button>
     <div class="crafter-conn__pop" role="tooltip"></div>`;
-  dockSlot("row").append(item);
+  cornerSlot().append(item);
   render();
 }
 
