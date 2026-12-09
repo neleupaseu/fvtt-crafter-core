@@ -926,7 +926,7 @@ html.crafter-reduce-motion *::after {
   background: radial-gradient(ellipse at 50% 40%, rgb(0 0 0 / calc(var(--dim, 0.45) * 0.55)), rgb(0 0 0 / var(--dim, 0.45)) 70%),
     linear-gradient(to top, rgb(0 0 0 / calc(var(--dim, 0.45) * 1.2)), transparent 45%); }
 #crafter-stage.is-on .crafter-stage__dim { opacity: 1; }
-.crafter-stage__actor { position: absolute; bottom: 0; margin: 0; height: 86vh; max-width: 46vw; min-width: 18vw; display: flex; justify-content: center;
+.crafter-stage__actor { position: absolute; bottom: 0; margin: 0; height: 64.5vh; max-width: 34.5vw; min-width: 13.5vw; display: flex; justify-content: center;
   opacity: 0; transition: transform 0.55s cubic-bezier(.2,.9,.25,1.05), opacity 0.45s ease, filter 0.4s ease; }
 .crafter-stage__actor.slot-left { left: 4vw; transform: translateX(-12vw); }
 .crafter-stage__actor.slot-right { right: 4vw; transform: translateX(12vw); }
@@ -1102,3 +1102,61 @@ html.crafter-reduce-motion .crafter-recap__para { animation: crafter-credit-fade
 .crafter-timer.is-low .crafter-timer__clock, .crafter-timer.is-low > i { color: var(--crafter-warn); }
 .crafter-timer.is-done { border-color: var(--crafter-danger); animation: crafter-pulse 0.9s ease-in-out 4; }
 .crafter-timer.is-done .crafter-timer__clock, .crafter-timer.is-done > i { color: var(--crafter-danger); }
+
+/* ═════════════ 메모 압정·실 ═════════════ */
+/* 창 크기 조절(resize)에는 overflow가 필요해서 압정은 머리줄 위쪽 띠 안에 꽂는다 */
+.crafter-note > .crafter-window__head { padding-top: 16px; }
+.crafter-pin {
+  position: absolute; left: 50%; top: 3px; z-index: 3; width: 16px; height: 16px; margin: 0 0 0 -8px; padding: 0;
+  border: none; border-radius: 50%; cursor: grab; touch-action: none;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--pin, #D63A3A) 45%, #fff), var(--pin, #D63A3A) 55%, color-mix(in srgb, var(--pin, #D63A3A) 70%, #000));
+  box-shadow: 0 2px 3px rgb(0 0 0 / 45%), inset 0 -1px 1px rgb(0 0 0 / 25%);
+  transition: transform 0.12s var(--crafter-ease);
+}
+.crafter-pin::after { content: ""; position: absolute; left: 50%; top: 13px; width: 2px; height: 4px; margin-left: -1px; border-radius: 1px; background: rgb(0 0 0 / 35%); }
+.crafter-pin:hover { transform: scale(1.15); }
+.crafter-pin:active { cursor: grabbing; }
+.crafter-note.is-target { outline: 2px dashed var(--crafter-accent); outline-offset: 3px; }
+body.crafter-stringing, body.crafter-stringing * { cursor: grabbing !important; user-select: none; }
+
+#crafter-strings { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; overflow: visible; }
+#crafter-strings path { fill: none; stroke-linecap: round; }
+.crafter-string { stroke: var(--string, #C0392B); stroke-width: 2.2; }
+.crafter-string__shadow { stroke: rgb(0 0 0 / 30%); stroke-width: 3.5; transform: translate(1px, 2px); }
+.crafter-string__hit { stroke: transparent; stroke-width: 14; pointer-events: stroke; cursor: pointer; }
+#crafter-strings [data-link]:hover .crafter-string { stroke-width: 3.2; }
+#crafter-strings .is-drawing .crafter-string { stroke-dasharray: 6 4; animation: crafter-string-ants 0.6s linear infinite; }
+@keyframes crafter-string-ants { to { stroke-dashoffset: -10; } }
+
+/* 공개받은 메모가 화면에 붙는 연출 */
+.crafter-note.is-sticking { animation: crafter-stick 0.55s var(--crafter-ease) both; transform-origin: 50% 0; }
+.crafter-note.is-sticking > .crafter-pin { animation: crafter-pin-pop 0.55s ease-out both; }
+@keyframes crafter-stick {
+  0% { opacity: 0; transform: translateY(-36px) scale(1.12) rotate(-5deg); box-shadow: 0 30px 40px rgb(0 0 0 / 35%); }
+  55% { opacity: 1; transform: translateY(2px) scale(0.98) rotate(1.5deg); }
+  75% { transform: translateY(0) scale(1.01) rotate(-0.6deg); }
+  100% { transform: none; }
+}
+@keyframes crafter-pin-pop { 0%, 45% { transform: translateY(-14px) scale(0.4); opacity: 0; } 70% { transform: translateY(1px) scale(1.25); opacity: 1; } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .crafter-note.is-sticking, .crafter-note.is-sticking > .crafter-pin { animation: crafter-fade 0.2s ease-out both; } }
+
+/* ═════════════ 계산기 (디자인 토큰만 사용) ═════════════ */
+.crafter-calc { min-width: 240px; }
+.cc-calc { display: flex; flex-direction: column; gap: 10px; padding: 12px; outline: none; }
+.cc-calc__screen { padding: 10px 12px; text-align: right; background: var(--crafter-bg); border: 1px solid var(--crafter-border); border-radius: var(--crafter-radius); }
+.cc-calc:focus-visible .cc-calc__screen { border-color: var(--crafter-accent); box-shadow: var(--crafter-ring); }
+.cc-calc__expr { min-height: 18px; font-size: 12px; color: var(--crafter-text-muted); word-break: break-all; font-variant-numeric: tabular-nums; }
+.cc-calc__result { min-height: 34px; font-size: 26px; font-weight: 700; color: var(--crafter-text); font-variant-numeric: tabular-nums; word-break: break-all; }
+.cc-calc__result.is-preview { color: var(--crafter-text-muted); font-weight: 400; }
+.cc-calc__result.is-error { font-size: 14px; color: var(--crafter-danger); }
+.cc-calc__keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.cc-calc__keys button { height: 40px; font-size: 16px; font-variant-numeric: tabular-nums; }
+.cc-calc__keys button.is-op { color: var(--crafter-accent); font-weight: 700; }
+.cc-calc__keys button.is-muted { color: var(--crafter-text-muted); }
+.cc-calc__keys button.is-pressed { border-color: var(--crafter-accent); background: color-mix(in srgb, var(--crafter-accent) 18%, var(--crafter-surface-2)); }
+.cc-calc__back { grid-column: 1 / -1; height: 30px !important; font-size: 13px !important; }
+.cc-calc__history { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.cc-calc__history:empty { display: none; }
+.cc-calc__history li { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: var(--crafter-text-muted); }
+.cc-calc__history li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-calc__history button { height: 22px; padding: 0 8px; font-size: 12px; font-variant-numeric: tabular-nums; }

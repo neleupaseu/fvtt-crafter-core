@@ -3,6 +3,7 @@ import { isEnabled, getFeatureState } from "./registry.mjs";
 import { esc, whenReady, formModal, toast } from "../ui/overlay.mjs";
 import { floatingWindow } from "../ui/window.mjs";
 import { registerRecordEntry, refreshRecordsButton } from "./records.mjs";
+import { registerStringSettings, loadLinks, attachPin, removeLinksFor, clearStrings, PIN_COLORS } from "./note-strings.mjs";
 import { newId, registerStore, getItems, upsertItem, removeItem, storeHook } from "../net/world-store.mjs";
 
 /**
@@ -78,7 +79,7 @@ async function mirror() {
     const copy = publicCopy(n);
     const r = remote.get(n.id);
     remote.delete(n.id);
-    const same = r && ["title", "text", "style", "color", "share"].every(k => r[k] === copy[k])
+    const same = r && ["title", "text", "style", "color", "pinColor", "share"].every(k => r[k] === copy[k])
       && JSON.stringify(r.users ?? []) === JSON.stringify(copy.users);
     if (!same) await upsertItem(STORE, copy);
   }
@@ -91,7 +92,7 @@ export function createNote(style) {
   const n = {
     id: newId(), owner: me(), title: "메모", text: "", share: "private", users: [],
     style: style ?? getFeatureState(FEATURE).options.defaultStyle ?? "postit",
-    color: POSTIT_COLORS[notes.length % POSTIT_COLORS.length],
+    color: POSTIT_COLORS[notes.length % POSTIT_COLORS.length], pinColor: PIN_COLORS[0],
     x: 120 + (notes.length % 6) * 28, y: 100 + (notes.length % 6) * 28, w: 260, h: 240, open: true
   };
   notes.push(n);
@@ -131,11 +132,18 @@ function mountNote(n) {
   });
   w.el.style.setProperty("--note", n.color);
   w.el.querySelector(".crafter-window__head h3").remove();
+  attachPin(w.el, n.id, mine ? n.pinColor : views[n.id]?.pin, {
+    onColor: c => {
+      if (mine) { const cur = find(n.id); if (cur) { cur.pinColor = c; save(); } }
+      else { views[n.id] = { ...(views[n.id] ?? {}), pin: c }; saveViews(); }
+    }
+  });
   w.body.innerHTML = `<textarea class="crafter-note__text" placeholder="${mine ? "여기에 적어 두세요…" : ""}" spellcheck="false" ${mine ? "" : "readonly"}>${esc(n.text)}</textarea>`;
-  if (!mine) return;
+  if (!mine) return w;
   w.body.querySelector("textarea").addEventListener("input", ev => { find(n.id).text = ev.target.value; save(); });
   w.el.querySelector(".crafter-note__title").addEventListener("input", ev => { find(n.id).title = ev.target.value; save(); refreshList(); });
   w.el.querySelector("[data-menu]").addEventListener("click", ev => noteMenu(n.id, ev.currentTarget));
+  return w;
 }
 
 /** 남의 메모 창 내용을 저장소에 맞춘다 (보던 중이면 글만 바꾼다) */
@@ -166,11 +174,30 @@ function announceShares() {
       if (known.has(id)) continue;
       const n = sharedNote(id);
       if (!n || n.share === "private") continue;
-      toast({ icon: "fa-solid fa-note-sticky", tone: "info", title: `${ownerName(n)}님이 메모를 보여 줬어요`, body: n.title || "메모",
-        actions: [{ label: "열기", onClick: () => setOpen(id, true) }] });
+      stickNote(n);
+      toast({ icon: "fa-solid fa-note-sticky", tone: "info", title: `${ownerName(n)}님이 메모를 붙였어요`, body: n.title || "메모", duration: 4000 });
     }
   }
   known = ids;
+}
+
+/** 공개받은 메모를 화면에 '척' 붙인다 (이미 떠 있으면 한 번 흔든다) */
+function stickNote(n) {
+  let el = document.getElementById(`crafter-note-${n.id}`);
+  if (!el) {
+    if (!views[n.id]?.x) {
+      const k = Object.keys(views).length % 5;
+      views[n.id] = { x: Math.round(window.innerWidth / 2 - 130 + k * 26), y: Math.round(window.innerHeight * 0.18 + k * 22), w: 260, h: 240 };
+    }
+    views[n.id].open = true;
+    saveViews();
+    el = mountNote(n)?.el;
+  }
+  if (!el) return;
+  el.classList.remove("is-sticking");
+  void el.offsetWidth;
+  el.classList.add("is-sticking");
+  el.addEventListener("animationend", () => el.classList.remove("is-sticking"), { once: true });
 }
 
 /* ───────── 메모 메뉴 ───────── */
@@ -265,6 +292,7 @@ export async function deleteNote(id) {
   }
   delete views[id];
   saveViews();
+  removeLinksFor(id);
   refreshList();
 }
 
@@ -335,6 +363,7 @@ export const notesFeature = {
   setup() {
     game.settings.register(MODULE_ID, SETTING, { scope: "client", config: false, type: Array, default: [] });
     game.settings.register(MODULE_ID, VIEWS, { scope: "client", config: false, type: Object, default: {} });
+    registerStringSettings();
     registerStore(STORE, {
       canWrite: (user, op, item, prev) => op === "remove"
         ? (user.isGM || prev?.owner === user.id)
@@ -356,6 +385,7 @@ export const notesFeature = {
       notes = foundry.utils.deepClone(game.settings.get(MODULE_ID, SETTING) ?? []);
       notes.forEach(n => { n.owner ??= me(); n.share ??= "private"; n.users ??= []; });
       views = foundry.utils.deepClone(game.settings.get(MODULE_ID, VIEWS) ?? {});
+      loadLinks();
       notes.filter(n => n.open).forEach(n => { if (!document.getElementById(`crafter-note-${n.id}`)) mountNote(n); });
       syncOthers();
       announceShares();
@@ -366,6 +396,7 @@ export const notesFeature = {
   disable() {
     whenReady(() => {
       document.querySelectorAll(".crafter-note, #crafter-notes-list").forEach(el => el.remove());
+      clearStrings();
       refreshRecordsButton();
     });
   }

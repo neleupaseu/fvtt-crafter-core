@@ -15,6 +15,7 @@ import { introFeature } from "./intro.mjs";
 import { recapFeature } from "./recap.mjs";
 import { spotlightFeature } from "./spotlight.mjs";
 import { timerFeature } from "./timer.mjs";
+import { calculatorFeature } from "./calculator.mjs";
 import { diceStatsFeature } from "./dice-stats.mjs";
 import { diagButtonFeature } from "../tools/diagnostics.mjs";
 import { chatStyleFeature, typingFeature, commandsFeature } from "./chat-tools.mjs";
@@ -265,6 +266,13 @@ export function registerBuiltinFeatures() {
       { key: "sound", label: "끝날 때 소리", type: "boolean", default: true }
     ],
     ...timerFeature
+  });
+
+  registerFeature({
+    id: "calculator", category: "session", default: true,
+    title: "계산기",
+    description: "도크 '도구' 버튼에서 여는 작은 계산기예요. 테마 색을 따르고, 키보드로도 입력할 수 있어요. 최근 계산 5개를 눌러 다시 쓸 수 있어요.",
+    ...calculatorFeature
   });
 
   /* ─────────── 화면 정리 ─────────── */
