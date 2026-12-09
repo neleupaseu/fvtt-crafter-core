@@ -63,9 +63,29 @@ export function positionCorner() {
     cornerObserver.observe(side);
   }
   const rect = side?.getBoundingClientRect();
-  const right = rect && rect.width > 0 && rect.left > window.innerWidth / 2 ? Math.max(12, window.innerWidth - rect.left + 10) : 12;
+  let right = rect && rect.width > 0 && rect.left > window.innerWidth / 2 ? Math.max(12, window.innerWidth - rect.left + 10) : 12;
+  right = freeRight(right);
   corner.style.right = `${right}px`;
   document.documentElement.style.setProperty("--crafter-corner-right", `${right}px`);
+}
+
+/** 다른 UI(사이드바 단추, 다른 모듈 버튼 등)와 겹치면 겹치지 않을 때까지 왼쪽으로 민다 */
+function freeRight(start) {
+  if (typeof document.elementsFromPoint !== "function") return start;
+  const r = corner.getBoundingClientRect();
+  const w = r.width || 130, top = r.top || 8, h = r.height || 30;
+  const ignore = el => el === document.documentElement || el === document.body || corner.contains(el)
+    || el.matches?.("canvas, #board, #interface, #ui-top, #ui-middle, #ui-right, #ui-left, #ui-bottom, .crafter-diag-pop, #crafter-diag-pop");
+  const busy = right => {
+    const x0 = window.innerWidth - right - w;
+    for (const fx of [0.02, 0.35, 0.65, 0.98]) for (const fy of [0.1, 0.5, 0.95, 1.4]) {
+      const hits = document.elementsFromPoint(x0 + w * fx, top + h * fy);
+      if (hits.some(el => !ignore(el))) return true;
+    }
+    return false;
+  };
+  for (let right = start; right < start + 420; right += 8) if (!busy(right)) return right;
+  return start;
 }
 
 export function cornerSlot() {
@@ -76,6 +96,8 @@ export function cornerSlot() {
     document.body.append(corner);
     window.addEventListener("resize", positionCorner);
     positionCorner();
+    // 다른 모듈 UI가 늦게 그려지는 경우가 있어 한 번 더 맞춘다
+    setTimeout(positionCorner, 1500);
   }
   return corner.querySelector("[data-slot]");
 }

@@ -567,6 +567,7 @@ html.crafter-reduce-motion *::after {
   display: grid; place-items: center; border: none; border-radius: var(--crafter-radius-sm); background: transparent;
   color: var(--crafter-text-muted); opacity: 0.6; cursor: pointer; box-shadow: none; line-height: 1;
 }
+.crafter-chat-gear.is-inline { position: static; width: auto; min-width: 24px; height: auto; align-self: stretch; opacity: 0.75; }
 .crafter-chat-gear:hover, .crafter-chat-gear:focus-visible { opacity: 1; color: var(--crafter-accent); background: rgb(255 255 255 / 6%); }
 .crafter-typing {
   display: flex; align-items: center; gap: 4px; min-height: 0; height: 0; overflow: hidden; padding: 0 8px;

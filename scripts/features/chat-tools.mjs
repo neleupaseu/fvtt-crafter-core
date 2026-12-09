@@ -51,17 +51,22 @@ function decorateInputs() {
     const box = chatInputBox(root);
     if (!box) continue;
     box.classList.add("crafter-chatbox");
-    if (anyChatFeature() && !box.querySelector(":scope > .crafter-chat-gear")) {
+    // v14: 채팅 입력 위 버튼 줄(💾 🗑 자리)에 나란히 넣는다. 그 줄이 없으면 입력칸 오른쪽 위에 띄운다
+    const bar = box.querySelector("#chat-controls .control-buttons, .chat-controls .control-buttons, .control-buttons")
+      ?? box.parentElement?.querySelector("#chat-controls .control-buttons, .chat-controls .control-buttons")
+      ?? root.closest(".chat-popout, #chat, .chat-sidebar, .tab")?.querySelector("#chat-controls .control-buttons, #chat-controls");
+    const existing = box.querySelector(".crafter-chat-gear") ?? bar?.querySelector(".crafter-chat-gear");
+    if (anyChatFeature() && !existing) {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "crafter-chat-gear";
+      btn.className = bar ? "crafter-chat-gear is-inline ui-control icon" : "crafter-chat-gear";
       btn.setAttribute("aria-label", "채팅 설정");
       btn.dataset.tooltip = "채팅 설정 (색상·입력 중 문구·명령어)";
       btn.innerHTML = `<i class="fa-solid fa-palette"></i>`;
       btn.addEventListener("click", ev => { ev.preventDefault(); openChatSettings(); });
-      box.append(btn);
+      if (bar) bar.prepend(btn); else box.append(btn);
     } else if (!anyChatFeature()) {
-      box.querySelector(":scope > .crafter-chat-gear")?.remove();
+      existing?.remove();
     }
     if (isEnabled(F_TYPING) && !box.previousElementSibling?.classList.contains("crafter-typing")) {
       const line = document.createElement("div");
