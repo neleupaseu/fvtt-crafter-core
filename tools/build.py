@@ -21,7 +21,7 @@ data["manifest"] = f"{RAW}/module.json"
 data["download"] = f"{RAW}/dist/crafter-core-{version}.zip"
 manifest_path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-files = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, check=True).stdout.decode().split("\0")
+files = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT, capture_output=True, check=True).stdout.decode().split("\0")
 files = [f for f in files if f and f.split("/")[0] not in EXCLUDE_TOP]
 
 dist = ROOT / "dist"
