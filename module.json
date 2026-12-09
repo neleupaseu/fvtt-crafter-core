@@ -2,7 +2,7 @@
   "id": "crafter-core",
   "title": "Crafter Core Essential",
   "description": "룰과 무관하게 쓰는 공통 기본 틀입니다. 한국어 보정, 테마·테마 편집기, 채팅 도구, 안전·진행 카드, 기록(단서·위키·메모·주사위 통계), 연출(캐릭터 강조·지난 이야기)을 하나의 기능 관리 창에서 켜고 끄며, 룰별 특수 모듈이 얹힐 확장 API를 제공합니다.",
-  "version": "0.9.4",
+  "version": "0.9.5",
   "authors": [
     {
       "name": "총괄매니저"
@@ -67,8 +67,8 @@
   },
   "socket": true,
   "url": "https://github.com/neleupaseu/fvtt-crafter-core",
-  "manifest": "https://github.com/neleupaseu/fvtt-crafter-core/releases/latest/download/module.json",
-  "download": "https://github.com/neleupaseu/fvtt-crafter-core/releases/download/v0.9.4/crafter-core.zip",
+  "manifest": "https://raw.githubusercontent.com/neleupaseu/fvtt-crafter-core/main/module.json",
+  "download": "https://raw.githubusercontent.com/neleupaseu/fvtt-crafter-core/main/dist/crafter-core-0.9.5.zip",
   "readme": "https://github.com/neleupaseu/fvtt-crafter-core#readme",
   "changelog": "https://github.com/neleupaseu/fvtt-crafter-core/blob/main/CHANGELOG.md",
   "bugs": "https://github.com/neleupaseu/fvtt-crafter-core/issues"

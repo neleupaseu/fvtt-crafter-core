@@ -11,7 +11,7 @@
 Foundry 첫 화면 **Add-on Modules > Install Module** 아래 **Manifest URL**에 붙여 넣고 Install:
 
 ```
-https://github.com/neleupaseu/fvtt-crafter-core/releases/latest/download/module.json
+https://raw.githubusercontent.com/neleupaseu/fvtt-crafter-core/main/module.json
 ```
 
 설치 뒤 월드에 들어가 **설정 > 모듈 관리**에서 `Crafter Core Essential`을 켭니다. 처음 접속하면 튜토리얼이 자동으로 시작됩니다.
