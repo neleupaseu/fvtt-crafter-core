@@ -11,10 +11,22 @@ Hooks.once("crafterCore.ready", api => {
     }
   });
 
+  // 룰 전용 분위기 테마 (변수만 바꾸면 된다)
+  api.registerTheme({
+    id: "example-sepia",
+    label: "예시: 세피아",
+    vars: {
+      bg: "#1c1712", surface: "#2a221a", "surface-2": "#352b21",
+      border: "#5a4632", text: "#efe3cf", "text-muted": "#b9a688",
+      accent: "#d4a95a", "accent-text": "#1c1712"
+    }
+  });
+
   api.registerRuleset({
     id: "example-d100",
     label: "예시: d100 이하 판정",
     systems: [],            // 예: ["CoC7"] 처럼 특정 시스템에만 연결 가능
+    theme: "example-sepia", // 테마 설정이 "자동"이면 이 테마가 적용됨
     async resolveCheck(req) {
       const roll = await new Roll("1d100").evaluate();
       const crit = api.getSetting("criticalThreshold", MODULE_ID);

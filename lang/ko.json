@@ -1,9 +1,32 @@
 {
   "CRAFTER": {
     "Settings": {
-      "KoreanFont": { "Name": "한국어 폰트 사용", "Hint": "화면 글꼴을 Noto Sans KR로 바꿉니다." },
-      "KeepAll": { "Name": "어절 단위 줄바꿈", "Hint": "한국어 단어가 줄 끝에서 중간에 끊기지 않게 합니다." }
+      "KoreanFont": {
+        "Name": "한국어 폰트 사용",
+        "Hint": "화면 글꼴을 Noto Sans KR로 바꿉니다."
+      },
+      "KeepAll": {
+        "Name": "어절 단위 줄바꿈",
+        "Hint": "한국어 단어가 줄 끝에서 중간에 끊기지 않게 합니다."
+      },
+      "Theme": {
+        "Name": "화면 테마",
+        "Hint": "자동으로 두면 현재 룰 모듈이 정한 테마를 씁니다. 다른 UI 테마 모듈과 함께 쓸 때는 '사용 안 함'을 고르세요."
+      },
+      "Typography": {
+        "Name": "한국어 가독성 보정",
+        "Hint": "채팅과 저널의 줄 간격과 자간을 한국어에 맞게 넓힙니다."
+      }
     },
-    "Card": { "Target": "목표값", "Result": "결과" }
+    "Card": {
+      "Target": "목표값",
+      "Result": "결과"
+    },
+    "Theme": {
+      "None": "사용 안 함 (Foundry 기본)",
+      "Dark": "Crafter 다크",
+      "Light": "Crafter 라이트",
+      "Auto": "자동 (룰셋 테마 따르기)"
+    }
   }
 }

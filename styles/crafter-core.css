@@ -24,3 +24,74 @@ html.crafter-keep-all .editor-content {
 .crafter-card__details { margin-top: 4px; font-size: 0.9em; opacity: 0.85; }
 .crafter-card.outcome-success .crafter-card__outcome { color: #2e7d32; }
 .crafter-card.outcome-failure .crafter-card__outcome { color: #c62828; }
+
+/* ───────── 한국어 가독성: 줄 간격·자간 ───────── */
+html.crafter-ko-typo .chat-message .message-content,
+html.crafter-ko-typo .journal-entry-page .journal-page-content,
+html.crafter-ko-typo .editor-content {
+  line-height: 1.65;
+  letter-spacing: -0.01em;
+}
+html.crafter-ko-typo .journal-entry-page .journal-page-content p { margin: 0.5em 0 0.9em; }
+
+/* ───────── 테마 레이어 ─────────
+ * 테마는 --crafter-* 변수만 바꾼다. 룰 모듈은 registerTheme({ vars })로 자기 분위기를 얹는다.
+ * Carolingian UI 같은 레이아웃 모듈과 겹치지 않도록 색·모서리·그림자만 다룬다. */
+html.crafter-themed {
+  --crafter-bg: #16181d; --crafter-surface: #1f232b; --crafter-surface-2: #272c36;
+  --crafter-border: #343a46; --crafter-text: #e6e8ec; --crafter-text-muted: #9aa3b2;
+  --crafter-accent: #7aa2f7; --crafter-accent-text: #0f1115;
+  --crafter-radius: 8px; --crafter-shadow: 0 6px 24px rgb(0 0 0 / 35%);
+}
+
+/* 창 */
+html.crafter-themed .application,
+html.crafter-themed .app.window-app {
+  border-radius: var(--crafter-radius);
+  box-shadow: var(--crafter-shadow);
+  border: 1px solid var(--crafter-border);
+  overflow: hidden;
+}
+html.crafter-themed .application .window-header,
+html.crafter-themed .app.window-app .window-header {
+  background: var(--crafter-surface-2);
+  color: var(--crafter-text);
+  border-bottom: 1px solid var(--crafter-border);
+}
+
+/* 채팅 메시지 */
+html.crafter-themed #chat .chat-message,
+html.crafter-themed .chat-popout .chat-message {
+  background: var(--crafter-surface);
+  color: var(--crafter-text);
+  border: 1px solid var(--crafter-border);
+  border-radius: var(--crafter-radius);
+}
+html.crafter-themed .chat-message .message-header .message-sender { color: var(--crafter-accent); }
+html.crafter-themed .chat-message .message-metadata { color: var(--crafter-text-muted); }
+
+/* 버튼 강조색 */
+html.crafter-themed button.bright,
+html.crafter-themed button[type="submit"] {
+  background: var(--crafter-accent);
+  color: var(--crafter-accent-text);
+  border-color: transparent;
+}
+
+/* 포커스 표시 (키보드 접근성) */
+html.crafter-themed :focus-visible {
+  outline: 2px solid var(--crafter-accent);
+  outline-offset: 2px;
+}
+
+/* 스크롤바 */
+html.crafter-themed * { scrollbar-color: var(--crafter-border) transparent; }
+
+/* 판정 카드 */
+html.crafter-themed .crafter-card {
+  background: var(--crafter-surface-2);
+  border-color: var(--crafter-border);
+  color: var(--crafter-text);
+  border-radius: var(--crafter-radius);
+}
+html.crafter-themed .crafter-card__title { color: var(--crafter-accent); }

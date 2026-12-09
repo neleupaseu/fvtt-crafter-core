@@ -2,7 +2,7 @@
   "id": "crafter-core",
   "title": "FVTT Crafter Core",
   "description": "룰과 무관하게 쓰는 공통 기본 틀입니다. 한국어 화면 보정과, 룰별 특수 모듈이 얹힐 확장 API(룰셋 등록, 판정, 채팅 카드, 설정)를 제공합니다.",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "authors": [
     {
       "name": "총괄매니저"
@@ -72,6 +72,11 @@
         "id": "monks-little-details",
         "type": "module",
         "reason": "UI 편의 기능"
+      },
+      {
+        "id": "crlngn-ui",
+        "type": "module",
+        "reason": "레이아웃·도구 모음 정리 (Carolingian UI)"
       }
     ]
   }

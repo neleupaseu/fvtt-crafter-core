@@ -19,6 +19,14 @@ export function registerKoreanSettings() {
       type: Boolean,
       default: true,
       onChange: applyKoreanStyles
+    },
+    typography: {
+      name: "CRAFTER.Settings.Typography.Name",
+      hint: "CRAFTER.Settings.Typography.Hint",
+      scope: "client",
+      type: Boolean,
+      default: true,
+      onChange: applyKoreanStyles
     }
   });
 }
@@ -27,4 +35,5 @@ export function applyKoreanStyles() {
   const root = document.documentElement;
   root.classList.toggle("crafter-ko-font", getSetting("koreanFont"));
   root.classList.toggle("crafter-keep-all", getSetting("keepAll"));
+  root.classList.toggle("crafter-ko-typo", getSetting("typography"));
 }

@@ -1,9 +1,32 @@
 {
   "CRAFTER": {
     "Settings": {
-      "KoreanFont": { "Name": "Use Korean font", "Hint": "Switch the UI font to Noto Sans KR." },
-      "KeepAll": { "Name": "Word-level line breaks", "Hint": "Prevent Korean words from breaking mid-word." }
+      "KoreanFont": {
+        "Name": "Use Korean font",
+        "Hint": "Switch the UI font to Noto Sans KR."
+      },
+      "KeepAll": {
+        "Name": "Word-level line breaks",
+        "Hint": "Prevent Korean words from breaking mid-word."
+      },
+      "Theme": {
+        "Name": "UI theme",
+        "Hint": "Auto uses the theme chosen by the active ruleset module. Pick Off when using another UI theme module."
+      },
+      "Typography": {
+        "Name": "Korean readability",
+        "Hint": "Wider line height and letter spacing for chat and journals."
+      }
     },
-    "Card": { "Target": "Target", "Result": "Result" }
+    "Card": {
+      "Target": "Target",
+      "Result": "Result"
+    },
+    "Theme": {
+      "None": "Off (Foundry default)",
+      "Dark": "Crafter Dark",
+      "Light": "Crafter Light",
+      "Auto": "Auto (follow ruleset theme)"
+    }
   }
 }

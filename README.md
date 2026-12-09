@@ -11,6 +11,8 @@
 | 룰셋 등록 | `registerRuleset()`으로 룰 모듈이 자기 판정 규칙을 등록. 게임 시스템에 맞는 룰셋이 자동 선택됨 |
 | 공통 판정 | `performCheck()` 하나로 굴림 → 룰셋 판정 → 채팅 카드 출력. Dice So Nice! 자동 연동 |
 | 채팅 카드 | `postChatCard()`로 템플릿 기반 카드 게시. 공개 범위(public/self/gm/blind) 지정 가능 |
+| 테마 레이어 | Crafter 다크/라이트 기본 테마, 룰 모듈이 `registerTheme()`으로 분위기 테마 추가. "자동"이면 활성 룰셋의 테마 적용 |
+| 한국어 가독성 | 채팅·저널 줄 간격과 자간 보정 |
 | 설정 도우미 | `registerSettings()`로 설정 여러 개를 한 번에 등록 |
 | 훅 | `crafterCore.ready`, `crafterCore.rulesetRegistered`, `crafterCore.preCheck`, `crafterCore.check` |
 
@@ -42,6 +44,20 @@ Hooks.once("crafterCore.ready", api => {
 });
 ```
 
+룰 전용 테마 (색만 지정하면 됨):
+
+```js
+api.registerTheme({
+  id: "coc-sepia", label: "CoC 세피아",
+  vars: { bg: "#1c1712", surface: "#2a221a", "surface-2": "#352b21", border: "#5a4632",
+          text: "#efe3cf", "text-muted": "#b9a688", accent: "#d4a95a", "accent-text": "#1c1712" }
+});
+// registerRuleset({ ..., theme: "coc-sepia" })
+```
+
+쓸 수 있는 변수: `bg`, `surface`, `surface-2`, `border`, `text`, `text-muted`, `accent`, `accent-text`, `radius`, `shadow`.
+레이아웃 정리는 Carolingian UI에 맡기고, crafter 테마는 색·모서리·그림자만 다룹니다.
+
 매크로나 시트에서 판정:
 
 ```js
@@ -58,6 +74,7 @@ await CrafterCore.performCheck({ label: "듣기", target: 50, actor: _token?.act
 - `registerRuleset(def)` / `getRuleset(id)` / `listRulesets()` / `getActiveRuleset()`
 - `performCheck(request)` → 결과 객체 (`preCheck` 훅에서 `false` 반환 시 `null`)
 - `postChatCard(data, { template, speaker, rolls, mode, flags })`
+- `registerTheme(def)` / `listThemes()` / `applyTheme()`
 - `HOOKS`, `version`
 
 ## 앞으로 붙일 후보

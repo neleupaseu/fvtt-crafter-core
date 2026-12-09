@@ -11,6 +11,7 @@ import { HOOKS } from "../constants.mjs";
  * @property {string}   [chatTemplate] 판정 결과 채팅 카드 템플릿 경로 (기본: 코어 템플릿)
  * @property {Record<string, object>} [settings] 룰셋 전용 설정 (registerSettings 형식)
  * @property {string}   [settingsNamespace] 설정을 등록할 모듈 id
+ * @property {string}   [theme]       테마 설정이 "자동"일 때 쓸 테마 id (registerTheme으로 등록)
  */
 
 const registry = new Map();
