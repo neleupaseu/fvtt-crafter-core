@@ -5,6 +5,7 @@ import { setupChatPortrait } from "./chat-portrait.mjs";
 import { safetyCardsFeature } from "./safety-cards.mjs";
 import { connectionFeature } from "./connection.mjs";
 import { handoutFeature } from "./handout.mjs";
+import { chatImagesFeature } from "./chat-images.mjs";
 import { chatStyleFeature, typingFeature, commandsFeature } from "./chat-tools.mjs";
 
 /** 초상화 모양은 html 속성으로 바꿔서 이미 표시된 메시지에도 바로 반영되게 한다. */
@@ -107,6 +108,15 @@ export function registerBuiltinFeatures() {
       { key: "applyText", label: "글자 색 적용", type: "boolean", default: true }
     ],
     ...chatStyleFeature
+  });
+
+  registerFeature({
+    id: "chat-images", category: "chat", scope: "world", default: true,
+    title: "채팅 이미지",
+    description: "채팅 입력란에 이미지를 붙여넣거나 끌어다 놓으면, 여러 장이어도 한 번만 '채팅에 올리기 / 화면에 띄우기'를 골라 보내요. 채팅 속 이미지 링크도 그림으로 보여 줘요.",
+    options: [{ key: "ask", label: "보낼 곳 묻기 (끄면 항상 채팅에 올림)", type: "boolean", default: true }],
+    source: "Chat Images 아이디어 참고, v14용으로 새로 작성",
+    ...chatImagesFeature
   });
 
   registerFeature({
