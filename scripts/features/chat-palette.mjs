@@ -14,15 +14,15 @@ import { chatInputRoots, chatInput } from "../ui/chat-input.mjs";
  * 캐릭터마다 여러 줄의 수식을 적어 두고, 누르면 바로 굴리거나 채팅으로 보낸다. 액터 플래그에 저장한다.
  *
  * 한 줄 문법
- *   CC<=70 【목표】          크툴루 d100 판정 (CC(1)<= 보너스 1, CC(-1)<= 페널티 1)
- *   CCB<=70 【목표】         6판식 d100 판정 (1~5 결정적 성공, 96~100 펌블)
+ *   (룰 전용 문법, 예: 크툴루의 CC<=70은 룰 모듈이 registerPaletteSyntax로 붙인다)
  *   1d100<={SAN} 이성 판정   일반 주사위 + 비교 (<=, >=, <, >, =)
  *   2d6+{DB} 피해            그냥 굴림
  *   S로 시작                 비밀 굴림 (GM에게만)  예: SCC<=50
  *   /w GM 안녕               / 로 시작하면 채팅 명령 그대로
  *   그 밖의 글               캐릭터 이름으로 채팅
  *   //이름=값                변수 정의 (버튼으로 안 보임). {이름}으로 쓴다
- * {이름}은 팔레트 변수 → 룰 모듈이 알려 주는 값 → 시트 값(능력치·기능 이름) 순서로 찾는다.
+ * {이름}은 팔레트 변수 → 룰 모듈이 알려 주는 값 → 시트 값(아이템 이름, 데이터 경로) 순서로 찾는다.
+ * 코어는 범용 문법만 안다. 룰마다 다른 판정·시트 읽기는 룰 모듈 몫이다.
  */
 const FEATURE = "chat-palette";
 const FLAG = "palette";
@@ -33,25 +33,21 @@ let state = { actorId: null, editing: false, filter: "" };
 /** 룰 모듈이 {이름} 값을 알려 줄 때 쓴다: fn(actor, name) → 숫자/문자 또는 undefined */
 export function registerPaletteResolver(fn) { if (typeof fn === "function") resolvers.push(fn); }
 
+/**
+ * 룰 전용 문법 (예: 크툴루의 CC<=70). 코어 문법보다 먼저 본다.
+ * { id, icon?, parse(text) → 객체|null, run(ctx) }  ctx = { actor, parsed, speaker, secret, judge, card, modeOptions, evaluate }
+ */
+const syntaxes = [];
+export function registerPaletteSyntax(def) { if (def?.id && def.parse && def.run) syntaxes.push(def); }
+
 /* ═══════════════ 값 찾기 ═══════════════ */
 
 const norm = s => String(s ?? "").replace(/\s+/g, "").toLowerCase();
 
-/** 크툴루의 부름 7판 시트 */
-const COC = {
-  chars: { str: ["str", "근력"], con: ["con", "건강"], siz: ["siz", "크기"], dex: ["dex", "민첩"], app: ["app", "외모"],
-    int: ["int", "지능"], pow: ["pow", "정신"], edu: ["edu", "교육"] },
-  attribs: { hp: ["hp", "체력"], mp: ["mp", "마력"], san: ["san", "이성", "정신력"], lck: ["luck", "lck", "행운", "운"], mov: ["mov", "이동력"], db: ["db", "피해보너스", "피해 보너스"], build: ["build", "체구"] }
-};
-
 function systemValue(actor, name) {
   const key = norm(name);
   const sys = actor.system ?? {};
-  if (game.system?.id === "CoC7") {
-    for (const [k, alias] of Object.entries(COC.chars)) if (alias.map(norm).includes(key)) return sys.characteristics?.[k]?.value;
-    for (const [k, alias] of Object.entries(COC.attribs)) if (alias.map(norm).includes(key)) return sys.attribs?.[k]?.value;
-  }
-  // 기능·아이템 이름 (CoC7 기능 등)
+  // 아이템 이름 (기능·주문 등)
   const item = actor.items?.find(i => norm(i.name) === key);
   if (item) {
     const v = item.value ?? item.system?.value ?? item.system?.rank ?? item.system?.base;
@@ -103,11 +99,15 @@ const CMP = { "<=": (a, b) => a <= b, ">=": (a, b) => a >= b, "<": (a, b) => a <
 /** 한 줄을 실행할 수 있는 모양으로 나눈다 */
 export function parseLine(line) {
   let s = line, secret = false;
-  if (/^S(?=CCB?|\d*[dD]\d|\()/.test(s)) { secret = true; s = s.slice(1); }
   if (s.startsWith("/")) return { kind: "command", text: s };
-  let m = /^(CCB?)(?:\((-?\d+)\))?\s*<=\s*([^\s]+)\s*(.*)$/i.exec(s);
-  if (m) return { kind: "coc", variant: m[1].toUpperCase(), bonus: Number(m[2] ?? 0), target: m[3], label: m[4], secret };
-  m = /^(.*?\d*[dD]\d.*?)\s*(<=|>=|<|>|=)\s*([^\s]+)\s*(.*)$/.exec(s);
+  // 맨 앞 S = 비밀 굴림 (뒤에 오는 것이 주사위식이거나 룰 문법일 때만)
+  const rest = s.slice(1);
+  if (s.startsWith("S") && (/^(\d*[dD]\d|\()/.test(rest) || syntaxes.some(x => x.parse(rest)))) { secret = true; s = rest; }
+  for (const x of syntaxes) {
+    const parsed = x.parse(s);
+    if (parsed) return { kind: "custom", syntax: x, parsed, secret };
+  }
+  let m = /^(.*?\d*[dD]\d.*?)\s*(<=|>=|<|>|=)\s*([^\s]+)\s*(.*)$/.exec(s);
   if (m && /^[0-9dDkKhHlLx+\-*/(). {}a-zA-Z가-힣_]+$/.test(m[1])) return { kind: "check", formula: m[1].trim(), cmp: m[2], target: m[3], label: m[4], secret };
   m = /^(\d*[dD]\d[0-9dDkKhHlLx+\-*/(). {}]*?)(?:\s+(.+))?$/.exec(s);
   if (m) return { kind: "roll", formula: m[1].trim(), label: m[2] ?? "", secret };
@@ -117,13 +117,10 @@ export function parseLine(line) {
 /* ═══════════════ 판정 ═══════════════ */
 
 /** 결과 이름: 룰 프로필의 특수 구간(대성공 등) → 등급(어려운 성공 등) → 성공/실패 */
-function judge(natural, faces, total, cmp, target, { variant } = {}) {
+export function judge(natural, faces, total, cmp, target) {
   const ok = CMP[cmp]?.(total, target);
   let special = null;
-  if (variant === "CCB") {
-    if (natural <= 5) special = { label: "결정적 성공", tone: "good" };
-    else if (natural >= 96) special = { label: "펌블", tone: "bad" };
-  } else if (natural != null) {
+  if (natural != null) {
     const rule = diceRuleFor(faces);
     const hit = rule.generic ? null : rule.outcomes.find(o => natural >= o.min && natural <= o.max);
     if (hit) special = { label: hit.label, tone: hit.tone === "good" ? "good" : "bad" };
@@ -135,21 +132,6 @@ function judge(natural, faces, total, cmp, target, { variant } = {}) {
     if (lv) return { label: lv.label, tone: "good" };
   }
   return ok ? { label: "성공", tone: "good" } : { label: "실패", tone: "bad" };
-}
-
-/** CC(n): 1의 자리 1개 + 10의 자리 n+1개, 보너스면 가장 낮게·페널티면 가장 높게 */
-async function rollCoc(bonus) {
-  if (!bonus) {
-    const r = await new Roll("1d100").evaluate();
-    return { rolls: [r], value: r.total, detail: "" };
-  }
-  const units = await new Roll("1d10").evaluate();
-  const k = Math.abs(bonus) + 1;
-  const tens = await new Roll(`${k}d10`).evaluate();
-  const u = units.total % 10;
-  const cands = tens.dice[0].results.map(t => { const v = (t.result % 10) * 10 + u; return v === 0 ? 100 : v; });
-  const value = bonus > 0 ? Math.min(...cands) : Math.max(...cands);
-  return { rolls: [units, tens], value, detail: `${bonus > 0 ? "보너스" : "페널티"} ${Math.abs(bonus)} (${cands.join(", ")})` };
 }
 
 function speakerFor(actor) {
@@ -182,13 +164,7 @@ export async function runLine(actor, rawLine, vars = {}) {
   try {
     if (p.kind === "command") return ui.chat?.processMessage?.(p.text);
     if (p.kind === "text") return ChatMessage.create({ content: `<p>${esc(p.text)}</p>`, speaker });
-    if (p.kind === "coc") {
-      const target = Math.floor(evaluate(p.target));
-      const { rolls, value, detail } = await rollCoc(p.bonus);
-      const result = judge(value, 100, value, "<=", target, { variant: p.variant });
-      const flavor = card({ label: p.label, line: `${p.variant}${p.bonus ? `(${p.bonus})` : ""} → ${value}`, target, cmp: "≤", result, detail });
-      return ChatMessage.create({ speaker, content: flavor, rolls, sound: CONFIG.sounds?.dice }, modeOptions(p.secret));
-    }
+    if (p.kind === "custom") return p.syntax.run({ actor, parsed: p.parsed, speaker, secret: p.secret, judge, card, modeOptions, evaluate });
     const roll = await new Roll(p.formula).evaluate();
     const die = roll.dice.length === 1 && roll.dice[0].results.length === 1 ? roll.dice[0] : null;
     if (p.kind === "check") {
@@ -261,8 +237,8 @@ function render() {
   }
   if (state.editing) {
     win.body.innerHTML = `<div class="cc-section crafter-palette__edit">${head}
-      <textarea data-text spellcheck="false" placeholder="한 줄에 하나씩 적어요.&#10;CC<={SAN} 이성 판정&#10;CC<=70 【자료조사】&#10;1d100<={민첩} 회피&#10;1d6+{DB} 주먹&#10;//DB=0">${esc(paletteOf(actor))}</textarea>
-      <p class="cc-hint">코코포리아 팔레트를 그대로 붙여 넣어도 돼요. <b>CC(1)&lt;=</b> 보너스, <b>CC(-1)&lt;=</b> 페널티, 맨 앞 <b>S</b>는 비밀 굴림, <b>//이름=값</b>은 변수예요. <b>{이름}</b>에는 능력치·기능 이름을 쓰면 시트 값이 들어가요.</p>
+      <textarea data-text spellcheck="false" placeholder="한 줄에 하나씩 적어요.&#10;1d100<=60 회피&#10;1d20+{근접} 공격&#10;2d6+{DB} 피해&#10;S1d100<=50 몰래 듣기&#10;//DB=1">${esc(paletteOf(actor))}</textarea>
+      <p class="cc-hint">한 줄에 하나씩: <b>1d100&lt;=60 회피</b>, <b>2d6+3 피해</b>, 맨 앞 <b>S</b>는 비밀 굴림, <b>/명령</b>, 그냥 대사. <b>//이름=값</b>은 변수, <b>{이름}</b>에는 변수나 아이템 이름·시트 경로를 쓰면 값이 들어가요. 룰 전용 문법(예: 크툴루 CC)은 룰 모듈이 더해요.</p>
     </div>
     <div class="cc-footer"><button type="button" data-cancel>취소</button><button type="button" class="is-primary" data-save><i class="fa-solid fa-floppy-disk"></i> 저장</button></div>`;
     win.body.querySelector("[data-text]").focus();
@@ -286,7 +262,7 @@ function renderList() {
   ul.innerHTML = shown.map(({ l, i }) => {
     const { text, missing } = substitute(actor, l, vars);
     const p = parseLine(text);
-    const icon = { coc: "fa-dice-d20", check: "fa-dice-d20", roll: "fa-dice", command: "fa-terminal", text: "fa-comment" }[p.kind];
+    const icon = p.kind === "custom" ? (p.syntax.icon ?? "fa-dice-d20") : { check: "fa-dice-d20", roll: "fa-dice", command: "fa-terminal", text: "fa-comment" }[p.kind];
     return `<li class="${missing.length ? "is-missing" : ""}"><button type="button" class="crafter-palette__run" data-run="${i}" title="${esc(text)}">
         <i class="fa-solid ${icon}"></i><span>${esc(l)}</span>${p.secret ? `<i class="fa-solid fa-eye-slash" title="비밀 굴림"></i>` : ""}</button>
       <button type="button" class="crafter-palette__put" data-put="${i}" title="채팅 입력칸에 넣기"><i class="fa-solid fa-keyboard"></i></button></li>`;

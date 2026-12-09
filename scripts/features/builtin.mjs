@@ -155,7 +155,7 @@ export function registerBuiltinFeatures() {
   registerFeature({
     id: "chat-palette", category: "chat", scope: "world", default: true,
     title: "채팅 팔레트",
-    description: "코코포리아처럼 캐릭터마다 판정 줄을 적어 두고 누르면 바로 굴려요. 예: CC<={SAN} 이성 판정, 1d100<={회피} 회피, 2d6+3 피해. {이름}에는 능력치·기능 값이 자동으로 들어가고, 성공·실패는 룰 프로필 기준으로 판정해요. 채팅 버튼 줄, 도구 메뉴, Alt+P로 열어요.",
+    description: "코코포리아처럼 캐릭터마다 판정 줄을 줄바꿈으로 적어 두고 누르면 바로 굴려요. 예: 1d100<={회피} 회피, 2d6+3 피해, //회피=50 변수. {이름}에는 캐릭터 값이 들어가고, 성공·실패는 룰 프로필 기준으로 판정해요. CoC 전용 문법(CC 등)은 CoC 모듈에서 더해져요. 채팅 버튼 줄, 도구 메뉴, Alt+P로 열어요.",
     ...chatPaletteFeature
   });
 

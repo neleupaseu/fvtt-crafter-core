@@ -29,7 +29,7 @@ import { openWiki } from "./features/wiki.mjs";
 import { openClueBoard } from "./features/clue-board.mjs";
 import { createNote } from "./features/notes.mjs";
 import { startTimer, stopTimer } from "./features/timer.mjs";
-import { openPalette, runLine, registerPaletteResolver } from "./features/chat-palette.mjs";
+import { openPalette, runLine, registerPaletteResolver, registerPaletteSyntax } from "./features/chat-palette.mjs";
 import { openSceneDefaults, saveFromScene } from "./features/scene-defaults.mjs";
 import { detachWindow } from "./ui/window.mjs";
 import { registerToolEntry } from "./features/tools-menu.mjs";
@@ -68,7 +68,7 @@ const api = Object.freeze({
   getAdvantages, addAdvantage, ADVANTAGE_HOOK,
   openDiceStats: () => openDiceStats(),
   startTimer, stopTimer, registerToolEntry,
-  openPalette, runPaletteLine: (actor, line) => runLine(actor, line), registerPaletteResolver,
+  openPalette, runPaletteLine: (actor, line) => runLine(actor, line), registerPaletteResolver, registerPaletteSyntax,
   openSceneDefaults, saveSceneDefaults: scene => saveFromScene(scene ?? canvas?.scene),
   detachWindow,
   // 관리
