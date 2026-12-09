@@ -11,6 +11,9 @@ import {
 import { registerBuiltinFeatures } from "./features/builtin.mjs";
 import { FeaturePanel } from "./apps/feature-panel.mjs";
 import { initSocket } from "./net/socket.mjs";
+import { initUserData } from "./net/user-data.mjs";
+import { openShareDialog, openTagEditor } from "./features/handout.mjs";
+import { openChatSettings } from "./features/chat-tools.mjs";
 
 const api = Object.freeze({
   version: API_VERSION,
@@ -26,7 +29,11 @@ const api = Object.freeze({
   registerFeature, registerCategory, getFeature, listFeatures, getFeatureState, isEnabled,
   setFeatureEnabled, setFeatureOption, cssFeature,
   refreshFeatures: () => reconcile({ force: true }),
-  openFeaturePanel: () => FeaturePanel.open()
+  openFeaturePanel: () => FeaturePanel.open(),
+  // 도구
+  shareHandout: doc => openShareDialog(typeof doc === "string" ? { image: { src: doc, title: "이미지" } } : { doc }),
+  editPlayerTags: () => openTagEditor(),
+  openChatSettings: () => openChatSettings()
 });
 
 Hooks.once("init", () => {
@@ -61,6 +68,7 @@ Hooks.once("init", () => {
 
 Hooks.once("setup", () => {
   initSocket();
+  initUserData();
   activateFeatures();
 });
 

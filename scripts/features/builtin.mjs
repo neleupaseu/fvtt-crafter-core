@@ -4,6 +4,8 @@ import { getActiveRuleset } from "../api/rulesets.mjs";
 import { setupChatPortrait } from "./chat-portrait.mjs";
 import { safetyCardsFeature } from "./safety-cards.mjs";
 import { connectionFeature } from "./connection.mjs";
+import { handoutFeature } from "./handout.mjs";
+import { chatStyleFeature, typingFeature, commandsFeature } from "./chat-tools.mjs";
 
 /** 초상화 모양은 html 속성으로 바꿔서 이미 표시된 메시지에도 바로 반영되게 한다. */
 function withShape(base) {
@@ -96,7 +98,39 @@ export function registerBuiltinFeatures() {
     ...withShape(cssFeature("crafter-chat-portrait", { size: "--crafter-portrait-size-px" }))
   });
 
+  registerFeature({
+    id: "chat-style", category: "chat", scope: "world", default: true,
+    title: "채팅 이름·글자 색상",
+    description: "채팅 입력란 옆 팔레트 버튼에서 각자 캐릭터 이름 색과 채팅 글자 색을 정할 수 있어요. 헥스 코드, 팔레트, 차분한 프리셋 색을 지원하고 모두에게 똑같이 보여요.",
+    options: [
+      { key: "applyName", label: "이름 색 적용", type: "boolean", default: true },
+      { key: "applyText", label: "글자 색 적용", type: "boolean", default: true }
+    ],
+    ...chatStyleFeature
+  });
+
+  registerFeature({
+    id: "typing-indicator", category: "chat", scope: "world", default: true,
+    title: "입력 중 표시",
+    description: "누가 채팅을 입력하고 있으면 입력란 위에 표시해요. 혼자면 그 사람이 정한 묘사 문구, 두 명이면 두 닉네임, 세 명 이상이면 '여러 사람들이 입력 중'으로 보여요.",
+    ...typingFeature
+  });
+
+  registerFeature({
+    id: "custom-commands", category: "chat", default: true,
+    title: "나만의 명령어",
+    description: "기본 명령어를 내가 정한 별칭으로 쓸 수 있어요. 예: /ㄱ → /roll, /비밀 → /gmroll. 나에게만 적용돼요.",
+    ...commandsFeature
+  });
+
   /* ─────────── 세션 진행 ─────────── */
+  registerFeature({
+    id: "handout-share", category: "session", scope: "world", default: true,
+    title: "핸드아웃 빠른 공개",
+    description: "저널·저널 페이지·이미지 창 위쪽의 '빠른 공개' 버튼(또는 저널 목록 우클릭)으로 전체, 특정 플레이어 여럿, 태그 묶음에게 바로 보여 줘요. 직접 닫기 또는 몇 초 뒤 자동 닫기를 고를 수 있어요.",
+    ...handoutFeature
+  });
+
   registerFeature({
     id: "safety-cards", category: "session", scope: "world", default: true,
     title: "안전·진행 카드",

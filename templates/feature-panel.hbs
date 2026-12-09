@@ -125,6 +125,14 @@
         </div>
       </form>
     </section>
+
+    {{#if isGM}}
+    <section class="crafter-tool">
+      <h3 class="crafter-tool__title"><i class="fa-solid fa-tags"></i> 플레이어 태그</h3>
+      <p class="crafter-tool__desc">핸드아웃 빠른 공개에서 태그로 여러 명을 한 번에 고를 수 있어요. 예: 탐사자팀, 1층, 비밀조직</p>
+      <div class="crafter-tool__actions"><button type="button" class="crafter-btn-primary" data-action="editTags"><i class="fa-solid fa-tags"></i> 태그 관리</button></div>
+    </section>
+    {{/if}}
   </div>
   {{/if}}
 </div>

@@ -4,6 +4,7 @@ import {
   setFeatureEnabled, setFeatureOption, resetFeature
 } from "../features/registry.mjs";
 import { exportChat, defaultTitle } from "../tools/chat-export.mjs";
+import { openTagEditor } from "../features/handout.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -24,7 +25,8 @@ export class FeaturePanel extends HandlebarsApplicationMixin(ApplicationV2) {
       resetFeature: FeaturePanel.#onReset,
       toggleDetails: FeaturePanel.#onToggleDetails,
       switchTab: FeaturePanel.#onSwitchTab,
-      exportChat: FeaturePanel.#onExportChat
+      exportChat: FeaturePanel.#onExportChat,
+      editTags: () => openTagEditor()
     }
   };
 

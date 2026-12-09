@@ -1,0 +1,380 @@
+import { MODULE_ID } from "../constants.mjs";
+import { isEnabled, getFeatureState } from "./registry.mjs";
+import { onSocket, emitSocket } from "../net/socket.mjs";
+import { getUserData, setUserData, USER_DATA_CHANGED } from "../net/user-data.mjs";
+import { esc, whenReady, toast } from "../ui/overlay.mjs";
+
+/**
+ * 채팅 도구 묶음
+ *  - chat-style      : 이름/글자 색상 (모두에게 보임)
+ *  - typing-indicator: 입력 중 표시 + 나만의 묘사 문구
+ *  - custom-commands : 나만의 명령어 별칭
+ * 채팅 입력란 옆 톱니 버튼 하나로 세 가지 설정을 연다.
+ */
+
+const F_STYLE = "chat-style";
+const F_TYPING = "typing-indicator";
+const F_CMD = "custom-commands";
+const CMD_SETTING = "customCommands";
+const DEFAULT_TYPING = "{name}님이 입력 중";
+
+export const PRESET_COLORS = [
+  "#E8D5B5", "#D4B483", "#C9A66B", "#D98C7A", "#C77D8E", "#B48EAD",
+  "#9C89B8", "#7FA7C9", "#6FA8DC", "#6FB3A9", "#8DB580", "#A8B88A",
+  "#B5B5A0", "#A0A7B5", "#C8C8C8", "#E6E1D3"
+];
+
+const anyChatFeature = () => [F_STYLE, F_TYPING, F_CMD].some(isEnabled);
+
+/* ═══════════════ 채팅 입력란 찾기 ═══════════════ */
+
+function chatInputs() {
+  return [...document.querySelectorAll("textarea#chat-message, .chat-form textarea, textarea[name='chat-message']")];
+}
+const isChatInput = el => el instanceof HTMLTextAreaElement && (el.id === "chat-message" || !!el.closest(".chat-form") || el.name === "chat-message");
+
+let observer = null;
+let scheduled = false;
+function watchChatInput() {
+  if (observer) return;
+  const run = () => { scheduled = false; decorateInputs(); };
+  const ours = n => n.nodeType === 1 && (n.closest?.(".crafter-typing, .crafter-chat-gear, .crafter-center, #crafter-dock, #crafter-toasts, .crafter-handout"));
+  observer = new MutationObserver(records => {
+    if (records.every(r => ours(r.target))) return;
+    if (!scheduled) { scheduled = true; requestAnimationFrame(run); }
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
+  decorateInputs();
+}
+
+/** 입력란마다 설정 버튼과 입력 중 표시줄을 붙인다 */
+function decorateInputs() {
+  for (const ta of chatInputs()) {
+    const box = ta.closest("form") ?? ta.parentElement;
+    if (!box) continue;
+    box.classList.add("crafter-chatbox");
+    if (anyChatFeature() && !box.querySelector(":scope > .crafter-chat-gear")) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "crafter-chat-gear";
+      btn.setAttribute("aria-label", "채팅 설정");
+      btn.dataset.tooltip = "채팅 설정 (색상·입력 중 문구·명령어)";
+      btn.innerHTML = `<i class="fa-solid fa-palette"></i>`;
+      btn.addEventListener("click", ev => { ev.preventDefault(); openChatSettings(); });
+      box.append(btn);
+    } else if (!anyChatFeature()) {
+      box.querySelector(":scope > .crafter-chat-gear")?.remove();
+    }
+    if (isEnabled(F_TYPING) && !box.previousElementSibling?.classList.contains("crafter-typing")) {
+      const line = document.createElement("div");
+      line.className = "crafter-typing";
+      line.setAttribute("aria-live", "polite");
+      box.before(line);
+    } else if (!isEnabled(F_TYPING)) {
+      if (box.previousElementSibling?.classList.contains("crafter-typing")) box.previousElementSibling.remove();
+    }
+  }
+  renderTyping();
+}
+
+/* ═══════════════ 이름·글자 색상 ═══════════════ */
+
+function applyStyleTo(message, html) {
+  const sender = html.querySelector(".message-sender");
+  const content = html.querySelector(".message-content");
+  if (sender) sender.style.color = "";
+  if (content) content.style.color = "";
+  if (!isEnabled(F_STYLE)) return;
+  const st = getUserData(message.author, "chatStyle") ?? {};
+  const o = getFeatureState(F_STYLE).options;
+  if (st.nameColor && sender && o.applyName) sender.style.color = st.nameColor;
+  if (st.textColor && content && o.applyText) content.style.color = st.textColor;
+}
+
+/** 이미 표시된 메시지에도 다시 적용 */
+function restyleAll() {
+  document.querySelectorAll(".chat-message[data-message-id]").forEach(el => {
+    const msg = game.messages.get(el.dataset.messageId);
+    if (msg) applyStyleTo(msg, el);
+  });
+}
+
+/* ═══════════════ 입력 중 표시 ═══════════════ */
+
+const typers = new Map();   // userId → { name, char, text, at }
+const TYPING_TTL = 6000;
+let lastSent = 0;
+let sentActive = false;
+let typingSweep = null;
+
+function sendTyping(active) {
+  if (!isEnabled(F_TYPING)) return;
+  const now = Date.now();
+  if (active && sentActive && now - lastSent < 2500) return;
+  if (!active && !sentActive) return;
+  lastSent = now;
+  sentActive = active;
+  const style = getUserData(game.user, "chatStyle") ?? {};
+  emitSocket("typing", {
+    userId: game.user.id, active,
+    name: game.user.name, char: game.user.character?.name ?? "",
+    text: style.typingText || ""
+  }, { local: false });
+}
+
+function renderTyping() {
+  const now = Date.now();
+  for (const [id, t] of typers) if (now - t.at > TYPING_TTL || !game.users.get(id)?.active) typers.delete(id);
+  const list = [...typers.values()];
+  let text = "";
+  if (list.length === 1) {
+    const t = list[0];
+    text = fillTemplate(t.text || DEFAULT_TYPING, t);
+  } else if (list.length === 2) {
+    text = `${list[0].name}님과 ${list[1].name}님이 입력 중`;
+  } else if (list.length >= 3) {
+    text = "여러 사람들이 입력 중";
+  }
+  document.querySelectorAll(".crafter-typing:not(.is-preview)").forEach(line => {
+    if (line.dataset.text === text) return;   // 바뀐 게 없으면 DOM을 건드리지 않는다 (MutationObserver 반복 방지)
+    line.dataset.text = text;
+    line.classList.toggle("is-active", !!text);
+    line.innerHTML = text ? `<span>${esc(text)}</span><span class="crafter-typing__dots"><i></i><i></i><i></i></span>` : "";
+  });
+  if (list.length && !typingSweep) typingSweep = setInterval(renderTyping, 1500);
+  if (!list.length && typingSweep) { clearInterval(typingSweep); typingSweep = null; }
+}
+
+export function fillTemplate(tpl, { name, char }) {
+  return String(tpl).replaceAll("{name}", name ?? "").replaceAll("{char}", char || name || "");
+}
+
+/* ═══════════════ 커스텀 명령어 ═══════════════ */
+
+export function getCommands() {
+  return (game.settings.get(MODULE_ID, CMD_SETTING) ?? []).filter(c => c?.alias && c?.command);
+}
+
+/** "/ㄱ 1d100" → "/roll 1d100" 처럼 맨 앞 별칭만 바꾼다 */
+export function expandCommand(text) {
+  const m = /^(\S+)([\s\S]*)$/.exec(text);
+  if (!m) return text;
+  const hit = getCommands().find(c => c.alias === m[1]);
+  return hit ? `${hit.command}${m[2]}` : text;
+}
+
+/* ═══════════════ 이벤트 연결 ═══════════════ */
+
+function onKeyDownCapture(ev) {
+  const ta = ev.target;
+  if (!isChatInput(ta) || ev.key !== "Enter" || ev.shiftKey || ev.isComposing) return;
+  if (isEnabled(F_CMD) && ta.value.startsWith("/")) {
+    const next = expandCommand(ta.value);
+    if (next !== ta.value) ta.value = next;
+  }
+  sendTyping(false);
+}
+
+function onInput(ev) {
+  if (!isChatInput(ev.target)) return;
+  sendTyping(ev.target.value.trim().length > 0);
+}
+
+let bound = false;
+function bindEvents() {
+  if (bound) return;
+  bound = true;
+  window.addEventListener("keydown", onKeyDownCapture, true);   // 코어보다 먼저 별칭을 바꾸기 위해 capture 단계
+  document.addEventListener("input", onInput, true);
+  document.addEventListener("focusout", ev => { if (isChatInput(ev.target) && !ev.target.value.trim()) sendTyping(false); }, true);
+}
+
+/* ═══════════════ 기능 정의 ═══════════════ */
+
+export const chatStyleFeature = {
+  setup() {
+    Hooks.on("renderChatMessageHTML", (message, html) => applyStyleTo(message, html));
+    Hooks.on(USER_DATA_CHANGED, () => { if (game.ready) restyleAll(); });
+  },
+  enable() { whenReady(() => { bindEvents(); watchChatInput(); decorateInputs(); restyleAll(); }); },
+  update() { whenReady(restyleAll); },
+  disable() { whenReady(() => { decorateInputs(); restyleAll(); }); }
+};
+
+export const typingFeature = {
+  setup() {
+    onSocket("typing", p => {
+      if (p.active) typers.set(p.userId, { ...p, at: Date.now() });
+      else typers.delete(p.userId);
+      renderTyping();
+    });
+  },
+  enable() { whenReady(() => { bindEvents(); watchChatInput(); decorateInputs(); }); },
+  disable() { whenReady(() => { typers.clear(); decorateInputs(); }); }
+};
+
+export const commandsFeature = {
+  setup() {
+    game.settings.register(MODULE_ID, CMD_SETTING, { scope: "client", config: false, type: Array, default: [] });
+  },
+  enable() { whenReady(() => { bindEvents(); watchChatInput(); decorateInputs(); }); },
+  disable() { whenReady(decorateInputs); }
+};
+
+/* ═══════════════ 채팅 설정 창 ═══════════════ */
+
+const CORE_COMMANDS = [
+  ["/roll, /r", "공개 굴림"], ["/gmroll, /gr", "GM에게만 굴림"], ["/blindroll, /br", "블라인드 굴림"],
+  ["/selfroll, /sr", "나만 보는 굴림"], ["/publicroll, /pr", "공개 굴림"], ["/whisper, /w", "귓속말"],
+  ["/ic", "캐릭터로 말하기"], ["/ooc", "플레이어로 말하기"], ["/emote, /em, /me", "행동 묘사"]
+];
+
+function swatches(target) {
+  return `<div class="crafter-swatches" role="listbox" aria-label="프리셋 색상">${PRESET_COLORS.map(c =>
+    `<button type="button" class="crafter-swatch" data-target="${target}" data-color="${c}" style="--sw:${c}" title="${c}" aria-label="${c}"></button>`).join("")}</div>`;
+}
+
+function colorRow(key, label, value) {
+  return `<div class="crafter-colorrow">
+    <div class="crafter-colorrow__head"><span>${label}</span>
+      <div class="crafter-colorrow__inputs">
+        <input type="color" data-picker="${key}" value="${value || "#e6e8ec"}" aria-label="${label} 팔레트">
+        <input type="text" name="${key}" value="${esc(value)}" placeholder="기본값" maxlength="7" spellcheck="false" aria-label="${label} 헥스 코드">
+        <button type="button" class="crafter-link" data-clear="${key}">기본값</button>
+      </div></div>
+    ${swatches(key)}</div>`;
+}
+
+export function openChatSettings() {
+  const st = getUserData(game.user, "chatStyle") ?? {};
+  const cmds = game.settings.get(MODULE_ID, CMD_SETTING) ?? [];
+  const tabs = [
+    isEnabled(F_STYLE) && { id: "color", icon: "fa-palette", label: "색상" },
+    isEnabled(F_TYPING) && { id: "typing", icon: "fa-keyboard", label: "입력 중 묘사" },
+    isEnabled(F_CMD) && { id: "cmd", icon: "fa-terminal", label: "명령어" }
+  ].filter(Boolean);
+  if (!tabs.length) return;
+  const charName = game.user.character?.name ?? "";
+
+  document.getElementById("crafter-chatset")?.remove();
+  const wrap = document.createElement("div");
+  wrap.id = "crafter-chatset";
+  wrap.className = "crafter-center is-dim is-modal";
+  wrap.innerHTML = `<form class="crafter-center__panel crafter-form crafter-chatset tone-info" role="dialog" aria-modal="true">
+    <header><i class="fa-solid fa-comment-dots"></i><h2>채팅 설정</h2></header>
+    <nav class="crafter-subtabs" role="tablist">${tabs.map((t, i) =>
+      `<button type="button" role="tab" data-tab="${t.id}" class="${i === 0 ? "is-active" : ""}"><i class="fa-solid ${t.icon}"></i> ${t.label}</button>`).join("")}</nav>
+
+    <section data-pane="color" ${tabs[0].id === "color" ? "" : "hidden"}>
+      ${colorRow("nameColor", "캐릭터 이름 색", st.nameColor)}
+      ${colorRow("textColor", "채팅 글자 색", st.textColor)}
+      <div class="crafter-preview" data-preview>
+        <strong data-pv-name>${esc(charName || game.user.name)}</strong>
+        <p data-pv-text>"이 문은... 열지 않는 편이 좋겠어."</p>
+      </div>
+      <p class="crafter-option__hint">색상은 다른 참가자의 화면에도 똑같이 보여요.</p>
+    </section>
+
+    <section data-pane="typing" ${tabs[0].id === "typing" ? "" : "hidden"}>
+      <label class="crafter-field"><span>입력 중 문구</span>
+        <input type="text" name="typingText" value="${esc(st.typingText ?? "")}" maxlength="60" placeholder="${DEFAULT_TYPING}"></label>
+      <p class="crafter-option__hint"><code>{name}</code> 내 닉네임, <code>{char}</code> 캐릭터 이름. 예: <em>{char}이(가) 펜을 굴리는 중</em></p>
+      <div class="crafter-preview"><div class="crafter-typing is-preview is-active"><span data-pv-typing></span><span class="crafter-typing__dots"><i></i><i></i><i></i></span></div></div>
+      <p class="crafter-option__hint">혼자 입력할 때만 이 문구가 보여요. 두 명이 동시에 입력하면 "A님과 B님이 입력 중", 세 명 이상이면 "여러 사람들이 입력 중"으로 바뀌어요.</p>
+    </section>
+
+    <section data-pane="cmd" ${tabs[0].id === "cmd" ? "" : "hidden"}>
+      <p class="crafter-option__hint">나만 쓰는 명령어예요. 채팅 맨 앞의 별칭을 기본 명령어로 바꿔서 보내요. 원래 명령어도 그대로 쓸 수 있어요.</p>
+      <div class="crafter-cmds" data-cmds>${cmds.map(cmdRow).join("")}</div>
+      <button type="button" class="crafter-link" data-add-cmd><i class="fa-solid fa-plus"></i> 명령어 추가</button>
+      <details class="crafter-cmdref"><summary>기본 명령어 목록</summary>
+        <dl>${CORE_COMMANDS.map(([c, d]) => `<dt><code>${c}</code></dt><dd>${d}</dd>`).join("")}</dl></details>
+    </section>
+
+    <footer><button type="button" data-cancel>취소</button><button type="submit" class="is-primary">저장</button></footer>
+  </form>`;
+  document.body.append(wrap);
+  const form = wrap.querySelector("form");
+
+  // 탭
+  form.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => {
+    form.querySelectorAll("[data-tab]").forEach(x => x.classList.toggle("is-active", x === b));
+    form.querySelectorAll("[data-pane]").forEach(p => p.hidden = p.dataset.pane !== b.dataset.tab);
+  }));
+
+  // 색상: 헥스 입력 ↔ 팔레트 ↔ 프리셋
+  const hexOk = v => /^#[0-9a-f]{6}$/i.test(v);
+  const withHash = v => { v = (v ?? "").trim(); return v && !v.startsWith("#") ? `#${v}` : v; };
+  const preview = () => {
+    const n = withHash(form.elements.nameColor?.value), t = withHash(form.elements.textColor?.value);
+    const pvn = form.querySelector("[data-pv-name]"), pvt = form.querySelector("[data-pv-text]");
+    if (pvn) pvn.style.color = hexOk(n) ? n : "";
+    if (pvt) pvt.style.color = hexOk(t) ? t : "";
+    form.querySelectorAll(".crafter-swatch").forEach(s =>
+      s.classList.toggle("is-on", withHash(form.elements[s.dataset.target]?.value).toUpperCase() === s.dataset.color));
+    const tp = form.querySelector("[data-pv-typing]");
+    if (tp) tp.textContent = fillTemplate(form.elements.typingText?.value || DEFAULT_TYPING, { name: game.user.name, char: charName });
+  };
+  const setColor = (key, v) => {
+    form.elements[key].value = v;
+    if (hexOk(v)) form.querySelector(`[data-picker="${key}"]`).value = v;
+    preview();
+  };
+  form.querySelectorAll("[data-picker]").forEach(p => p.addEventListener("input", () => setColor(p.dataset.picker, p.value.toUpperCase())));
+  form.querySelectorAll(".crafter-swatch").forEach(s => s.addEventListener("click", () => setColor(s.dataset.target, s.dataset.color)));
+  form.querySelectorAll("[data-clear]").forEach(b => b.addEventListener("click", () => setColor(b.dataset.clear, "")));
+  for (const key of ["nameColor", "textColor"]) form.elements[key]?.addEventListener("input", ev => {
+    let v = ev.target.value.trim();
+    if (v && !v.startsWith("#")) v = `#${v}`;
+    if (hexOk(v)) form.querySelector(`[data-picker="${key}"]`).value = v;
+    ev.target.classList.toggle("is-invalid", !!v && !hexOk(v));
+    preview();
+  });
+  form.elements.typingText?.addEventListener("input", preview);
+
+  // 명령어 행
+  form.querySelector("[data-add-cmd]")?.addEventListener("click", () => {
+    form.querySelector("[data-cmds]").insertAdjacentHTML("beforeend", cmdRow({ alias: "/", command: "/roll " }));
+  });
+  form.querySelector("[data-cmds]")?.addEventListener("click", ev => {
+    if (ev.target.closest("[data-del]")) ev.target.closest(".crafter-cmd").remove();
+  });
+
+  const close = () => { wrap.remove(); document.removeEventListener("keydown", onKey); };
+  const onKey = ev => { if (ev.key === "Escape") close(); };
+  document.addEventListener("keydown", onKey);
+  form.querySelector("[data-cancel]").addEventListener("click", close);
+
+  form.addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const norm = v => { v = (v ?? "").trim(); if (v && !v.startsWith("#")) v = `#${v}`; return hexOk(v) ? v.toUpperCase() : ""; };
+    const next = {
+      ...st,
+      nameColor: form.elements.nameColor ? norm(form.elements.nameColor.value) : st.nameColor ?? "",
+      textColor: form.elements.textColor ? norm(form.elements.textColor.value) : st.textColor ?? "",
+      typingText: form.elements.typingText ? form.elements.typingText.value.trim() : st.typingText ?? ""
+    };
+    await setUserData("chatStyle", next);
+
+    if (isEnabled(F_CMD)) {
+      const rows = [...form.querySelectorAll(".crafter-cmd")].map(r => ({
+        alias: r.querySelector("[name=alias]").value.trim(),
+        command: r.querySelector("[name=command]").value.trim()
+      })).filter(c => /^\/\S+$/.test(c.alias) && c.command.startsWith("/") && c.alias !== c.command.split(/\s/)[0]);
+      const unique = [...new Map(rows.map(c => [c.alias, c])).values()];
+      await game.settings.set(MODULE_ID, CMD_SETTING, unique);
+    }
+    toast({ icon: "fa-solid fa-check", title: "채팅 설정을 저장했어요", duration: 2500 });
+    close();
+  });
+  preview();
+}
+
+function cmdRow(c) {
+  return `<div class="crafter-cmd">
+    <input type="text" name="alias" value="${esc(c.alias)}" placeholder="/별칭" aria-label="별칭" spellcheck="false">
+    <i class="fa-solid fa-arrow-right"></i>
+    <input type="text" name="command" value="${esc(c.command)}" placeholder="/roll 1d100" aria-label="바꿀 명령어" spellcheck="false">
+    <button type="button" class="crafter-icon-btn" data-del aria-label="삭제"><i class="fa-solid fa-trash"></i></button>
+  </div>`;
+}
