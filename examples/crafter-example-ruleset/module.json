@@ -1,0 +1,11 @@
+{
+  "id": "crafter-example-ruleset",
+  "title": "Crafter 예시 룰셋 (d100 이하 판정)",
+  "description": "crafter-core 위에 룰 모듈을 얹는 방법을 보여주는 예시입니다. 실제 룰 모듈을 만들 때 복사해서 시작하세요.",
+  "version": "0.1.0",
+  "compatibility": { "minimum": "13", "verified": "14.371", "maximum": "14" },
+  "esmodules": ["scripts/main.mjs"],
+  "relationships": {
+    "requires": [{ "id": "crafter-core", "type": "module", "compatibility": { "minimum": "0.1.0" } }]
+  }
+}

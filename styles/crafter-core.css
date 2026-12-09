@@ -1,0 +1,26 @@
+@import url("https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap");
+
+/* 한국어 폰트 */
+html.crafter-ko-font {
+  --font-body: "Noto Sans KR", "Signika", sans-serif;
+  --font-sans: "Noto Sans KR", "Signika", sans-serif;
+}
+html.crafter-ko-font body { font-family: var(--font-body); }
+
+/* 어절 단위 줄바꿈: 한국어 단어가 중간에서 끊기지 않게 */
+html.crafter-keep-all .chat-message,
+html.crafter-keep-all .journal-entry-page,
+html.crafter-keep-all .window-content,
+html.crafter-keep-all .editor-content {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* 공통 판정 카드. 룰 모듈은 .outcome-* 클래스나 자체 템플릿으로 덮어쓴다. */
+.crafter-card { border: 1px solid var(--color-border, #999); border-radius: 6px; padding: 6px 8px; }
+.crafter-card__title { font-weight: 700; font-size: 1.1em; margin-bottom: 4px; }
+.crafter-card__row { display: flex; justify-content: space-between; }
+.crafter-card__outcome { margin-top: 6px; text-align: center; font-weight: 700; font-size: 1.15em; }
+.crafter-card__details { margin-top: 4px; font-size: 0.9em; opacity: 0.85; }
+.crafter-card.outcome-success .crafter-card__outcome { color: #2e7d32; }
+.crafter-card.outcome-failure .crafter-card__outcome { color: #c62828; }

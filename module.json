@@ -1,0 +1,20 @@
+{
+  "id": "crafter-core",
+  "title": "FVTT Crafter Core",
+  "description": "룰과 무관하게 쓰는 공통 기본 틀입니다. 한국어 화면 보정과, 룰별 특수 모듈이 얹힐 확장 API(룰셋 등록, 판정, 채팅 카드, 설정)를 제공합니다.",
+  "version": "0.1.0",
+  "authors": [{ "name": "총괄매니저" }],
+  "compatibility": { "minimum": "13", "verified": "14.371", "maximum": "14" },
+  "esmodules": ["scripts/main.mjs"],
+  "styles": ["styles/crafter-core.css"],
+  "languages": [
+    { "lang": "ko", "name": "한국어", "path": "lang/ko.json" },
+    { "lang": "en", "name": "English", "path": "lang/en.json" }
+  ],
+  "relationships": {
+    "recommends": [
+      { "id": "FvTT-v13-KR", "type": "module", "reason": "v14 검증된 한국어 코어 번역" },
+      { "id": "babele", "type": "module", "reason": "컴펜디엄 번역" }
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+<div class="crafter-card{{#if outcome}} outcome-{{outcome}}{{/if}}">
+  {{#if label}}<header class="crafter-card__title">{{label}}</header>{{/if}}
+  <div class="crafter-card__body">
+    {{#if target}}<div class="crafter-card__row"><span>{{localize "CRAFTER.Card.Target"}}</span><strong>{{target}}</strong></div>{{/if}}
+    <div class="crafter-card__row"><span>{{localize "CRAFTER.Card.Result"}}</span><strong>{{total}}</strong></div>
+    {{#if outcomeLabel}}<div class="crafter-card__outcome">{{outcomeLabel}}</div>{{/if}}
+    {{#if details}}<div class="crafter-card__details">{{{details}}}</div>{{/if}}
+  </div>
+</div>

@@ -1,0 +1,9 @@
+{
+  "CRAFTER": {
+    "Settings": {
+      "KoreanFont": { "Name": "Use Korean font", "Hint": "Switch the UI font to Noto Sans KR." },
+      "KeepAll": { "Name": "Word-level line breaks", "Hint": "Prevent Korean words from breaking mid-word." }
+    },
+    "Card": { "Target": "Target", "Result": "Result" }
+  }
+}
