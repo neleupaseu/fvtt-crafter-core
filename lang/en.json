@@ -22,7 +22,8 @@
       "Chat": "Chat",
       "Layout": "Layout",
       "A11y": "Accessibility",
-      "Etc": "Other"
+      "Etc": "Other",
+      "Session": "Session"
     },
     "Theme": {
       "None": "Off (Foundry default)",

@@ -10,6 +10,7 @@ import {
 } from "./features/registry.mjs";
 import { registerBuiltinFeatures } from "./features/builtin.mjs";
 import { FeaturePanel } from "./apps/feature-panel.mjs";
+import { initSocket } from "./net/socket.mjs";
 
 const api = Object.freeze({
   version: API_VERSION,
@@ -59,6 +60,7 @@ Hooks.once("init", () => {
 });
 
 Hooks.once("setup", () => {
+  initSocket();
   activateFeatures();
 });
 

@@ -3,6 +3,7 @@ import {
   listFeatures, listCategories, getFeatureState, canEdit,
   setFeatureEnabled, setFeatureOption, resetFeature
 } from "../features/registry.mjs";
+import { exportChat, defaultTitle } from "../tools/chat-export.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -21,7 +22,9 @@ export class FeaturePanel extends HandlebarsApplicationMixin(ApplicationV2) {
     position: { width: 640, height: 720 },
     actions: {
       resetFeature: FeaturePanel.#onReset,
-      toggleDetails: FeaturePanel.#onToggleDetails
+      toggleDetails: FeaturePanel.#onToggleDetails,
+      switchTab: FeaturePanel.#onSwitchTab,
+      exportChat: FeaturePanel.#onExportChat
     }
   };
 
@@ -36,6 +39,7 @@ export class FeaturePanel extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   #query = "";
+  #tab = "features";
   #expanded = new Set();
   #hookId = null;
 
@@ -69,7 +73,12 @@ export class FeaturePanel extends HandlebarsApplicationMixin(ApplicationV2) {
       return { id: cat.id, label: loc(cat.label), features: items, count: items.length };
     }).filter(c => c.count > 0);
 
-    return { categories, isGM, total, enabledCount, query: this.#query };
+    return {
+      categories, isGM, total, enabledCount, query: this.#query,
+      tab: this.#tab, isFeaturesTab: this.#tab === "features", isToolsTab: this.#tab === "tools",
+      exportTitle: defaultTitle(),
+      messageCount: game.messages?.contents.filter(m => m.visible).length ?? 0
+    };
   }
 
   _onFirstRender(context, options) {
@@ -103,6 +112,19 @@ export class FeaturePanel extends HandlebarsApplicationMixin(ApplicationV2) {
         if (out) out.value = ev.currentTarget.value;
       }));
 
+    // 내보내기: HTML 전용 옵션은 HTML일 때만, '최근 N개'는 범위가 recent일 때만
+    const exp = el.querySelector("form.crafter-export");
+    if (exp) {
+      exp.addEventListener("submit", ev => ev.preventDefault());
+      const sync = () => {
+        const html = exp.elements.format.value === "html";
+        exp.querySelectorAll("[data-html-only]").forEach(n => n.hidden = !html);
+        exp.querySelector("[data-recent]").hidden = exp.elements.range.value !== "recent";
+      };
+      exp.addEventListener("change", sync);
+      sync();
+    }
+
     const search = el.querySelector("input[name=crafter-search]");
     search?.addEventListener("input", ev => {
       this.#query = ev.currentTarget.value;
@@ -114,6 +136,30 @@ export class FeaturePanel extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #onReset(event, target) {
     const id = target.closest("[data-feature-id]")?.dataset.featureId;
     if (id) await resetFeature(id);
+  }
+
+  static #onSwitchTab(event, target) {
+    this.#tab = target.dataset.tab;
+    this.render();
+  }
+
+  static async #onExportChat(event, target) {
+    const f = this.element.querySelector("form.crafter-export");
+    const v = name => f.elements[name];
+    target.disabled = true;
+    try {
+      await exportChat({
+        format: v("format").value,
+        range: v("range").value,
+        recent: Number(v("recent").value) || 100,
+        whispers: v("whispers").checked,
+        rolls: v("rolls").checked,
+        portraits: v("portraits").checked,
+        embed: v("embed").checked,
+        theme: v("theme").value,
+        title: v("title").value
+      });
+    } finally { target.disabled = false; }
   }
 
   static #onToggleDetails(event, target) {

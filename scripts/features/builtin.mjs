@@ -2,6 +2,8 @@ import { registerCategory, registerFeature, cssFeature } from "./registry.mjs";
 import { applyTheme, resolveThemeId, themeSettingChoices } from "../api/themes.mjs";
 import { getActiveRuleset } from "../api/rulesets.mjs";
 import { setupChatPortrait } from "./chat-portrait.mjs";
+import { safetyCardsFeature } from "./safety-cards.mjs";
+import { connectionFeature } from "./connection.mjs";
 
 /** 초상화 모양은 html 속성으로 바꿔서 이미 표시된 메시지에도 바로 반영되게 한다. */
 function withShape(base) {
@@ -17,6 +19,7 @@ export function registerBuiltinFeatures() {
   registerCategory("korean", "CRAFTER.Category.Korean", 10);
   registerCategory("theme", "CRAFTER.Category.Theme", 20);
   registerCategory("chat", "CRAFTER.Category.Chat", 30);
+  registerCategory("session", "CRAFTER.Category.Session", 35);
   registerCategory("layout", "CRAFTER.Category.Layout", 40);
   registerCategory("a11y", "CRAFTER.Category.A11y", 50);
   registerCategory("etc", "CRAFTER.Category.Etc", 999);
@@ -91,6 +94,30 @@ export function registerBuiltinFeatures() {
     source: "Chat Portrait 아이디어 참고, v14 API로 새로 작성",
     setup: setupChatPortrait,
     ...withShape(cssFeature("crafter-chat-portrait", { size: "--crafter-portrait-size-px" }))
+  });
+
+  /* ─────────── 세션 진행 ─────────── */
+  registerFeature({
+    id: "safety-cards", category: "session", scope: "world", default: true,
+    title: "안전·진행 카드",
+    description: "왼쪽 아래 '카드' 버튼으로 X카드(익명, 전체 또는 GM에게만), 자리비움(사유·예상 시간, 복귀 버튼), 쉬는시간(요청, GM 공지 시 일시정지와 타이머)을 냅니다.",
+    options: [
+      { key: "xAutoClose", label: "X카드 자동 닫힘 (초)", type: "number", default: 0, min: 0, max: 60, step: 5,
+        hint: "0이면 각자 확인을 눌러 닫아요." },
+      { key: "sound", label: "알림음", type: "boolean", default: true }
+    ],
+    ...safetyCardsFeature
+  });
+
+  registerFeature({
+    id: "connection-status", category: "session", scope: "world", default: true,
+    title: "접속 상태 표시",
+    description: "왼쪽 아래에 내 지연 시간(ms)과 접속 인원을 색으로 보여 줍니다. 마우스를 올리면 모두의 상태가 보여요. 초록 100ms 미만, 노랑 250ms 미만, 빨강 그 이상.",
+    options: [
+      { key: "notifyGM", label: "접속·끊김을 GM에게 알림", type: "boolean", default: true },
+      { key: "sound", label: "끊김 알림음", type: "boolean", default: false }
+    ],
+    ...connectionFeature
   });
 
   /* ─────────── 화면 정리 ─────────── */

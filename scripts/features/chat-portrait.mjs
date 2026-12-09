@@ -3,7 +3,7 @@ import { getFeatureState } from "./registry.mjs";
 const DEFAULT_IMAGES = new Set(["icons/svg/mystery-man.svg", "icons/svg/mystery-man-black.svg"]);
 
 /** 메시지의 화자 이미지를 찾는다. 없으면 null */
-function findPortrait(message, options) {
+export function findPortrait(message, options) {
   const speaker = message.speaker ?? {};
   const actor = ChatMessage.getSpeakerActor(speaker);
   let src = null;

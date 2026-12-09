@@ -1,4 +1,12 @@
 <div class="crafter-panel__inner">
+  <nav class="crafter-tabs" role="tablist">
+    <button type="button" role="tab" class="{{#if isFeaturesTab}}is-active{{/if}}" aria-selected="{{#if isFeaturesTab}}true{{else}}false{{/if}}" data-action="switchTab" data-tab="features">
+      <i class="fa-solid fa-toggle-on"></i> 기능</button>
+    <button type="button" role="tab" class="{{#if isToolsTab}}is-active{{/if}}" aria-selected="{{#if isToolsTab}}true{{else}}false{{/if}}" data-action="switchTab" data-tab="tools">
+      <i class="fa-solid fa-toolbox"></i> 도구</button>
+  </nav>
+
+  {{#if isFeaturesTab}}
   <header class="crafter-panel__header">
     <div class="crafter-panel__summary">
       <strong>{{enabledCount}}</strong> / {{total}} {{localize "CRAFTER.Panel.EnabledCount"}}
@@ -78,4 +86,45 @@
     </section>
     {{/each}}
   </div>
+  {{/if}}
+
+  {{#if isToolsTab}}
+  <div class="crafter-panel__list">
+    <section class="crafter-tool">
+      <h3 class="crafter-tool__title"><i class="fa-solid fa-file-export"></i> 채팅 로그 내보내기</h3>
+      <p class="crafter-tool__desc">세션 채팅을 파일로 저장해요. 리플레이 정리나 세션 후기에 쓰기 좋아요. 지금 볼 수 있는 메시지는 <strong>{{messageCount}}</strong>개예요.</p>
+      <form class="crafter-export">
+        <div class="crafter-option"><label class="crafter-option__label">파일 제목</label>
+          <div class="crafter-option__control"><input type="text" name="title" value="{{exportTitle}}"></div></div>
+        <div class="crafter-option"><label class="crafter-option__label">형식</label>
+          <div class="crafter-option__control"><select name="format">
+            <option value="html" selected>HTML (보기 좋은 웹 문서)</option>
+            <option value="md">마크다운</option>
+            <option value="txt">텍스트</option></select></div></div>
+        <div class="crafter-option"><label class="crafter-option__label">범위</label>
+          <div class="crafter-option__control"><select name="range">
+            <option value="all">전체</option>
+            <option value="today" selected>오늘</option>
+            <option value="recent">최근 N개</option></select></div></div>
+        <div class="crafter-option" data-recent><label class="crafter-option__label">최근 개수</label>
+          <div class="crafter-option__control"><input type="text" inputmode="numeric" name="recent" value="200"></div></div>
+        <div class="crafter-option"><label class="crafter-option__label">주사위 결과 포함</label>
+          <div class="crafter-option__control"><input type="checkbox" name="rolls" checked></div></div>
+        <div class="crafter-option"><label class="crafter-option__label">귓속말 포함</label>
+          <div class="crafter-option__control"><input type="checkbox" name="whispers" {{#if isGM}}{{else}}checked{{/if}}></div>
+          <p class="crafter-option__hint">내가 볼 수 있는 귓속말만 들어가요.</p></div>
+        <div class="crafter-option" data-html-only><label class="crafter-option__label">초상화 포함</label>
+          <div class="crafter-option__control"><input type="checkbox" name="portraits" checked></div></div>
+        <div class="crafter-option" data-html-only><label class="crafter-option__label">이미지를 파일 안에 넣기</label>
+          <div class="crafter-option__control"><input type="checkbox" name="embed" checked></div>
+          <p class="crafter-option__hint">켜면 서버가 꺼져 있어도 이미지가 보여요. 대신 파일이 커져요.</p></div>
+        <div class="crafter-option" data-html-only><label class="crafter-option__label">문서 색상</label>
+          <div class="crafter-option__control"><select name="theme"><option value="light">라이트</option><option value="dark">다크</option></select></div></div>
+        <div class="crafter-tool__actions">
+          <button type="button" class="crafter-btn-primary" data-action="exportChat"><i class="fa-solid fa-download"></i> 내보내기</button>
+        </div>
+      </form>
+    </section>
+  </div>
+  {{/if}}
 </div>

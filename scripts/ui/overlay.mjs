@@ -1,0 +1,171 @@
+/**
+ * 화면 위에 띄우는 공통 UI 조각들: 도크(왼쪽 아래), 토스트, 모달, 전체 화면 오버레이.
+ * Foundry 창(ApplicationV2)이 아니라 가벼운 DOM이라 v14 UI 구조 변화에 덜 민감하다.
+ */
+
+export const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+/* ───────── 도크: 접속자 목록 바로 위, 왼쪽 아래 ───────── */
+let dock = null;
+let dockObserver = null;
+
+export function getDock() {
+  if (dock?.isConnected) return dock;
+  dock = document.createElement("div");
+  dock.id = "crafter-dock";
+  dock.innerHTML = `<div class="crafter-dock__stack" data-slot="stack"></div><div class="crafter-dock__row" data-slot="row"></div>`;
+  document.body.append(dock);
+  window.addEventListener("resize", positionDock);
+  positionDock();
+  return dock;
+}
+
+/** 접속자 목록(#players) 바로 위에 붙인다. 목록이 없으면 왼쪽 아래 기본 위치 */
+export function positionDock() {
+  if (!dock) return;
+  const players = document.getElementById("players");
+  // 접속자 목록 크기가 바뀌면(접속/퇴장) 따라 움직인다.
+  if (players && !dockObserver && "ResizeObserver" in window) {
+    dockObserver = new ResizeObserver(positionDock);
+    dockObserver.observe(players);
+  }
+  const rect = players?.getBoundingClientRect();
+  if (rect && rect.height > 0) {
+    dock.style.left = `${Math.max(8, rect.left)}px`;
+    dock.style.bottom = `${Math.max(8, window.innerHeight - rect.top + 8)}px`;
+  } else {
+    dock.style.left = "12px";
+    dock.style.bottom = "120px";
+  }
+}
+
+export function dockSlot(name) {
+  return getDock().querySelector(`[data-slot="${name}"]`);
+}
+
+/** 도크가 비면 치운다 */
+export function cleanupDock() {
+  if (!dock) return;
+  const empty = [...dock.querySelectorAll("[data-slot]")].every(s => !s.children.length);
+  if (empty) {
+    dockObserver?.disconnect();
+    dockObserver = null;
+    window.removeEventListener("resize", positionDock);
+    dock.remove();
+    dock = null;
+  }
+}
+
+/* ───────── 토스트: 화면 위쪽 가운데, 잠깐 보였다 사라짐 ───────── */
+export function toast({ icon = "fa-solid fa-circle-info", title, body = "", tone = "info", duration = 6000, actions = [] }) {
+  let box = document.getElementById("crafter-toasts");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "crafter-toasts";
+    box.setAttribute("aria-live", "polite");
+    document.body.append(box);
+  }
+  const el = document.createElement("div");
+  el.className = `crafter-toast tone-${tone}`;
+  el.innerHTML = `<i class="${icon}"></i><div class="crafter-toast__text"><strong>${esc(title)}</strong>${body ? `<span>${esc(body)}</span>` : ""}<div class="crafter-toast__actions"></div></div>
+    <button type="button" class="crafter-toast__close" aria-label="닫기"><i class="fa-solid fa-xmark"></i></button>`;
+  const close = () => { el.classList.add("is-leaving"); setTimeout(() => el.remove(), 250); };
+  el.querySelector(".crafter-toast__close").addEventListener("click", close);
+  const bar = el.querySelector(".crafter-toast__actions");
+  for (const a of actions) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = a.label;
+    b.addEventListener("click", () => { a.onClick(); close(); });
+    bar.append(b);
+  }
+  box.append(el);
+  if (duration > 0) setTimeout(close, duration);
+  return { el, close };
+}
+
+/* ───────── 어두운 배경 + 가운데 창 ─────────
+ * 배경은 살짝 어둡게만 하고 클릭은 통과시켜(채팅 등 사용 가능) 진행을 막지 않는다. */
+export function centerPanel({ id, html, className = "", dim = true }) {
+  document.getElementById(id)?.remove();
+  const wrap = document.createElement("div");
+  wrap.id = id;
+  wrap.className = `crafter-center ${dim ? "is-dim" : ""} ${className}`;
+  wrap.innerHTML = `<div class="crafter-center__panel" role="dialog" aria-modal="false">${html}</div>`;
+  document.body.append(wrap);
+  return wrap;
+}
+
+/* ───────── 입력 모달 ───────── */
+/**
+ * 간단한 입력 창. fields: [{ name, label, type: "text"|"textarea"|"number"|"checkbox"|"radio", ... }]
+ * @returns {Promise<object|null>} 확인 시 값, 취소 시 null
+ */
+export function formModal({ title, icon, tone = "info", intro = "", fields, submitLabel = "보내기" }) {
+  return new Promise(resolve => {
+    const id = "crafter-form-modal";
+    document.getElementById(id)?.remove();
+    const fieldHtml = fields.map(f => {
+      if (f.type === "checkbox") return `<label class="crafter-check"><input type="checkbox" name="${f.name}" ${f.checked ? "checked" : ""}> ${esc(f.label)}</label>`;
+      if (f.type === "radio") return `<fieldset class="crafter-radio"><legend>${esc(f.label)}</legend>${f.choices.map((c, i) =>
+        `<label><input type="radio" name="${f.name}" value="${esc(c.value)}" ${i === 0 ? "checked" : ""}> ${esc(c.label)}${c.hint ? `<small>${esc(c.hint)}</small>` : ""}</label>`).join("")}</fieldset>`;
+      if (f.type === "textarea") return `<label class="crafter-field"><span>${esc(f.label)}</span><textarea name="${f.name}" rows="3" maxlength="300" placeholder="${esc(f.placeholder ?? "")}"></textarea></label>`;
+      const extra = f.type === "number" ? `min="${f.min ?? 0}" max="${f.max ?? 999}" step="1"` : `maxlength="120"`;
+      return `<label class="crafter-field"><span>${esc(f.label)}</span><input type="${f.type}" name="${f.name}" value="${esc(f.value ?? "")}" ${extra} placeholder="${esc(f.placeholder ?? "")}">${f.suffix ? `<em>${esc(f.suffix)}</em>` : ""}</label>`;
+    }).join("");
+    const wrap = document.createElement("div");
+    wrap.id = id;
+    wrap.className = "crafter-center is-dim is-modal";
+    wrap.innerHTML = `<form class="crafter-center__panel crafter-form tone-${tone}" role="dialog" aria-modal="true">
+      <header><i class="${icon}"></i><h2>${esc(title)}</h2></header>
+      ${intro ? `<p class="crafter-form__intro">${esc(intro)}</p>` : ""}
+      ${fieldHtml}
+      <footer><button type="button" data-cancel>취소</button><button type="submit" class="is-primary">${esc(submitLabel)}</button></footer>
+    </form>`;
+    document.body.append(wrap);
+    const form = wrap.querySelector("form");
+    const done = value => { wrap.remove(); document.removeEventListener("keydown", onKey); resolve(value); };
+    const onKey = ev => { if (ev.key === "Escape") done(null); };
+    document.addEventListener("keydown", onKey);
+    wrap.querySelector("[data-cancel]").addEventListener("click", () => done(null));
+    wrap.addEventListener("mousedown", ev => { if (ev.target === wrap) done(null); });
+    form.addEventListener("submit", ev => {
+      ev.preventDefault();
+      const out = {};
+      for (const f of fields) {
+        const el = form.elements[f.name];
+        if (f.type === "checkbox") out[f.name] = el.checked;
+        else if (f.type === "number") out[f.name] = Math.max(0, Number(el.value) || 0);
+        else out[f.name] = (el.value ?? "").trim();
+      }
+      done(out);
+    });
+    form.querySelector("input:not([type=radio]):not([type=checkbox]), textarea")?.focus();
+  });
+}
+
+/** 효과음 (코어 기본 알림음) */
+export function playSound(src = "sounds/notify.wav", volume = 0.6) {
+  try {
+    const AH = foundry.audio?.AudioHelper ?? globalThis.AudioHelper;
+    AH?.play({ src, volume, loop: false }, false);
+  } catch (err) { console.warn("crafter-core | 효과음 재생 실패", err); }
+}
+
+/** 서버 기준 현재 시각(ms). 클라이언트끼리 시계가 달라도 타이머가 맞는다. */
+export function serverNow() {
+  return game.time?.serverTime ?? Date.now();
+}
+
+export function formatClock(ms) {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  const m = Math.floor(s / 60);
+  return `${String(m).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+}
+
+/** 게임 준비(ready) 뒤에 실행. 이미 준비됐으면 바로 실행 */
+export function whenReady(fn) {
+  if (game.ready) fn();
+  else Hooks.once("ready", fn);
+}
