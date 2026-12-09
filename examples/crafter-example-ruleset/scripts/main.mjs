@@ -47,6 +47,14 @@ Hooks.once("crafterCore.ready", api => {
     label: "예시: d100 이하 판정",
     systems: [],            // 예: ["CoC7"] 처럼 특정 시스템에만 연결 가능
     theme: "example-sepia", // 테마 설정이 "자동"이면 이 테마가 적용됨
+    // 룰 프로필: 주사위 통계의 판정 기준과 '지난 이야기' 보상 (GM이 도구 탭에서 덮어쓸 수 있음)
+    profile: {
+      label: "예시 d100",
+      dice: [{ faces: 100, label: "판정", dir: "low", outcomes: [
+        { label: "대성공", min: 1, max: 5, tone: "good" },
+        { label: "대실패", min: 96, max: 100, tone: "bad" }] }],
+      reward: { icon: "🎲", label: "보너스 주사위", amount: 1, note: "다음 판정 하나에 보너스 주사위 1개" }
+    },
     async resolveCheck(req) {
       const roll = await new Roll("1d100").evaluate();
       const crit = api.getSetting("criticalThreshold", MODULE_ID);
