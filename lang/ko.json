@@ -23,7 +23,8 @@
       "Layout": "화면 정리",
       "A11y": "접근성",
       "Etc": "기타",
-      "Session": "세션 진행"
+      "Session": "세션 진행",
+      "Records": "기록"
     },
     "Theme": {
       "None": "사용 안 함 (Foundry 기본)",

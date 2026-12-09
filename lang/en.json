@@ -23,7 +23,8 @@
       "Layout": "Layout",
       "A11y": "Accessibility",
       "Etc": "Other",
-      "Session": "Session"
+      "Session": "Session",
+      "Records": "Records"
     },
     "Theme": {
       "None": "Off (Foundry default)",

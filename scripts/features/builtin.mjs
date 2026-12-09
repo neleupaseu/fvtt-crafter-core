@@ -7,6 +7,10 @@ import { connectionFeature } from "./connection.mjs";
 import { handoutFeature } from "./handout.mjs";
 import { chatImagesFeature } from "./chat-images.mjs";
 import { settingsTidyFeature } from "./settings-tidy.mjs";
+import { wikiFeature } from "./wiki.mjs";
+import { clueBoardFeature } from "./clue-board.mjs";
+import { notesFeature, NOTE_STYLES } from "./notes.mjs";
+import { autocompleteFeature } from "./autocomplete.mjs";
 import { chatStyleFeature, typingFeature, commandsFeature } from "./chat-tools.mjs";
 
 /** 초상화 모양은 html 속성으로 바꿔서 이미 표시된 메시지에도 바로 반영되게 한다. */
@@ -24,6 +28,7 @@ export function registerBuiltinFeatures() {
   registerCategory("theme", "CRAFTER.Category.Theme", 20);
   registerCategory("chat", "CRAFTER.Category.Chat", 30);
   registerCategory("session", "CRAFTER.Category.Session", 35);
+  registerCategory("records", "CRAFTER.Category.Records", 37);
   registerCategory("layout", "CRAFTER.Category.Layout", 40);
   registerCategory("a11y", "CRAFTER.Category.A11y", 50);
   registerCategory("etc", "CRAFTER.Category.Etc", 999);
@@ -132,6 +137,42 @@ export function registerBuiltinFeatures() {
     title: "나만의 명령어",
     description: "기본 명령어를 내가 정한 별칭으로 쓸 수 있어요. 예: /ㄱ → /roll, /비밀 → /gmroll. 나에게만 적용돼요.",
     ...commandsFeature
+  });
+
+  registerFeature({
+    id: "command-autocomplete", category: "chat", default: true,
+    title: "명령어 자동완성",
+    description: "채팅에 /를 치면 기본 명령어와 나만의 명령어 후보가 떠요. ↑↓로 고르고 Tab으로 채워요.",
+    ...autocompleteFeature
+  });
+
+  /* ─────────── 기록 ─────────── */
+  registerFeature({
+    id: "clue-board", category: "records", scope: "world", default: true,
+    title: "단서 보드",
+    description: "'발견한 단서 / 미해결 질문 / 해결됨' 세 칸에 카드를 적고 끌어서 옮겨요. GM 전용 카드도 둘 수 있어요. 왼쪽 아래 '기록' 버튼에서 열어요.",
+    options: [{ key: "playersEdit", label: "플레이어도 카드 추가·이동", type: "boolean", default: true }],
+    source: "Forien's Quest Log 아이디어를 탐사형에 맞게 재구성",
+    ...clueBoardFeature
+  });
+
+  registerFeature({
+    id: "wiki", category: "records", scope: "world", default: true,
+    title: "위키",
+    description: "인물·장소·용어를 적어 두는 사전이에요. 등재된 이름이나 별칭이 채팅에 나오면 링크가 걸리고, 마우스를 올리면 요약이, 누르면 위키가 열려요.",
+    options: [
+      { key: "playersEdit", label: "플레이어도 항목 작성·편집", type: "boolean", default: false },
+      { key: "chatLinks", label: "채팅 자동 링크", type: "boolean", default: true }
+    ],
+    ...wikiFeature
+  });
+
+  registerFeature({
+    id: "notes", category: "records", default: true,
+    title: "개인 메모장",
+    description: "나만 보는 메모를 여러 장 띄워 두고 화면 어디든 옮겨요. 메모마다 메모장, 포스트잇, 창 스타일을 고를 수 있어요.",
+    options: [{ key: "defaultStyle", label: "새 메모 기본 스타일", type: "select", default: "postit", choices: NOTE_STYLES }],
+    ...notesFeature
   });
 
   /* ─────────── 세션 진행 ─────────── */

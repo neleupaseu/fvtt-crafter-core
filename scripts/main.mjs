@@ -12,6 +12,10 @@ import { registerBuiltinFeatures } from "./features/builtin.mjs";
 import { FeaturePanel } from "./apps/feature-panel.mjs";
 import { initSocket } from "./net/socket.mjs";
 import { initUserData } from "./net/user-data.mjs";
+import { initWorldStore } from "./net/world-store.mjs";
+import { openWiki } from "./features/wiki.mjs";
+import { openClueBoard } from "./features/clue-board.mjs";
+import { createNote } from "./features/notes.mjs";
 import { openShareDialog, openTagEditor } from "./features/handout.mjs";
 import { openChatSettings } from "./features/chat-tools.mjs";
 
@@ -33,7 +37,10 @@ const api = Object.freeze({
   // 도구
   shareHandout: doc => openShareDialog(typeof doc === "string" ? { image: { src: doc, title: "이미지" } } : { doc }),
   editPlayerTags: () => openTagEditor(),
-  openChatSettings: () => openChatSettings()
+  openChatSettings: () => openChatSettings(),
+  openWiki: id => openWiki(id),
+  openClueBoard: () => openClueBoard(),
+  createNote: style => createNote(style)
 });
 
 Hooks.once("init", () => {
@@ -69,6 +76,7 @@ Hooks.once("init", () => {
 Hooks.once("setup", () => {
   initSocket();
   initUserData();
+  initWorldStore();
   activateFeatures();
 });
 

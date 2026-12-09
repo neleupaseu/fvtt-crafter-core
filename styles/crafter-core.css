@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;700&family=Nanum+Pen+Script&display=swap");
 
 /* ═════════════ 한국어 ═════════════ */
 html.crafter-ko-font {
@@ -276,7 +276,7 @@ html.crafter-reduce-motion *::after {
 .crafter-dock-btn i { color: var(--crafter-accent, #7aa2f7); }
 
 /* 카드 메뉴 */
-#crafter-cards-menu {
+#crafter-cards-menu, .crafter-dock-menu {
   position: absolute; left: 0; bottom: calc(100% + 8px); display: flex; gap: 8px; padding: 8px;
   background: var(--o-bg); border: 1px solid var(--o-bd); border-radius: 12px; box-shadow: 0 8px 28px rgb(0 0 0 / 45%);
   animation: crafter-pop 0.15s ease-out;
@@ -574,3 +574,144 @@ html.crafter-reduce-motion *::after {
 .crafter-hide { display: none !important; }
 .crafter-modlist span { flex: 1; font-weight: 700; }
 .crafter-modlist button { width: auto; height: 28px; padding: 0 10px; }
+
+/* ═════════════ 떠 있는 창 공통 ═════════════ */
+.crafter-window {
+  position: fixed; display: flex; flex-direction: column; min-width: 200px; min-height: 120px; resize: both; overflow: hidden;
+  background: var(--o-bg); color: var(--o-tx); border: 1px solid var(--o-bd); border-radius: 12px;
+  box-shadow: 0 14px 40px rgb(0 0 0 / 50%); font-family: var(--crafter-ko-font-family, "Noto Sans KR"), sans-serif; word-break: keep-all;
+}
+.crafter-window__head { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--crafter-surface-2, #272c36); cursor: move; user-select: none; }
+.crafter-window__head > i { color: var(--crafter-accent, #7aa2f7); }
+.crafter-window__head h3 { flex: 1; margin: 0; border: none; font-size: 1em; }
+.crafter-window__close { width: 26px; height: 26px; margin: 0; padding: 0; border: none; border-radius: 6px; background: none; color: var(--o-mu); cursor: pointer; }
+.crafter-window__close:hover { background: rgb(255 255 255 / 8%); color: var(--o-tx); }
+.crafter-window__body { flex: 1; min-height: 0; overflow: auto; }
+
+/* ═════════════ 위키 ═════════════ */
+.crafter-wiki__layout { display: grid; grid-template-columns: 220px 1fr; height: 100%; }
+.crafter-wiki__side { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-right: 1px solid var(--o-bd); min-height: 0; }
+.crafter-wiki__side input[type=search] { height: 30px; padding: 0 8px; background: var(--crafter-bg, #16181d); color: var(--o-tx); border: 1px solid var(--o-bd); border-radius: 6px; }
+.crafter-wiki__new { width: 100%; }
+.crafter-wiki__list { flex: 1; overflow: auto; }
+.crafter-wiki__group h4 { margin: 10px 0 4px; border: none; font-size: 0.78em; color: var(--o-mu); letter-spacing: 0.04em; }
+.crafter-wiki__group button {
+  display: block; width: 100%; height: auto; margin: 0 0 2px; padding: 5px 8px; text-align: left;
+  background: none; border: none; border-radius: 6px; color: var(--o-tx); box-shadow: none; cursor: pointer;
+}
+.crafter-wiki__group button:hover { background: rgb(255 255 255 / 5%); }
+.crafter-wiki__group button.is-active { background: color-mix(in srgb, var(--crafter-accent, #7aa2f7) 22%, transparent); }
+.crafter-wiki__group button i { color: var(--o-mu); font-size: 0.8em; }
+.crafter-wiki__empty { color: var(--o-mu); font-size: 0.9em; }
+.crafter-wiki__main { padding: 16px 20px; overflow: auto; min-height: 0; }
+.crafter-wiki__placeholder { display: grid; place-items: center; text-align: center; height: 100%; color: var(--o-mu); }
+.crafter-wiki__placeholder > i { font-size: 40px; opacity: 0.5; }
+.crafter-wiki__head { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.crafter-wiki__head h2 { margin: 0 0 4px; border: none; font-size: 1.5em; }
+.crafter-wiki__meta { display: flex; flex-wrap: wrap; gap: 4px; }
+.crafter-wiki__tools { display: flex; gap: 6px; align-items: flex-start; }
+.crafter-wiki__tools button { width: auto; height: 30px; padding: 0 10px; border: 1px solid var(--o-bd); border-radius: 6px; background: none; color: var(--o-tx); cursor: pointer; }
+.crafter-wiki__tools button.is-danger:hover, .crafter-note-menu .is-danger:hover { color: var(--crafter-x); border-color: var(--crafter-x); }
+.crafter-wiki__summary { margin: 0 0 12px; padding: 8px 12px; border-left: 3px solid var(--crafter-accent, #7aa2f7); background: rgb(255 255 255 / 4%); color: var(--o-mu); font-style: italic; }
+.crafter-wiki__body { line-height: 1.75; }
+.crafter-wiki__body p { margin: 0 0 0.9em; }
+.crafter-wiki__form .crafter-field input, .crafter-wiki__form textarea { width: 100%; }
+.crafter-wiki__row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.crafter-wiki__actions { display: flex; justify-content: flex-end; gap: 8px; }
+.crafter-wiki__actions button[data-cancel] { width: auto; height: 34px; padding: 0 14px; border: 1px solid var(--o-bd); border-radius: 8px; background: none; color: var(--o-tx); }
+
+.crafter-wiki-link { color: var(--crafter-accent, #7aa2f7); text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
+.crafter-wiki-tip {
+  position: fixed; z-index: 400; max-width: 300px; padding: 8px 12px; pointer-events: none;
+  background: var(--o-bg); color: var(--o-tx); border: 1px solid var(--o-bd); border-radius: 10px; box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
+  font: 13px/1.55 var(--crafter-ko-font-family, "Noto Sans KR"), sans-serif; word-break: keep-all;
+}
+.crafter-wiki-tip strong { display: inline-block; margin-right: 6px; }
+.crafter-wiki-tip small { color: var(--o-mu); }
+.crafter-wiki-tip p { margin: 4px 0; }
+.crafter-wiki-tip span { color: var(--o-mu); font-size: 11px; }
+
+/* ═════════════ 단서 보드 ═════════════ */
+.crafter-clues .crafter-window__body { display: flex; flex-direction: column; }
+.crafter-clues__bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--o-bd); }
+.crafter-clues__bar input { width: 200px; height: 28px; padding: 0 8px; background: var(--crafter-bg, #16181d); color: var(--o-tx); border: 1px solid var(--o-bd); border-radius: 6px; }
+.crafter-clues__cols { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 10px; min-height: 0; }
+.crafter-clues__col { display: flex; flex-direction: column; min-height: 0; background: rgb(255 255 255 / 3%); border: 1px solid var(--o-bd); border-radius: 10px; }
+.crafter-clues__col.is-over { border-color: var(--crafter-accent, #7aa2f7); background: color-mix(in srgb, var(--crafter-accent, #7aa2f7) 8%, transparent); }
+.crafter-clues__col > header { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--o-bd); }
+.crafter-clues__col > header h4 { flex: 1; margin: 0; border: none; font-size: 0.95em; }
+.col-clue > header i { color: #e5b931; } .col-open > header i { color: #6e8efb; } .col-solved > header i { color: #3fb68b; }
+.crafter-clues__list { flex: 1; overflow: auto; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.crafter-clues__empty { margin: 8px 4px; color: var(--o-mu); font-size: 0.85em; }
+.crafter-clue { padding: 8px 10px; background: var(--o-bg); border: 1px solid var(--o-bd); border-radius: 8px; cursor: grab; }
+.crafter-clue.is-dragging { opacity: 0.4; }
+.crafter-clue.is-secret { border-style: dashed; }
+.crafter-clue__title { display: flex; align-items: flex-start; gap: 4px; font-weight: 700; }
+.crafter-clue__title i { color: var(--o-mu); }
+.crafter-clue__edit { margin-left: auto; width: 22px; height: 22px; padding: 0; border: none; background: none; color: var(--o-mu); opacity: 0; cursor: pointer; }
+.crafter-clue:hover .crafter-clue__edit, .crafter-clue:focus-within .crafter-clue__edit { opacity: 1; }
+.crafter-clue__text { margin-top: 4px; font-size: 0.9em; line-height: 1.55; }
+.crafter-clue__meta { margin-top: 4px; font-size: 0.75em; color: var(--o-mu); text-align: right; }
+
+/* ═════════════ 명령어 자동완성 ═════════════ */
+.crafter-autocomplete {
+  position: fixed; z-index: 400; overflow: hidden;
+  background: var(--o-bg); color: var(--o-tx); border: 1px solid var(--o-bd); border-radius: 10px; box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
+  font: 13px/1.4 var(--crafter-ko-font-family, "Noto Sans KR"), sans-serif;
+}
+.crafter-autocomplete__item { display: flex; align-items: center; gap: 8px; padding: 6px 10px; cursor: pointer; }
+.crafter-autocomplete__item:hover, .crafter-autocomplete__item.is-active { background: color-mix(in srgb, var(--crafter-accent, #7aa2f7) 22%, transparent); }
+.crafter-autocomplete__item code { min-width: 84px; color: var(--crafter-accent, #7aa2f7); background: none; border: none; }
+.crafter-autocomplete__item span { flex: 1; color: var(--o-mu); }
+.crafter-autocomplete__item em { font-style: normal; font-size: 10px; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--o-bd); color: var(--o-mu); }
+.crafter-autocomplete__hint { padding: 4px 10px; border-top: 1px solid var(--o-bd); color: var(--o-mu); font-size: 11px; }
+
+/* ═════════════ 개인 메모장 ═════════════ */
+.crafter-note .crafter-window__head > i { display: none; }
+.crafter-note__title { flex: 1; min-width: 0; height: 24px; padding: 0 4px; border: none; background: transparent; color: inherit; font: inherit; font-weight: 700; }
+.crafter-note__title:focus { outline: 1px dashed currentColor; }
+.crafter-note__btn { width: 24px; height: 24px; margin: 0; padding: 0; border: none; border-radius: 6px; background: none; color: inherit; opacity: 0.6; cursor: pointer; }
+.crafter-note__btn:hover { opacity: 1; }
+.crafter-note .crafter-window__close { color: inherit; opacity: 0.6; }
+.crafter-note .crafter-window__body { display: flex; }
+.crafter-note__text { flex: 1; width: 100%; height: 100%; margin: 0; padding: 10px 12px; border: none; resize: none; background: transparent; color: inherit; font: inherit; line-height: 1.6; }
+.crafter-note__text:focus { outline: none; box-shadow: none; }
+
+/* 메모장(심플): 종이 같은 밝은 창 */
+.crafter-note.style-simple { background: #fbfbf8; color: #2b2b2b; border-color: #d9d6cc; border-radius: 6px; box-shadow: 0 6px 18px rgb(0 0 0 / 35%); }
+.crafter-note.style-simple .crafter-window__head { background: #efede6; border-bottom: 1px solid #dedad0; }
+.crafter-note.style-simple .crafter-note__text { font-size: 14px; }
+
+/* 포스트잇: 손글씨, 살짝 기울기 없는 정사각 종이 */
+.crafter-note.style-postit { background: var(--note, #FFF3A3); color: #3a3426; border: none; border-radius: 2px;
+  box-shadow: 0 10px 22px rgb(0 0 0 / 35%), inset 0 -18px 30px -24px rgb(0 0 0 / 25%); }
+.crafter-note.style-postit .crafter-window__head { background: color-mix(in srgb, var(--note, #FFF3A3) 85%, #000 6%); }
+.crafter-note.style-postit .crafter-note__title, .crafter-note.style-postit .crafter-note__text { font-family: "Nanum Pen Script", var(--crafter-ko-font-family, "Noto Sans KR"), cursive; }
+.crafter-note.style-postit .crafter-note__text { font-size: 22px; line-height: 1.3; }
+.crafter-note.style-postit .crafter-note__title { font-size: 20px; }
+
+/* 창: Foundry 기본 창과 비슷한 어두운 창 */
+.crafter-note.style-window .crafter-window__head { border-bottom: 1px solid var(--o-bd); }
+.crafter-note.style-window .crafter-note__text { font-size: 13px; }
+
+.crafter-note-menu {
+  position: fixed; z-index: 500; display: flex; flex-direction: column; gap: 2px; width: 190px; padding: 6px;
+  background: var(--o-bg); color: var(--o-tx); border: 1px solid var(--o-bd); border-radius: 10px; box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
+  font: 13px var(--crafter-ko-font-family, "Noto Sans KR"), sans-serif;
+}
+.crafter-note-menu__label { padding: 4px 6px 2px; font-size: 11px; color: var(--o-mu); }
+.crafter-note-menu > button { width: 100%; height: 28px; margin: 0; padding: 0 8px; text-align: left; border: none; border-radius: 6px; background: none; color: inherit; cursor: pointer; }
+.crafter-note-menu > button:hover, .crafter-note-menu > button.is-on { background: rgb(255 255 255 / 7%); }
+.crafter-note-menu__colors { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; padding: 2px 6px 6px; }
+.crafter-note-menu__colors button { height: 22px; margin: 0; padding: 0; border: 2px solid transparent; border-radius: 4px; background: var(--sw); cursor: pointer; }
+.crafter-note-menu__colors button.is-on { border-color: var(--o-tx); }
+.crafter-noteslist .crafter-window__body { padding: 10px 12px; }
+.crafter-noteslist__new { display: flex; gap: 6px; margin-bottom: 8px; }
+.crafter-noteslist__new button { flex: 1; height: 30px; margin: 0; border: 1px solid var(--o-bd); border-radius: 8px; background: none; color: var(--o-tx); cursor: pointer; }
+.crafter-noteslist ul { list-style: none; margin: 0; padding: 0; }
+.crafter-noteslist li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--o-bd); }
+.crafter-noteslist__dot { width: 10px; height: 10px; border-radius: 3px; }
+.crafter-noteslist__name { flex: 1; }
+.crafter-noteslist small { color: var(--o-mu); }
+.crafter-noteslist__empty { color: var(--o-mu); justify-content: center; }
+.crafter-noteslist__all { display: flex; justify-content: flex-end; gap: 12px; margin-top: 6px; }
