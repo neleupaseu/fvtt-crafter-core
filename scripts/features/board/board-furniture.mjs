@@ -275,10 +275,9 @@ function openContainer(id) {
   if (!isPile) setupPull(el);
 }
 
-/* ───────── 서랍 끌어내기: 캐비닛 윗면을 위에서 보고, 휠로 서랍을 앞(화면 아래)으로 뺀다 ─────────
+/* ───────── 서랍 끌어내기: 캐비닛 윗면(자리·크기 고정) 아래에서 서랍만 앞(화면 아래)으로 빠져나온다 ─────────
  * 서랍이 움직이면 안의 서류철이 관성으로 쏠렸다가 용수철처럼 출렁이며 제자리로 돌아온다.
  * 당길 때는 뒤(화면 위)로, 밀어 넣을 때는 앞으로 쏠리고, 뒤쪽 철일수록 더 많이 밀려 간격이 줄었다 늘었다 한다. */
-const EDGE = 26;
 function setupPull(el) {
   const box = el.querySelector(".cb-tray__box");
   const w = board.win();
@@ -309,13 +308,11 @@ function setupPull(el) {
     if (!raf) raf = w.requestAnimationFrame(tick);
   };
   const apply = (val, smooth) => {
-    const L = len(), vis = box.clientHeight - lipH() - EDGE;
+    const L = len();
     const prev = pull;
     pull = Math.max(0, Math.min(L, val));
-    const off = Math.max(0, pull - vis);
     box.classList.toggle("is-smooth", !!smooth);
     box.style.setProperty("--pull", `${pull}px`);
-    box.style.setProperty("--off", `${off}px`);
     box.classList.toggle("is-shut", pull < 2);
     if (!smooth) kick(pull - prev);
   };
@@ -332,7 +329,7 @@ function setupPull(el) {
   });
   apply(0);
   // 열면 10%쯤만 빠져 있다
-  setTimeout(() => apply(Math.min(len(), (box.clientHeight - lipH() - EDGE) * 0.1), true), 120);
+  setTimeout(() => apply(Math.min(len(), (box.clientHeight - el.querySelector(".cb-cabtop").offsetHeight - lipH()) * 0.1), true), 120);
 }
 
 function fillContainer() {

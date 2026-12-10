@@ -909,11 +909,11 @@
 .has-art-paper .cb-paper:not(.cb-doc, .cb-handout) { background-image: var(--cb-art-paper); background-size: 256px 256px; background-blend-mode: multiply; }
 
 /* ═════════════ 열린 서랍 (위에서 본 캐비닛, 휠로 끌어내기) ═════════════
- * --pull: 끌어낸 길이, --off: 윗면이 화면 위에 걸린 뒤 더 빼면 서랍 속이 아래로 내려오는 양 */
-.cb-overlay.is-drawer .cb-tray__box { position: relative; overflow: hidden; padding: 0; background: #0e0d0b; border-radius: 0 0 4px 4px; box-shadow: var(--crafter-shadow-lg), inset 0 0 0 2px #15130f; }
+ * --pull: 끌어낸 길이. 캐비닛 윗면(--cabtop-h)은 고정, 서랍 속과 앞판만 내려온다 */
+.cb-overlay.is-drawer .cb-tray__box { --cabtop-h: 30%; position: relative; overflow: hidden; padding: 0; background: #0e0d0b; border-radius: 0 0 4px 4px; box-shadow: var(--crafter-shadow-lg), inset 0 0 0 2px #15130f; }
 .cb-overlay.is-drawer .cb-tray__inner {
-  position: absolute; left: 22px; right: 22px; bottom: 34px; height: auto; min-height: calc((100% - 60px) * 0.8); overflow: visible; z-index: 1; display: flex; flex-direction: column; justify-content: flex-end;
-  clip-path: none; transform: translateY(var(--off, 0px)); transition: none; border-radius: 0;
+  position: absolute; left: 22px; right: 22px; bottom: calc(100% - var(--cabtop-h)); height: auto; min-height: 60%; overflow: visible; z-index: 1; display: flex; flex-direction: column; justify-content: flex-end;
+  clip-path: none; transform: translateY(var(--pull, 0px)); transition: none; border-radius: 0;
   background: linear-gradient(90deg, #3d4232 0 10px, transparent 10px calc(100% - 10px), #3d4232 calc(100% - 10px)), linear-gradient(to bottom, #59604a, #6b7358);
   box-shadow: inset 0 0 0 2px #15130f, inset 0 0 24px rgb(0 0 0 / 45%);
 }
@@ -922,26 +922,23 @@
 .cb-overlay.is-drawer .cb-tray__files { flex-direction: column-reverse; padding: 30px 46px 26px; }
 /* 캐비닛 윗면: 서랍을 덮고 있다가 끌어낸 만큼 위로 비켜난다 */
 .cb-cabtop {
-  position: absolute; left: 0; right: 0; top: 0; bottom: 34px; z-index: 2; pointer-events: none;
-  transform: translateY(calc(var(--off, 0px) - var(--pull, 0px)));
+  position: absolute; left: 0; right: 0; top: 0; height: var(--cabtop-h); z-index: 2; pointer-events: none;
   background:
     linear-gradient(to bottom, transparent calc(100% - 14px), rgb(0 0 0 / 55%) calc(100% - 14px) calc(100% - 11px), #8c9476 calc(100% - 11px) calc(100% - 4px), #15130f calc(100% - 4px)),
     repeating-linear-gradient(90deg, transparent 0 140px, rgb(0 0 0 / 4%) 140px 142px),
     linear-gradient(90deg, #5b624a, #7a8264 12%, #7f8769 50%, #737b5e 88%, #555c45);
   box-shadow: 0 14px 18px rgb(0 0 0 / 55%), inset 0 0 0 2px #15130f;
 }
-.has-art-cab-top .cb-cabtop { background: var(--cb-art-cab-top) center / 100% 100% no-repeat; box-shadow: 0 14px 18px rgb(0 0 0 / 55%); }
+.has-art-cab-top .cb-cabtop { background: var(--cb-art-cab-top) center bottom / 100% auto no-repeat; box-shadow: none; filter: drop-shadow(0 12px 14px rgb(0 0 0 / 60%)); }
 /* 서랍 앞판 윗면: 맨 앞(화면 아래)에 얇은 띠와 손잡이 끝 */
 .cb-lip {
-  position: absolute; left: 14px; right: 14px; bottom: 0; height: 34px; z-index: 3; cursor: ns-resize;
-  transform: translateY(var(--off, 0px));
+  position: absolute; left: 14px; right: 14px; top: var(--cabtop-h); height: 34px; z-index: 3; cursor: ns-resize;
+  transform: translateY(var(--pull, 0px));
   background: linear-gradient(to bottom, #9aa284 0 5px, #7d8568 5px 26px, #5a614a 26px); box-shadow: inset 0 0 0 2px #15130f, 0 -6px 10px rgb(0 0 0 / 40%);
 }
 .cb-lip i { position: absolute; left: 50%; bottom: -1px; width: 120px; height: 16px; margin-left: -60px; border-radius: 8px 8px 0 0; border: 2px solid #15130f; border-bottom: 0;
   background: linear-gradient(to bottom, #e8dcb4, #a8925c 60%, #6d5a30); }
-.has-art-cab-top .cb-lip { left: 0; right: 0; height: 64px; background: var(--cb-art-cab-lip) center / 100% 100% no-repeat; box-shadow: none; filter: drop-shadow(0 -4px 6px rgb(0 0 0 / 40%)); }
-.has-art-cab-top .cb-cabtop { bottom: 64px; }
-.has-art-cab-top .cb-overlay.is-drawer .cb-tray__inner { bottom: 64px; }
+.has-art-cab-top .cb-lip { left: 0; right: 0; height: 64px; margin-top: -10px; background: var(--cb-art-cab-lip) center / 100% 100% no-repeat; box-shadow: none; filter: drop-shadow(0 -4px 6px rgb(0 0 0 / 40%)); }
 .cb-overlay.is-drawer .cb-tray__box { cursor: ns-resize; }
 .cb-overlay.is-drawer .cb-file { cursor: pointer; }
 .has-art-cab-top .cb-lip i { display: none; }
