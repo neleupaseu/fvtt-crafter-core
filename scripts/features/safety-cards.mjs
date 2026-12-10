@@ -1,3 +1,4 @@
+import { addDismiss } from "../ui/dismiss.mjs";
 import { MODULE_ID } from "../constants.mjs";
 import { isEnabled, getFeatureState } from "./registry.mjs";
 import { onSocket, emitSocket, gmIds } from "../net/socket.mjs";
@@ -154,6 +155,7 @@ function showXCard({ text, gmOnly }) {
   const close = () => { el.classList.add("is-leaving"); setTimeout(() => el.remove(), 250); };
   el.querySelector("button").addEventListener("click", close);
   el.querySelector("button").focus();
+  addDismiss({ el, close });
   if (o.sound) playSound("sounds/notify.wav", 0.7);
   if (o.xAutoClose > 0) setTimeout(close, o.xAutoClose * 1000);
 }

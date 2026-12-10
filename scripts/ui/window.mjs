@@ -1,3 +1,4 @@
+import { addDismiss } from "./dismiss.mjs";
 import { esc } from "./overlay.mjs";
 
 /**
@@ -144,6 +145,11 @@ export function floatingWindow({ id, title, icon = "fa-solid fa-window-maximize"
     onClose?.();
   };
   el.querySelector(".crafter-window__close").addEventListener("click", close);
+  // Esc(이 창을 쓰는 중일 때)·바탕 더블클릭으로 닫기. 수사 보드는 자기 Esc가 있어 뺀다
+  if (!el.classList.contains("crafter-board-window")) {
+    const d = addDismiss({ el, close, focusOnly: true });
+    el.addEventListener("pointerdown", d.touch);
+  }
   el.querySelector(".crafter-window__detach")?.addEventListener("click", () => {
     if (isDetached(el)) el._crafterReattach?.();
     else detachWindow(el, title);

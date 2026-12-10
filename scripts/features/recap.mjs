@@ -1,3 +1,4 @@
+import { addDismiss } from "../ui/dismiss.mjs";
 import { MODULE_ID } from "../constants.mjs";
 import { isEnabled, getFeatureState } from "./registry.mjs";
 import { onSocket, emitSocket, gmIds } from "../net/socket.mjs";
@@ -115,6 +116,7 @@ function playRecap(p) {
   requestAnimationFrame(() => el.classList.add("is-in"));
   const stage = el.querySelector(".crafter-recap__stage");
   el.querySelector("[data-skip]").addEventListener("click", () => stopRecap(true));
+  addDismiss({ el, close: () => stopRecap(true) });
   el.querySelector("[data-stop]")?.addEventListener("click", () => emitSocket("recapStop", {}));
 
   // 장면 목록: 제목 → 문단들. 서버 시각 기준이라 늦게 받은 사람도 같은 곳을 본다.

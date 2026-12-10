@@ -430,7 +430,9 @@
 .cb-file.style-bundle .cb-file__body::after { content: ""; position: absolute; left: 12%; top: -4px; width: 10px; height: 14px; border: 2px solid #9aa2ac; border-radius: 5px; }
 /* 종이 묶음은 탭 대신 맨 윗장에 쓴 글씨가 위에서 보인다 */
 .cb-file.style-bundle .cb-file__tab { bottom: 7px; height: 22px; padding: 0; background: none; box-shadow: none; transform: perspective(140px) rotateX(-40deg); }
-.cb-file.style-bundle .cb-file__slip { background: none; box-shadow: none; font: 19px/1 "Nanum Pen Script", var(--crafter-font); color: var(--crafter-board-paper); text-shadow: 0 1px 2px rgb(0 0 0 / 70%); }
+/* 종이 묶음: 맨 앞장에 손글씨로 적은 이름. 묶음 색이 밝든 어둡든 읽히게 작은 종이 쪽지 위에 진한 잉크로 */
+.cb-file.style-bundle .cb-file__slip { padding: 0 7px; border-radius: 2px; font: 19px/1 "Nanum Pen Script", var(--crafter-font); text-shadow: none;
+  background: color-mix(in srgb, var(--crafter-board-paper) 94%, #fff); color: var(--crafter-board-ink); box-shadow: 0 0 0 1px rgb(0 0 0 / 40%), 0 1px 2px rgb(0 0 0 / 35%); }
 .cb-file.style-bundle .cb-file__slip i { display: none; }
 .cb-file.is-pulled { pointer-events: none; z-index: 5; }
 .cb-file.is-pulled .cb-file__in { animation: cb-pull 0.4s cubic-bezier(.4, 0, .6, 1) forwards; }
@@ -667,6 +669,11 @@
 .crafter-board .cb-inkbar button { min-width: 30px; height: 30px; padding: 0 8px; border-radius: 999px; }
 .crafter-board .cb-inkbar button.is-on { border-color: var(--crafter-accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--crafter-accent) 35%, transparent); }
 .crafter-board .cb-inkbar .cb-inkbar__color { width: 26px; min-width: 26px; height: 26px; padding: 0; background: var(--sw); border: 2px solid var(--crafter-border); }
+.cb-inkbar__color.is-custom { position: relative; display: inline-block; box-sizing: border-box; width: 26px; min-width: 26px; height: 26px; border-radius: 50%; cursor: pointer;
+  border: 2px solid var(--crafter-border); background: var(--swc, conic-gradient(#e44, #ee4, #4e4, #4ee, #44e, #e4e, #e44)); }
+.cb-inkbar__color.is-custom.is-on { border-color: var(--crafter-accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--crafter-accent) 35%, transparent); }
+.cb-inkbar__color.is-custom input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; padding: 0; border: 0; cursor: pointer; }
+.crafter-board .cb-inkbar__hex { width: 84px; height: 28px; padding: 0 6px; font: 12px/1 ui-monospace, monospace; }
 .cb-inkbar button i[style] { display: block; width: var(--bw); height: var(--bw); border-radius: 50%; background: currentColor; }
 
 /* ═════════════ 그림 에셋이 있으면 그림으로 ═════════════
@@ -802,6 +809,7 @@
 }
 .is-unstamping .cb-stamp { pointer-events: auto; cursor: cell; }
 .is-unstamping .cb-stamp:hover { opacity: 0.35; outline: 2px dashed var(--crafter-danger, var(--crafter-accent)); }
+.cb-stamp.is-erased { opacity: 0 !important; transition: opacity 0.12s; outline: none !important; }
 .crafter-board-window.is-stamping .cb-viewport { cursor: none; }
 .cb-stamp-ghost {
   position: absolute; z-index: 29; pointer-events: none; opacity: 0.45; transform-origin: 0 0;
@@ -1330,6 +1338,8 @@
   filter: drop-shadow(0 10px 24px rgb(0 0 0 / 55%)); animation: crafter-fade 0.15s ease-out both;
 }
 .cb-peek .cb-card { position: relative !important; left: 0 !important; top: 0 !important; }
+/* 미리보기는 눈으로만: 그 아래 카드·그리기·도장이 눌려야 한다 */
+.cb-peek * { pointer-events: none !important; }
 /* 멀리서 볼 때 이름표 글씨가 너무 작아지지 않게 */
 [data-zoom=far] .cb-drawer__label span { font-size: 21px; }
 [data-zoom=far] .cb-drawer__label small { min-width: 38px; height: 38px; border-radius: 19px; font-size: 21px; top: -18px; }

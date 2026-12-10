@@ -1,3 +1,4 @@
+import { getUserData, setUserData } from "../../net/user-data.mjs";
 import { colorName } from "../../ui/string-art.mjs";
 import { MODULE_ID } from "../../constants.mjs";
 import { esc } from "../../ui/overlay.mjs";
@@ -28,7 +29,14 @@ const saveConfig = patch => board.saveConfig(patch);
 const surface = () => SURFACES[config().surface] ? config().surface : "cork";
 
 let mode = null;            // null | "pen" | "eraser"
-let pen = { color: null, w: "mid" };
+let pen = { color: null, w: "mid", custom: false };
+/* 내 팔레트: 헥스 코드나 색 고르기로 만든 색을 8개까지 모아 둔다 (사용자별 저장) */
+const PALETTE_KEY = "boardInkPalette", PALETTE_MAX = 8;
+const HEX = /^#[0-9a-f]{6}$/i;
+const myPalette = () => (getUserData(game.user, PALETTE_KEY) ?? []).filter(c => HEX.test(c)).slice(0, PALETTE_MAX);
+const normHex = v => { let h = String(v ?? "").trim().replace(/^#?/, "#"); if (/^#[0-9a-f]{3}$/i.test(h)) h = "#" + [...h.slice(1)].map(c => c + c).join(""); return HEX.test(h) ? h.toLowerCase() : null; };
+async function savePalette(list) { await setUserData(PALETTE_KEY, list.slice(0, PALETTE_MAX)); if (mode) setMode(mode); }
+function useCustom(c) { pen.color = c; pen.custom = true; setMode("pen"); }
 let current = null;         // 긋는 중인 선
 const remoteInk = new Map(); // userId → {pts, color, w, chalk}
 
@@ -211,24 +219,61 @@ function setMode(next) {
     bar.addEventListener("click", ev => {
       const b = ev.target.closest("button");
       if (!b) return;
-      if (b.dataset.ink) { pen.color = b.dataset.ink; setMode("pen"); }
+      if (b.dataset.ink) { pen.color = b.dataset.ink; pen.custom = b.hasAttribute("data-mine"); setMode("pen"); }
+      else if (b.hasAttribute("data-ink-save")) {
+        const c = normHex(bar.querySelector("[data-ink-hex]").value) ?? (pen.custom ? pen.color : null);
+        if (!c) return ui.notifications.warn("#RRGGBB 꼴의 색 코드를 넣어 주세요.");
+        const list = myPalette().filter(x => x !== c);
+        if (list.length >= PALETTE_MAX) ui.notifications.info(`팔레트는 ${PALETTE_MAX}색까지라 가장 오래된 색을 뺐어요.`);
+        pen.color = c; pen.custom = true;
+        savePalette([...list.slice(-(PALETTE_MAX - 1)), c]);
+      }
       else if (b.dataset.width) { pen.w = b.dataset.width; setMode("pen"); }
       else if (b.hasAttribute("data-eraser")) setMode(mode === "eraser" ? "pen" : "eraser");
       else if (b.hasAttribute("data-clear-mine")) clearMine();
       else if (b.hasAttribute("data-done")) setMode(null);
     });
+    // 내 팔레트 색: 오른쪽 클릭으로 빼기
+    bar.addEventListener("contextmenu", ev => {
+      const b = ev.target.closest("[data-mine]");
+      if (!b) return;
+      ev.preventDefault();
+      savePalette(myPalette().filter(c => c !== b.dataset.ink));
+    });
+    bar.addEventListener("input", ev => {
+      if (ev.target.matches("[data-ink-picker]")) {
+        pen.color = ev.target.value; pen.custom = true; mode = "pen";
+        bar.querySelector("[data-ink-hex]").value = ev.target.value;
+        ev.target.parentElement.style.setProperty("--swc", ev.target.value);
+        bar.querySelectorAll("[data-ink]").forEach(x => x.classList.remove("is-on"));
+        ev.target.parentElement.classList.add("is-on");
+      }
+    });
+    bar.addEventListener("change", ev => { if (ev.target.matches("[data-ink-picker]")) useCustom(ev.target.value); });
+    bar.addEventListener("keydown", ev => {
+      if (!ev.target.matches("[data-ink-hex]") || ev.key !== "Enter") return;
+      ev.preventDefault();
+      const c = normHex(ev.target.value);
+      if (c) useCustom(c); else ui.notifications.warn("#RRGGBB 꼴의 색 코드를 넣어 주세요.");
+    });
   }
   const sf = SURFACES[surface()];
-  if (!sf.ink.includes(pen.color)) pen.color = sf.ink[0];
+  if (!pen.color || (!pen.custom && !sf.ink.includes(pen.color))) pen.color = sf.ink[0];
+  const mine = myPalette();
+  const isCustom = pen.custom && !sf.ink.includes(pen.color);
   bar.innerHTML = `<span class="cb-inkbar__label"><i class="fa-solid fa-pen-nib"></i> ${surface() === "chalk" ? "분필" : "마커"}</span>
     ${sf.ink.map(c => `<button type="button" data-ink="${c}" style="--sw:${c}" class="cb-inkbar__color ${mode === "pen" && pen.color === c ? "is-on" : ""}" aria-label="${colorName(c)}" title="${colorName(c)}"></button>`).join("")}
+    ${mine.length ? `<span class="cb-inkbar__sep"></span>${mine.map(c => `<button type="button" data-ink="${c}" data-mine style="--sw:${c}" class="cb-inkbar__color ${mode === "pen" && pen.color === c ? "is-on" : ""}" aria-label="내 색 ${c}" title="내 색 ${c} · 오른쪽 클릭으로 빼기"></button>`).join("")}` : ""}
+    <label class="cb-inkbar__color is-custom ${isCustom && !mine.includes(pen.color) ? "is-on" : ""}" title="색 직접 고르기" ${isCustom ? `style="--swc:${pen.color}"` : ""}><input type="color" data-ink-picker value="${isCustom ? pen.color : "#3366cc"}" aria-label="색 직접 고르기"></label>
+    <input type="text" class="cb-inkbar__hex" data-ink-hex maxlength="7" placeholder="#RRGGBB" value="${isCustom ? pen.color : ""}" aria-label="색 코드" title="색 코드를 넣고 Enter">
+    <button type="button" data-ink-save title="이 색을 내 팔레트에 추가 (최대 ${PALETTE_MAX}색)" aria-label="내 팔레트에 추가"><i class="fa-solid fa-plus"></i></button>
     <span class="cb-inkbar__sep"></span>
     ${Object.entries({ thin: "가늘게", mid: "보통", bold: "굵게" }).map(([k, l]) =>
       `<button type="button" data-width="${k}" class="${pen.w === k && mode === "pen" ? "is-on" : ""}" title="${l}"><i style="--bw:${WIDTHS[k] / 2 + 2}px"></i></button>`).join("")}
     <span class="cb-inkbar__sep"></span>
     <button type="button" data-eraser class="${mode === "eraser" ? "is-on" : ""}" title="지우개: 선을 문지르면 지워요"><i class="fa-solid fa-eraser"></i></button>
     <button type="button" data-clear-mine title="내가 그린 선 모두 지우기"><i class="fa-solid fa-broom"></i></button>
-    <button type="button" data-done class="is-primary">다 그렸어요</button>`;
+    <button type="button" data-done class="is-primary"><i class="fa-solid fa-xmark"></i> 닫기</button>`;
 }
 
 async function clearMine() {

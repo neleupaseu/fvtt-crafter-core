@@ -1,3 +1,4 @@
+import { addDismiss } from "../ui/dismiss.mjs";
 import { isEnabled, getFeatureState } from "./registry.mjs";
 import { onSocket, emitSocket } from "../net/socket.mjs";
 import { esc, dockSlot, cleanupDock, whenReady, bindMenuKeys } from "../ui/overlay.mjs";
@@ -24,6 +25,7 @@ export const spotlightFeature = {
   },
   enable() {
     whenReady(() => { mountButton(); document.addEventListener("pointerdown", onCanvasClick, true); });
+    dismiss ??= addDismiss({ active: () => isEnabled(FEATURE) && shown.size > 0, close: dismissAll });
   },
   update() { applyDim(); },
   disable() {
@@ -97,6 +99,7 @@ function pickSlot() {
 }
 
 function show(p) {
+  dismiss?.touch();
   if (shown.has(p.key)) hide(p.key, true);
   // 자리가 다 찼으면 가장 오래된 사람을 내린다.
   if (shown.size >= MAX) hide([...shown.entries()].sort((a, b) => a[1].at - b[1].at)[0][0]);
@@ -130,6 +133,16 @@ function hide(key, instant = false) {
   focusNewest();
   if (!shown.size) document.getElementById("crafter-stage")?.classList.remove("is-on");
   refreshButton();
+}
+
+/** Esc·바탕 더블클릭: 내가 띄운 강조는 모두에게서 내리고, 다른 사람 것은 내 화면에서만 내린다 */
+let dismiss = null;
+function dismissAll() {
+  const mine = `${game.user.id}.`;
+  for (const key of [...shown.keys()]) {
+    if (key.startsWith(mine)) emitSocket("spotlight", { op: "off", key });
+    else hide(key);
+  }
 }
 
 /* 가장 최근에 나온 사람이 앞, 나머지는 살짝 어둡고 작게 */

@@ -1,3 +1,4 @@
+import { addDismiss } from "../ui/dismiss.mjs";
 import { bringToFront } from "../ui/window.mjs";
 import { MODULE_ID } from "../constants.mjs";
 import { isEnabled } from "./registry.mjs";
@@ -251,6 +252,7 @@ function showHandout({ title, blocks, autoClose, from }) {
 
   const close = () => { el.classList.add("is-leaving"); setTimeout(() => el.remove(), 200); };
   el.querySelector(".crafter-handout__close").addEventListener("click", close);
+  addDismiss({ el, close });
   if (autoClose) setTimeout(close, autoClose * 1000);
   makeDraggable(el, el.querySelector(".crafter-handout__head"));
   bringToFront(el);
