@@ -793,3 +793,27 @@
 [data-mood="simple"] .cb-cork::before { display: none; }
 [data-mood="simple"] .cb-card { filter: drop-shadow(0 2px 4px rgb(0 0 0 / 14%)); }
 [data-mood="simple"] .cb-fade { backdrop-filter: none; }
+
+/* ═════════════ 포인터 불빛 ═════════════ */
+.cb-pointers { inset: 0; z-index: 7200; pointer-events: none; }
+.cb-lasers { position: absolute; left: 0; top: 0; overflow: visible; }
+.cb-ping { position: absolute; width: 0; height: 0; }
+.cb-ping b { position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle, #fff 0 25%, var(--pc) 45%, transparent 72%);
+  box-shadow: 0 0 22px 8px color-mix(in srgb, var(--pc) 70%, transparent); animation: cb-ping-dot 2s ease-out forwards; }
+.cb-ping i { position: absolute; left: -16px; top: -16px; width: 32px; height: 32px; border-radius: 50%; border: 4px solid var(--pc); box-shadow: 0 0 12px var(--pc), inset 0 0 8px var(--pc);
+  animation: cb-ping-ring 1.4s cubic-bezier(.2, .6, .3, 1) forwards; opacity: 0; }
+.cb-ping i:nth-child(2) { animation-delay: 0.25s; }
+.cb-ping i:nth-child(3) { animation-delay: 0.5s; }
+.cb-ping span { position: absolute; left: 18px; top: -40px; padding: 3px 9px; border-radius: 999px; white-space: nowrap; font: 700 18px/1.2 var(--crafter-font); color: var(--crafter-text);
+  background: color-mix(in srgb, var(--crafter-surface) 85%, transparent); border: 2px solid var(--pc); animation: cb-ping-dot 2s ease-out forwards; }
+@keyframes cb-ping-ring { 0% { transform: scale(0.3); opacity: 1; } 100% { transform: scale(4.2); opacity: 0; } }
+@keyframes cb-ping-dot { 0% { transform: scale(0.2); opacity: 0; } 12% { transform: scale(1.3); opacity: 1; } 70% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } }
+.cb-laser__trail { fill: none; stroke: var(--pc); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; opacity: 0.45; filter: drop-shadow(0 0 6px var(--pc)); }
+.cb-laser__halo { fill: var(--pc); opacity: 0.28; filter: blur(4px); }
+.cb-laser__dot { fill: #fff; stroke: var(--pc); stroke-width: 4; filter: drop-shadow(0 0 8px var(--pc)); }
+.cb-laser__name { font: 700 18px var(--crafter-font); fill: var(--pc); paint-order: stroke; stroke: rgb(0 0 0 / 60%); stroke-width: 4px; }
+.crafter-board-window.is-pointing .cb-viewport { cursor: crosshair; }
+.cb-pointerbar__hint { font-size: 11.5px; color: var(--crafter-text-muted); white-space: nowrap; }
+.cb-pointerbar__hint kbd { padding: 0 4px; border-radius: 3px; border: 1px solid var(--crafter-border); font: 600 11px var(--crafter-font); }
+@media (prefers-reduced-motion: reduce) { .cb-ping i { animation-duration: 0.01s; } }
+.cb-pointerbar .cb-stampbar__color.is-custom { width: 26px; min-width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--crafter-border); }
