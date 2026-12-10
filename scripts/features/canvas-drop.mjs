@@ -47,17 +47,15 @@ async function placeTiles({ files, urls }, at) {
 
 let on = false;
 function onDragOver(ev) {
-  if (!on || !hasImage(ev.dataTransfer)) return;
-  const ok = onCanvas(ev);
-  logDrag("메인 화면", ev, ok);
+  const ok = on && hasImage(ev.dataTransfer) && onCanvas(ev);
+  logDrag(`메인 화면 · 기능 ${on ? "켜짐" : "꺼짐"} · 장면 ${globalThis.canvas?.ready ? "준비됨" : "없음"}`, ev, ok);
   if (!ok) return;
   ev.preventDefault();
   ev.dataTransfer.dropEffect = "copy";
 }
 async function onDrop(ev) {
-  if (!on || !hasImage(ev.dataTransfer)) return;
-  logDrag("메인 화면", ev, onCanvas(ev) && !isFoundryData(ev.dataTransfer));
-  if (!onCanvas(ev) || isFoundryData(ev.dataTransfer)) return;
+  logDrag(`메인 화면 · 기능 ${on ? "켜짐" : "꺼짐"}`, ev, on && hasImage(ev.dataTransfer) && onCanvas(ev) && !isFoundryData(ev.dataTransfer));
+  if (!on || !hasImage(ev.dataTransfer) || !onCanvas(ev) || isFoundryData(ev.dataTransfer)) return;
   const got = imagesFrom(ev.dataTransfer);
   if (!got.files.length && !got.urls.length) return;
   ev.preventDefault();
@@ -68,11 +66,9 @@ async function onDrop(ev) {
   ui.notifications.info("장면에 그림을 붙이는 건 GM만 할 수 있어요. 채팅 이미지 기능을 켜면 채팅이나 핸드아웃으로 보낼 수 있어요.");
 }
 
-let bound = false;
-export function setCanvasDrop(enabled) {
-  on = enabled;
-  if (bound) return;
-  bound = true;
-  window.addEventListener("dragover", onDragOver, true);
-  window.addEventListener("drop", onDrop, true);
-}
+// 기능이 꺼져 있어도 진단 기록은 남도록, 불러오는 즉시 창 전체(capture)에 건다
+window.addEventListener("dragenter", onDragOver, true);
+window.addEventListener("dragover", onDragOver, true);
+window.addEventListener("drop", onDrop, true);
+console.info("crafter-core | 끌기 감지 준비됨 (그림 끌어다 놓기)");
+export function setCanvasDrop(enabled) { on = enabled; }
