@@ -164,11 +164,16 @@
 .cb-toolbar > * { pointer-events: auto; }
 .crafter-board .cb-toolbar button { height: 30px; background: color-mix(in srgb, var(--crafter-surface) 88%, transparent); backdrop-filter: blur(6px); box-shadow: var(--crafter-shadow-sm); }
 .cb-toolbar__sep { width: 6px; }
-.cb-viewers { position: absolute; right: 12px; top: 12px; z-index: 20; display: flex; gap: 4px; }
+/* 보는 사람: 도구 줄(위 10px, 높이 34px)과 같은 줄 가운데에 맞춘다 */
+.cb-viewers { position: absolute; right: 12px; top: 10px; height: 34px; z-index: 20; display: flex; align-items: center; gap: 4px; }
 .cb-viewer {
-  display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; font-size: 12px; font-weight: 700; color: var(--crafter-text);
+  position: relative; display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; flex: 0 0 30px; overflow: hidden;
+  border-radius: 50%; font-size: 13px; font-weight: 700; line-height: 1; color: var(--crafter-text);
   background: color-mix(in srgb, var(--who) 55%, var(--crafter-surface)); border: 2px solid var(--who); box-shadow: var(--crafter-shadow-sm);
 }
+.cb-viewer > b { display: block; line-height: 1; transform: translateY(0.5px); }
+.cb-viewer > img { width: 100%; height: 100%; object-fit: cover; border: 0; border-radius: 50%; }
+.cb-viewer .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .cb-banner {
   position: absolute; left: 50%; bottom: 14px; z-index: 20; transform: translateX(-50%); padding: 8px 14px; font-size: 12.5px;
   background: var(--crafter-surface); color: var(--crafter-text); border: 1px solid var(--crafter-warn); border-radius: var(--crafter-radius); box-shadow: var(--crafter-shadow);
@@ -1225,8 +1230,8 @@
 /* 카드 메뉴 '보관하기': 서랍 이름이 줄바꿈으로 깨지지 않게 두 줄로 나눠 담는다 */
 .cb-menu__row.is-wrap { flex-wrap: wrap; }
 .cb-menu__row.is-wrap button { flex: 1 1 calc(50% - 4px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11.5px; gap: 4px; }
-.cb-overlay.is-drawer .cb-tray__empty { align-self: center; margin: 24px auto; padding: 10px 16px; font-size: 14px; color: var(--crafter-board-ink);
-  background: color-mix(in srgb, var(--crafter-board-paper) 88%, transparent); border-radius: var(--crafter-radius-sm); box-shadow: 0 2px 4px rgb(0 0 0 / 35%); }
+.cb-overlay.is-drawer .cb-tray__empty, .cb-overlay .cb-tray__empty { align-self: center; margin: 24px auto; padding: 10px 16px; font-size: 14px; color: #f2efe8;
+  background: rgb(0 0 0 / 90%); border-radius: var(--crafter-radius-sm); box-shadow: 0 2px 6px rgb(0 0 0 / 45%); }
 
 /* ───────── 도구 줄 묶음 · 확대 버튼 ───────── */
 .crafter-board { container-type: size; container-name: cboard; }
@@ -1335,3 +1340,10 @@ html.crafter-reduce-motion .cb-tut__demo *, html.crafter-reduce-motion .cb-tut__
 html.crafter-reduce-motion .cb-typewriter.is-typing, html.crafter-reduce-motion .cb-typewriter.is-tut-live, html.crafter-reduce-motion .cb-typewriter.is-tut-live * { animation: none !important; }
 html.crafter-reduce-motion .is-tut-live { animation-iteration-count: 1 !important; }
 html.crafter-reduce-motion .cb-propitem, html.crafter-reduce-motion .cb-typewriter, html.crafter-reduce-motion .cb-drawer, html.crafter-reduce-motion .cb-pile { transition: none !important; }
+
+/* ═════════════ 서랍·서류 더미에서 끌어 꺼내기 ═════════════ */
+.cb-dragout { position: absolute; left: 0; top: 0; z-index: 90; pointer-events: none; transform-origin: 0 0; opacity: 0.75; filter: drop-shadow(0 10px 18px rgb(0 0 0 / 55%)); transition: opacity 0.12s; }
+.cb-dragout .cb-card { position: relative !important; left: 0 !important; top: 0 !important; transform: rotate(var(--rot)); }
+.cb-dragout.is-out { opacity: 1; }
+.cb-overlay.is-dragout .cb-tray { opacity: 0.55; transition: opacity 0.15s; }
+.cb-file.is-dragging-out { opacity: 0.35; }

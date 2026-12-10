@@ -3,6 +3,7 @@ import { MODULE_ID } from "../../constants.mjs";
 import { esc } from "../../ui/overlay.mjs";
 import { registerBoardPart, board } from "./board.mjs";
 import { newId } from "../../net/world-store.mjs";
+import { getFeatureState } from "../registry.mjs";
 
 /**
  * 수사 보드 꾸미기
@@ -36,18 +37,34 @@ const remoteInk = new Map(); // userId → {pts, color, w, chalk}
 /** 있으면 쓰는 그림 파일 (나노바나나 등으로 만든 그림을 이 이름으로 넣으면 된다) */
 export const ASSETS = ["desk", "cabinet", "drawer", "drawer-pull", "typewriter", "tray", "paper-stack", "cork", "whiteboard", "chalk", "felt", "wall", "wallpaper", "drawer-inside", "desk-top",
   "floor", "frame-wood", "frame-whiteboard", "frame-chalk", "plaque", "label-holder", "lamp", "blinds", "polaroid", "prop-mug", "prop-phone", "prop-ashtray", "prop-magnifier", "paper", "cab-top", "cab-lip", "folder-flat"];
-let assetList = null;   // assets/board/assets.json 에 적힌 이름만 읽는다(없는 그림을 찾다가 콘솔에 404가 쌓이지 않게)
+// 그림 파일 위치: 이 스크립트 기준 상대 경로라서 설치 폴더 이름이나 서버 경로 접두어와 상관없이 맞는다
+const ART_BASE = new URL("../../../assets/board/", import.meta.url).href;
+let assetList = null;   // assets/board/assets.json 에 적힌 이름 (실패하면 ASSETS 전체를 그대로 쓴다)
+/** 그림 모드: "art"(그림 에셋) · "vector"(코드로 그린 기본 그림). 기능 관리 > 수사 보드 옵션 */
+export const artMode = () => (getFeatureState("board")?.options?.art === "vector" ? "vector" : "art");
 async function probeAssets(root) {
-  const base = (foundry.utils?.getRoute?.(`modules/${MODULE_ID}/assets/board/`) ?? `/modules/${MODULE_ID}/assets/board/`);
   if (!assetList) {
-    try { assetList = (await (await fetch(`${base}assets.json`, { cache: "no-cache" })).json()).filter(n => ASSETS.includes(n)); }
-    catch { assetList = []; }
+    try {
+      const res = await fetch(`${ART_BASE}assets.json`, { cache: "no-cache" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      assetList = (await res.json()).filter(n => ASSETS.includes(n));
+    } catch (err) {
+      console.warn("crafter-core | 수사 보드 그림 목록(assets.json)을 못 읽어서 기본 목록으로 불러요.", ART_BASE, err);
+      assetList = ASSETS.filter(n => n !== "prop-magnifier");
+    }
   }
+  applyArt(root);
+}
+/** 지금 그림 모드에 맞춰 has-art-* 표시를 붙이거나 뗀다 */
+export function applyArt(root = board.root) {
+  if (!root || !assetList) return;
+  const on = artMode() === "art";
+  root.dataset.art = on ? "art" : "vector";
   for (const name of assetList) {
-    root.classList.add(`has-art-${name}`);
-    root.style.setProperty(`--cb-art-${name}`, `url("${base}${name}.webp")`);
+    root.classList.toggle(`has-art-${name}`, on);
+    if (on) root.style.setProperty(`--cb-art-${name}`, `url("${ART_BASE}${name}.webp")`);
   }
-  if (assetList.length) board.render();   // 서류함 칸 배치 등 그림에 맞춰 다시 그리기
+  board.render();   // 서류함 칸 배치 등 그림에 맞춰 다시 그리기
 }
 
 /* ───────── 그리기 ───────── */
@@ -249,6 +266,8 @@ async function editTitle() {
 }
 
 board.onLive(onLive);
+
+board.onOptions(() => applyArt());
 
 registerBoardPart({
   id: "decor",

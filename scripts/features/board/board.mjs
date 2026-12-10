@@ -74,9 +74,11 @@ export const board = {
   menu: (...a) => popMenu(...a), modal: (...a) => modal(...a), render: () => scheduleRender(),
   doc: () => root?.ownerDocument ?? document, win: () => root?.ownerDocument?.defaultView ?? window,
   resetPos: id => { overrides.delete(id); scheduleRender(); },
+  onOptions: fn => artHooks.push(fn),
   canDelete, cardHTML: c => cardHTML(c), live: (p, f) => live(p, f), onLive: fn => liveHandlers.push(fn), save
 };
 const liveHandlers = [];
+const artHooks = [];   // 기능 옵션(그림 모드)이 바뀌면 부르는 함수들
 
 /* 저장소 읽기는 바뀔 때까지 한 벌만 만든다 (그릴 때마다 보드 전체를 다시 읽지 않게) */
 let cache = null;
@@ -590,8 +592,14 @@ function renderViewers() {
   const now = Date.now();
   for (const [id, t] of viewers) if (now - t > 45000) viewers.delete(id);
   const ids = [me(), ...[...viewers.keys()].filter(id => id !== me())];
-  const html = ids.map(id => game.users.get(id)).filter(Boolean).map(u =>
-    `<span class="cb-viewer" style="--who:${esc(u.color?.css ?? u.color ?? "#888")}" title="${esc(u.name)}님이 보드를 보고 있어요">${esc(u.name.slice(0, 1))}</span>`).join("");
+  // 프로필 그림(플레이어 아바타 → 캐릭터 그림)이 있으면 그 그림, 없으면 이름 첫 글자
+  const DEFAULT = /mystery-man|icons\/svg\//;
+  const picOf = u => [u.avatar, u.character?.img].find(src => src && !DEFAULT.test(src));
+  const html = ids.map(id => game.users.get(id)).filter(Boolean).map(u => {
+    const pic = picOf(u);
+    return `<span class="cb-viewer${pic ? " has-pic" : ""}" style="--who:${esc(u.color?.css ?? u.color ?? "#888")}" title="${esc(u.name)}님이 보드를 보고 있어요">${pic
+      ? `<img src="${esc(pic)}" alt="${esc(u.name)}">` : `<b aria-hidden="true">${esc(u.name.slice(0, 1))}</b><span class="sr-only">${esc(u.name)}</span>`}</span>`;
+  }).join("");
   if (box._html !== html) { box._html = html; box.innerHTML = html; }
 }
 
@@ -1466,6 +1474,7 @@ export const boardFeature = {
     Hooks.on("userConnected", (user, on) => { if (!on) { remoteDraw.delete(user.id); viewers.delete(user.id); if (root) scheduleRender(); } });
   },
   enable() { whenReady(() => { mountButton(); setTimeout(mountButton, 1200); }); },
+  update() { artHooks.forEach(fn => fn()); },
   disable() {
     whenReady(() => {
       byId(WIN_ID)?.querySelector(".crafter-window__close")?.click();

@@ -259,8 +259,8 @@ function openContainer(id) {
       </header>
       <div class="cb-tray__box">${isPile ? "" : `<div class="cb-cabtop" aria-hidden="true"></div>`}<div class="cb-tray__inner"><div class="cb-tray__files"></div></div>${isPile ? "" : `<div class="cb-lip" aria-hidden="true"><i></i></div>`}</div>
       <p class="cb-tray__hint">${isPile
-        ? "책상에 눕혀 쌓은 서류철이에요. 마우스를 올리면 살짝 들리고, 누르면 펼쳐요."
-        : "서랍을 아래로 끌거나 휠을 아래로 굴리면 열리고, 위로 올리면 닫혀요. 파일을 누르면 꺼내서 펼치고, 이름표를 꾹 누르면 자리를 옮길 수 있어요. Esc로 닫아요."}</p>
+        ? "책상에 눕혀 쌓은 서류철이에요. 누르면 펼치고, 창 밖으로 끌어 놓으면 보드에 꺼내 붙여요."
+        : "서랍을 아래로 끌거나 휠을 아래로 굴리면 열리고, 위로 올리면 닫혀요. 파일을 누르면 펼치고, 창 밖으로 끌어 놓으면 보드에 꺼내 붙여요. 이름표를 꾹 누르면 자리를 옮겨요. Esc로 닫아요."}</p>
     </div>`;
   root.append(el);
   fillContainer();
@@ -271,7 +271,7 @@ function openContainer(id) {
   const files = el.querySelector(".cb-tray__files");
   files.addEventListener("pointermove", ev => wave(files, ev));
   files.addEventListener("pointerleave", () => wave(files, null));
-  files.addEventListener("pointerdown", ev => holdTab(files, ev));
+  files.addEventListener("pointerdown", ev => { holdTab(files, ev); dragOut(el, ev); });
   files.addEventListener("click", ev => {
     const b = ev.target.closest(".cb-file");
     if (!b) return;
@@ -406,6 +406,55 @@ function holdTab(files, ev) {
   const stop = () => { w.removeEventListener("pointermove", move); w.removeEventListener("pointerup", up); };
   w.addEventListener("pointermove", move);
   w.addEventListener("pointerup", up);
+}
+
+/**
+ * 파일을 끌어서 서랍·서류 더미 창 밖(보드 위)에 놓으면 그 자리에 꺼내 붙인다.
+ * 창 안에서 놓으면 취소. 살짝 움직이는 건 누르기(펼치기)로 본다.
+ */
+function dragOut(overlay, ev) {
+  if (ev.button !== 0) return;
+  const btn = ev.target.closest(".cb-file");
+  const c = btn && board.item(btn.dataset.card);
+  if (!c) return;
+  const w = board.win(), doc = board.doc();
+  const x0 = ev.clientX, y0 = ev.clientY;
+  const tray = overlay.querySelector(".cb-tray");
+  let ghost = null;
+  const outside = e => { const r = tray.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
+  const move = e => {
+    if (!ghost) {
+      if (Math.hypot(e.clientX - x0, e.clientY - y0) < 10 || btn.classList.contains("is-tabgrab")) return;
+      ghost = doc.createElement("div");
+      ghost.className = "cb-dragout";
+      const wd = c.w || 220;
+      ghost.innerHTML = `<div class="cb-card type-${c.type}" style="width:${wd}px;--rot:-3deg">${board.cardHTML(c)}</div>`;
+      board.root.append(ghost);
+      btn.classList.add("is-dragging-out");
+      overlay.classList.add("is-dragout");
+    }
+    const hr = board.root.getBoundingClientRect();
+    ghost.style.transform = `translate(${e.clientX - hr.left - 40}px, ${e.clientY - hr.top - 24}px) scale(0.55)`;
+    ghost.classList.toggle("is-out", outside(e));
+  };
+  const up = e => {
+    w.removeEventListener("pointermove", move);
+    w.removeEventListener("pointerup", up);
+    w.removeEventListener("pointercancel", up);
+    if (!ghost) return;
+    btn.dataset.moved = "1";
+    setTimeout(() => delete btn.dataset.moved, 300);
+    ghost.remove();
+    btn.classList.remove("is-dragging-out");
+    overlay.classList.remove("is-dragout");
+    if (e.type === "pointercancel" || !outside(e)) return;
+    const p = board.toStage(e.clientX - 40, e.clientY - 20);
+    board.save({ id: c.id, in: null, outAt: Date.now(), x: Math.round(p.x), y: Math.round(p.y) });
+    if (!inside(openId).filter(k => k.id !== c.id).length) closeContainer();
+  };
+  w.addEventListener("pointermove", move);
+  w.addEventListener("pointerup", up);
+  w.addEventListener("pointercancel", up);
 }
 
 /** 마우스 쪽 파일이 들리고 주변 파일이 조금씩 비켜 선다 */

@@ -293,6 +293,9 @@ export function registerBuiltinFeatures() {
     id: "board", category: "session", scope: "world", default: true,
     title: "수사 보드",
     description: "모두가 함께 쓰는 코르크 보드예요. 도크 '수사 보드' 버튼(Alt+B)으로 각자 언제든 열고, 메모·서류·사진·지도·핸드아웃을 붙이고 압정과 실로 이어요. 다른 사람이 카드를 옮기거나 실을 긋는 모습이 바로 보여요. 책상 위 서류 더미, 이름표를 붙인 서류 캐비닛, 양식 서류를 만드는 타자기가 있어요. 창 밖으로 꺼내 따로 띄울 수 있어요.",
+    options: [{ key: "art", label: "그림 모드", type: "select", default: "art",
+      choices: { art: "그림 에셋 (만화풍 일러스트)", vector: "벡터 (깔끔한 기본 그림)" },
+      hint: "방·가구·소품을 그림 파일로 그릴지, 코드로 그린 단순한 그림으로 그릴지 골라요. 모두에게 같이 적용돼요." }],
     ...boardFeature
   });
 
