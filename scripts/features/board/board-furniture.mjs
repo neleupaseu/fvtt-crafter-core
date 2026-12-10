@@ -214,7 +214,7 @@ async function removeDrawer() {
     const ok = await board.modal({ title: "서랍 칸 빼기", icon: "fa-solid fa-box-archive", submit: "빼기",
       extra: `<p class="cb-modal__hint">'${esc(containerName(id))}' 서랍에 파일이 ${files.length}개 있어요. 칸을 빼면 이 파일들은 책상 위 서류 더미로 옮겨져요.</p>` });
     if (!ok) return;
-    for (const c of files) await board.save({ id: c.id, in: "desk", inAt: Date.now() });
+    await board.batch(files.map(c => ({ op: "upsert", item: { id: c.id, in: "desk", inAt: Date.now() } })));
   }
   saveConfig({ drawers: n - 1 });
 }

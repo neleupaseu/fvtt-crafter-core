@@ -71,6 +71,29 @@ function render(stage) {
   drawInk(stage);
 }
 
+/** 저장 전 선 다듬기: 거의 일직선인 점은 빼서(오차 1.2px) 저장 크기를 줄인다 */
+function slim(pts, eps = 1.2) {
+  const n = pts.length / 2;
+  if (n < 3) return pts;
+  const keep = new Uint8Array(n);
+  keep[0] = keep[n - 1] = 1;
+  const stack = [[0, n - 1]];
+  while (stack.length) {
+    const [a, b] = stack.pop();
+    const ax = pts[a * 2], ay = pts[a * 2 + 1], bx = pts[b * 2], by = pts[b * 2 + 1];
+    const dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy) || 1;
+    let far = -1, best = eps;
+    for (let i = a + 1; i < b; i++) {
+      const d = Math.abs(dy * pts[i * 2] - dx * pts[i * 2 + 1] + bx * ay - by * ax) / len;
+      if (d > best) { best = d; far = i; }
+    }
+    if (far > 0) { keep[far] = 1; stack.push([a, far], [far, b]); }
+  }
+  const out = [];
+  for (let i = 0; i < n; i++) if (keep[i]) out.push(pts[i * 2], pts[i * 2 + 1]);
+  return out;
+}
+
 const pathOf = pts => {
   if (!pts.length) return "";
   let d = `M${pts[0]},${pts[1]}`;
@@ -140,7 +163,7 @@ function capturePointer(ev) {
     const s = current;
     current = null;
     board.live({ op: "inkEnd" }, true);
-    if (s && s.pts.length >= 2) board.save({ id: newId(), kind: "stroke", pts: s.pts.slice(0, 1200), color: s.color, w: s.w, tool: s.chalk ? "chalk" : "marker", owner: game.user.id });
+    if (s && s.pts.length >= 2) board.save({ id: newId(), kind: "stroke", pts: slim(s.pts).slice(0, 1200), color: s.color, w: s.w, tool: s.chalk ? "chalk" : "marker", owner: game.user.id });
     board.render();
   };
   w.addEventListener("pointermove", move);
@@ -196,7 +219,7 @@ async function clearMine() {
   if (!mine.length) return;
   const ok = await board.modal({ title: "그린 선 지우기", icon: "fa-solid fa-broom", submit: "지우기",
     extra: `<p class="cb-modal__hint">${game.user.isGM ? "보드의 그린 선을 모두" : "내가 그린 선을 모두"} 지울까요? (${mine.length}개)</p>` });
-  if (ok) for (const s of mine) await board.remove(s.id);
+  if (ok) await board.batch(mine.map(s => ({ op: "remove", id: s.id })));
 }
 
 /* ───────── 꾸미기 메뉴 ───────── */

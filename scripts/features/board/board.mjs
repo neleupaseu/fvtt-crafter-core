@@ -3,7 +3,7 @@ import { MODULE_ID } from "../../constants.mjs";
 import { isEnabled } from "../registry.mjs";
 import { esc, whenReady, dockSlot, cleanupDock, playSound } from "../../ui/overlay.mjs";
 import { floatingWindow, byId } from "../../ui/window.mjs";
-import { registerStore, getItems, getItem, upsertItem, removeItem, storeHook, newId } from "../../net/world-store.mjs";
+import { registerStore, getItems, getItem, upsertItem, removeItem, batchItems, getTrash, restoreTrash, emptyTrash, storeHook, newId } from "../../net/world-store.mjs";
 import { onSocket, emitSocket } from "../../net/socket.mjs";
 import {
   PIN_STYLES, PIN_COLORS, STRING_COLORS, PIN_ANCHOR, pinSVG, stringSVG, curvePath, solveLinks, hitString,
@@ -62,6 +62,9 @@ export const board = {
   cards: () => cached().cards,
   upsert: item => save(item),
   remove: id => drop(id),
+  batch: ops => saveMany(ops),
+  lock: () => lockLevel(),
+  mayEdit: (item, op) => mayEdit(item, op),
   toStage, cardEl: id => root?.querySelector(`.cb-card[data-id="${id}"]`),
   menu: (...a) => popMenu(...a), modal: (...a) => modal(...a), render: () => scheduleRender(),
   doc: () => root?.ownerDocument ?? document, win: () => root?.ownerDocument?.defaultView ?? window,
@@ -87,17 +90,75 @@ export function registerBoardPart(part) { parts.push(part); }
 
 /* ───────── 저장 ───────── */
 
+/* 잠금: open(누구나) · own(자기 것만) · view(보기만, 포인터는 됨). GM은 언제나 고칠 수 있다 */
+export const LOCKS = { open: "누구나 고치기", own: "자기 것만 고치기", view: "보기만 (GM만 고치기)" };
+const lockLevel = () => LOCKS[board.item("board-config")?.lock] ? board.item("board-config").lock : "open";
+function lockAllows(user, op, item, prev, lock) {
+  if (user.isGM) return true;
+  if (lock === "view") return false;
+  if (op === "remove") {
+    const mine = prev?.createdBy === user.id || prev?.owner === user.id;
+    if (lock === "own") return mine;
+    return mine || ["link", "stroke", "stamp", "prop"].includes(prev?.kind);
+  }
+  if (lock === "own" && prev) return prev.createdBy === user.id || prev.owner === user.id;
+  if (lock === "own" && item?.id === "board-config") return false;
+  return true;
+}
+function mayEdit(item, op = "upsert") {
+  return lockAllows(game.user, op, item, item?.id ? board.item(item.id) : null, lockLevel());
+}
+function warnLocked() {
+  ui.notifications.warn(lockLevel() === "view" ? "GM이 보드를 '보기만'으로 잠가 두었어요." : "GM이 보드를 '자기 것만 고치기'로 잠가 두었어요. 다른 사람이 붙인 것은 고칠 수 없어요.");
+  return false;
+}
+function noGM() { ui.notifications.warn("수사 보드는 GM이 접속해 있을 때만 바꿀 수 있어요."); return false; }
+
+/* 되돌리기: 내가 바꾼 것만, 최근 20번. 바꾸기 전 모습을 기억했다가 그대로 다시 놓는다 */
+const undoStack = [];
+const UNDO_MAX = 20;
+let undoing = false;
+function remember(ids) {
+  if (undoing) return;
+  const step = ids.map(id => ({ id, prev: board.item(id) ? foundry.utils.deepClone(board.item(id)) : null }));
+  undoStack.push(step);
+  if (undoStack.length > UNDO_MAX) undoStack.shift();
+}
+async function undo() {
+  const step = undoStack.pop();
+  if (!step) { ui.notifications.info("되돌릴 것이 없어요."); return; }
+  if (!hasGM()) { undoStack.push(step); return noGM(); }
+  undoing = true;
+  try {
+    await batchItems(STORE, step.map(({ id, prev }) => prev ? { op: "put", item: prev } : { op: "remove", id }));
+    for (const { id } of step) overrides.delete(id);
+  } finally { undoing = false; }
+  ui.notifications.info("되돌렸어요.");
+}
+
 function save(item) {
-  if (!hasGM()) { ui.notifications.warn("수사 보드는 GM이 접속해 있을 때만 바꿀 수 있어요."); return false; }
+  if (!hasGM()) return noGM();
+  if (!mayEdit(item)) { if (item?.id) { overrides.delete(item.id); scheduleRender(); } return warnLocked(); }
+  if (item?.id) remember([item.id]);
   return upsertItem(STORE, item);
 }
 /** 지우기도 저장과 같이 GM이 있어야 된다: 없으면 조용히 실패하지 않고 알려 준다 */
 function drop(id) {
-  if (!hasGM()) { ui.notifications.warn("수사 보드는 GM이 접속해 있을 때만 바꿀 수 있어요."); return false; }
+  if (!hasGM()) return noGM();
+  if (!mayEdit({ id }, "remove")) return warnLocked();
+  remember([id]);
   return removeItem(STORE, id);
 }
+/** 여러 개를 한 번에: [{op:"upsert", item} | {op:"remove", id}] — 되돌리기도 한 번에 */
+function saveMany(ops) {
+  if (!hasGM()) return noGM();
+  const ok = ops.filter(o => o.op === "remove" ? mayEdit({ id: o.id }, "remove") : mayEdit(o.item));
+  if (ok.length < ops.length && !ok.length) return warnLocked();
+  remember(ok.map(o => o.id ?? o.item.id));
+  return batchItems(STORE, ok);
+}
 function canDelete(item) {
-  return game.user.isGM || item?.createdBy === me() || item?.owner === me() || item?.kind === "link";
+  return item ? mayEdit(item, "remove") : false;
 }
 
 /* ───────── 좌표 ───────── */
@@ -245,6 +306,14 @@ function render() {
   for (const [id, o] of overrides) {
     const c = all.find(k => k.id === id);
     if (!o.dragging && (!c || (Math.abs(c.x - o.x) < 0.5 && Math.abs(c.y - o.y) < 0.5) || now - o.t > 4000)) overrides.delete(id);
+  }
+  const lock = lockLevel();
+  if (root.dataset.lock !== lock) {
+    root.dataset.lock = lock;
+    const b = root.querySelector("[data-lock-menu]");
+    if (b) b.classList.toggle("is-on", lock !== "open");
+    const chip = root.querySelector(".cb-lockchip");
+    if (chip) { chip.hidden = lock === "open" || game.user.isGM; chip.lastChild.textContent = ` ${LOCKS[lock]}`; }
   }
   const cards = visibleCards();
   const layer = stage.querySelector(".cb-cards");
@@ -420,7 +489,7 @@ function drawStrings() {
   if (drawing?.moved) ghost(drawing.from, drawing.p, drawing.color, "is-drawing");
   const gh = out.join("");
   if (ghostBox._html !== gh) { ghostBox._html = gh; ghostBox.innerHTML = gh; }
-  const tags = links.map(l => tagHTML(l, geo.get(l.id))).join("");
+  const tags = links.map(l => tagHTML(tagDrag.has(l.id) && l.tag ? { ...l, tag: { ...l.tag, t: tagDrag.get(l.id) } } : l, geo.get(l.id))).join("");
   const tl = root.querySelector(".cb-tags");
   if (tl && tl.dataset.html !== tags) { tl.innerHTML = tags; tl.dataset.html = tags; }
   if (sway.active) scheduleRender();
@@ -657,16 +726,14 @@ function flipCard(c) {
 
 async function deleteCard(c) {
   const ok = await modal({ title: "카드 떼기", icon: "fa-solid fa-trash", submit: "떼어 내기",
-    extra: `<p class="cb-modal__hint">'${esc(c.title || TYPE_LABEL[c.type])}' 카드를 보드에서 떼어 낼까요? 이 카드에 걸린 실도 함께 걷혀요. 되돌릴 수 없어요.</p>` });
+    extra: `<p class="cb-modal__hint">'${esc(c.title || TYPE_LABEL[c.type])}' 카드를 보드에서 떼어 낼까요? 이 카드에 걸린 실도 함께 걷혀요. Ctrl+Z로 바로 되돌릴 수 있고, GM은 7일 안에 휴지통에서 꺼낼 수 있어요.</p>` });
   if (!ok) return;
   const links = board.items().filter(i => i.kind === "link");
   const gone = new Set();
   const hits = end => endsCards(links, end).includes(c.id) && (parseEnd(end).card === c.id || gone.has(parseEnd(end).link));
   let grew = true;
   while (grew) { grew = false; for (const l of links) if (!gone.has(l.id) && (hits(l.a) || hits(l.b))) { gone.add(l.id); grew = true; } }
-  if (!hasGM()) return drop(c.id);
-  for (const id of gone) await removeItem(STORE, id);
-  await removeItem(STORE, c.id);
+  return saveMany([...[...gone].map(id => ({ op: "remove", id })), { op: "remove", id: c.id }]);
 }
 
 function cardMenu(c, ev) {
@@ -734,6 +801,8 @@ async function editTag(l, ev) {
 }
 
 /** 라벨을 끌면 실을 따라 미끄러진다. 거의 안 움직였으면 고치기 */
+/** 이름표를 끄는 동안의 위치(저장된 항목은 건드리지 않는다) */
+const tagDrag = new Map();
 function startTag(ev, id) {
   const l = board.item(id);
   if (!l) return;
@@ -746,12 +815,13 @@ function startTag(ev, id) {
     const g = geo.get(id);
     if (!g) return;
     t = Math.min(0.92, Math.max(0.08, nearestT(g.a, g.c, g.b, toStage(e.clientX, e.clientY)).t));
-    const cur = board.item(id);
-    if (cur?.tag) { cur.tag.t = t; sway.pluck(id, 2); scheduleRender(); }
+    if (board.item(id)?.tag) { tagDrag.set(id, t); sway.pluck(id, 2); scheduleRender(); }
   }, () => {
     const cur = board.item(id);
+    tagDrag.delete(id);
     if (!moved) return editTag(cur ?? l, ev);
     if (cur?.tag) save({ id, tag: { ...cur.tag, t } });
+    else scheduleRender();
   });
 }
 
@@ -760,8 +830,7 @@ async function cutLink(id) {
   const gone = new Set([id]);
   let grew = true;
   while (grew) { grew = false; for (const l of links) if (!gone.has(l.id) && [l.a, l.b].some(e => gone.has(parseEnd(e).link))) { gone.add(l.id); grew = true; } }
-  if (!hasGM()) return drop(id);
-  for (const g of gone) await removeItem(STORE, g);
+  return saveMany([...gone].map(g => ({ op: "remove", id: g })));
 }
 
 /* ───────── 끌기: 카드 이동, 실 긋기, 화면 이동 ───────── */
@@ -809,13 +878,14 @@ function startMove(ev, id) {
   let moved = false;
   let target = null;
   // 꾹 누르기(0.55초)로도 메뉴: 오른쪽 클릭이 없는 터치 화면을 위해
-  let held = false;
+  let held = false, stuck = false;
   const hold = setTimeout(() => { held = true; cardMenu(c, ev); }, 550);
   track(ev, e => {
-    if (held) return;
+    if (held || stuck) return;
     const p = toStage(e.clientX, e.clientY);
     if (!moved && Math.hypot(p.x - start.x, p.y - start.y) * view.s < 4) return;
     clearTimeout(hold);
+    if (!moved && !mayEdit(c)) { stuck = true; warnLocked(); return; }
     moved = true;
     const x = Math.round(Math.max(-40, Math.min(W - 60, p0.x + p.x - start.x)));
     const y = Math.round(Math.max(10, Math.min(H - 60, p0.y + p.y - start.y)));
@@ -903,6 +973,43 @@ function peek(el, focus = false) {
   Object.assign(box.style, { left: `${Math.max(8, x)}px`, top: `${y}px`, width: `${bw}px`, height: `${bh}px` });
 }
 
+/* ───────── GM: 잠금과 휴지통 ───────── */
+
+function lockMenu(b) {
+  const r = b.getBoundingClientRect();
+  const cur = lockLevel();
+  const { m, close } = popMenu(`<div class="crafter-note-menu__label">플레이어가 고칠 수 있는 범위</div>
+    ${Object.entries(LOCKS).map(([k, l]) => `<button type="button" data-lock="${k}" class="${k === cur ? "is-on" : ""}"><i class="fa-solid ${k === "open" ? "fa-lock-open" : k === "own" ? "fa-user-lock" : "fa-lock"}"></i> ${l}</button>`).join("")}
+    <p class="cb-menu__note">GM은 언제나 고칠 수 있어요. 포인터는 잠가도 쓸 수 있어요.</p>`, r.left, r.bottom + 6);
+  m.addEventListener("click", ev => {
+    const k = ev.target.closest("[data-lock]")?.dataset.lock;
+    if (!k) return;
+    close();
+    save({ id: "board-config", kind: "config", ...(board.item("board-config") ?? {}), lock: k });
+  });
+}
+
+function trashMenu(b) {
+  const r = b.getBoundingClientRect();
+  const list = getTrash(STORE).map((t, i) => ({ ...t, i })).filter(t => t.item?.kind === "card" && !board.item(t.item.id));
+  const when = t => { const m = Math.round((Date.now() - t.deletedAt) / 60000); return m < 1 ? "방금" : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.round(m / 60)}시간 전` : `${Math.round(m / 1440)}일 전`; };
+  const { m, close } = popMenu(`<div class="crafter-note-menu__label">휴지통 · 떼어 낸 카드 (7일 보관)</div>
+    ${list.length ? list.slice(0, 15).map(t => `<button type="button" data-restore="${t.i}" title="${esc(game.users.get(t.deletedBy)?.name ?? "")} · ${when(t)}"><i class="fa-solid fa-rotate-left"></i> ${esc((t.item.title || TYPE_LABEL[t.item.type] || "카드").slice(0, 22))} <small>${when(t)}</small></button>`).join("")
+      : `<p class="cb-menu__note">비어 있어요.</p>`}
+    ${list.length ? `<button type="button" data-empty class="is-danger"><i class="fa-solid fa-trash"></i> 휴지통 비우기</button>` : ""}`, r.left, r.bottom + 6);
+  m.addEventListener("click", async ev => {
+    const bt = ev.target.closest("button");
+    if (!bt) return;
+    close();
+    if (bt.hasAttribute("data-empty")) {
+      const ok = await modal({ title: "휴지통 비우기", icon: "fa-solid fa-trash", submit: "비우기", extra: `<p class="cb-modal__hint">휴지통의 카드 ${list.length}장을 영영 지울까요?</p>` });
+      if (ok) emptyTrash(STORE);
+    } else if (bt.dataset.restore) {
+      if (await restoreTrash(STORE, Number(bt.dataset.restore))) ui.notifications.info("카드를 보드에 다시 붙였어요.");
+    }
+  });
+}
+
 function dropTarget(p, card) {
   for (const part of parts) {
     const t = part.dropTest?.(p, card, board);
@@ -914,6 +1021,7 @@ function dropTarget(p, card) {
 function startString(ev, from) {
   ev.preventDefault();
   ev.stopPropagation();
+  if (lockLevel() === "view" && !game.user.isGM) return warnLocked();
   const sx = ev.clientX, sy = ev.clientY;
   let fromEnd = from.card;
   if (from.link) {
@@ -1031,6 +1139,10 @@ export function openBoard() {
       </div>
       <div class="cb-toolgroup" data-group="tool" role="group" aria-label="도구"></div>
       <div class="cb-toolgroup" data-group="room" role="group" aria-label="방 꾸미기"></div>
+      ${game.user.isGM ? `<div class="cb-toolgroup" data-group="gm" role="group" aria-label="GM">
+        <button type="button" data-lock-menu><i class="fa-solid fa-lock"></i> 잠금</button>
+        <button type="button" data-trash><i class="fa-solid fa-trash-can-arrow-up"></i> 휴지통</button>
+      </div>` : `<span class="cb-lockchip" hidden title="GM이 보드 고치기를 제한했어요"><i class="fa-solid fa-lock"></i> </span>`}
     </div>
     <div class="cb-zoom" role="group" aria-label="확대·축소">
       <button type="button" data-zoom="out" title="축소 (휠을 아래로)" aria-label="축소"><i class="fa-solid fa-minus"></i></button>
@@ -1074,7 +1186,16 @@ export function openBoard() {
     const c = el && board.item(el.dataset.id);
     if (c) cardMenu(c, ev);
   });
+  vp.tabIndex = -1;
+  vp.addEventListener("pointerdown", ev => { if (ev.target === vp || !ev.target.closest("input, textarea, select, [contenteditable], .cb-card")) vp.focus({ preventScroll: true }); });
   vp.addEventListener("keydown", onKeyDown);
+  root.addEventListener("keydown", ev => {
+    if (!(ev.ctrlKey || ev.metaKey) || ev.shiftKey || ev.altKey || ev.key.toLowerCase() !== "z") return;
+    if (ev.target.closest?.("input, textarea, select, [contenteditable]")) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    undo();
+  });
   vp.addEventListener("focusin", ev => { const el = ev.target.closest?.(".cb-card"); if (el && view.s < 0.7) peek(el, true); });
   vp.addEventListener("focusout", ev => { if (ev.target.closest?.(".cb-card")) peek(null); });
   vp.addEventListener("pointerover", ev => {
@@ -1099,6 +1220,8 @@ export function openBoard() {
     else if (b.dataset.add === "image") addPicture();
     else if (b.dataset.add === "import") importNotes();
     else if (b.dataset.view === "fit") fitView();
+    else if (b.hasAttribute("data-lock-menu")) lockMenu(b);
+    else if (b.hasAttribute("data-trash")) trashMenu(b);
     else for (const p of parts) p.onToolbar?.(b, board);
   });
   if ("ResizeObserver" in window) {
@@ -1130,11 +1253,8 @@ export const boardFeature = {
   setup() {
     game.settings.register(MODULE_ID, LAST_STRING, { scope: "client", config: false, type: String, default: STRING_COLORS[0] });
     registerStore(STORE, {
-      canWrite: (user, op, item, prev) => {
-        if (user.isGM) return true;
-        if (op === "remove") return prev?.kind === "link" || prev?.kind === "stroke" || prev?.kind === "stamp" || prev?.kind === "prop" || prev?.createdBy === user.id || prev?.owner === user.id;
-        return true;
-      }
+      canWrite: (user, op, item, prev, all) => lockAllows(user, op, item, prev, LOCKS[all?.["board-config"]?.lock] ? all["board-config"].lock : "open"),
+      trash: item => item?.kind === "card" || item?.kind === "link"
     });
     Hooks.on(storeHook(STORE), () => { cache = null; if (root) scheduleRender(); });
     onSocket("boardLive", onLive);

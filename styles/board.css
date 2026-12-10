@@ -1277,3 +1277,15 @@
   .is-tut-live { animation-iteration-count: 1 !important; }
   .cb-propitem, .cb-typewriter, .cb-drawer, .cb-pile { transition: none !important; }
 }
+
+/* ═════════════ 잠금·휴지통 ═════════════ */
+.cb-viewport:focus { outline: none; }
+.crafter-board-window .cb-toolgroup[data-group=gm] button.is-on { color: var(--crafter-accent); }
+.cb-lockchip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; font-size: 12px; border-radius: var(--crafter-radius-sm); background: color-mix(in srgb, var(--crafter-accent) 18%, transparent); color: var(--crafter-text); white-space: nowrap; }
+.cb-lockchip[hidden] { display: none; }
+.crafter-board-window:not(:has([data-group=gm]))[data-lock=view] .cb-toolgroup:is([data-group=add], [data-group=room]),
+.crafter-board-window:not(:has([data-group=gm]))[data-lock=view] .cb-toolgroup[data-group=tool] button:not([data-pointer-toggle]) { display: none; }
+.cb-menu__note { margin: 4px 8px 6px; max-width: 220px; font-size: 12px; line-height: 1.45; color: var(--crafter-text-muted); }
+.crafter-board-window .cb-menu button small { margin-left: auto; padding-left: 8px; font-size: 11px; opacity: 0.65; }
+.crafter-board-window .cb-menu button.is-danger { color: var(--crafter-danger); }
+.crafter-board-window .cb-menu > button.is-on { color: var(--crafter-accent); }
