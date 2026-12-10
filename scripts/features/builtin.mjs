@@ -238,7 +238,7 @@ export function registerBuiltinFeatures() {
   registerFeature({
     id: "connection-status", category: "session", scope: "world", default: true,
     title: "접속 상태 표시",
-    description: "왼쪽 아래에 내 지연 시간(ms)과 접속 인원을 색으로 보여 줍니다. 마우스를 올리면 모두의 상태가 보여요. 초록 100ms 미만, 노랑 250ms 미만, 빨강 그 이상.",
+    description: "화면 오른쪽 위에 내 지연 시간(ms)과 접속 인원을 색으로 보여 줘요. 마우스를 올리면 모두의 상태가 보여요. 초록 100ms 미만, 노랑 250ms 미만, 빨강 그 이상.",
     options: [
       { key: "notifyGM", label: "접속·끊김을 GM에게 알림", type: "boolean", default: true },
       { key: "sound", label: "끊김 알림음", type: "boolean", default: false }

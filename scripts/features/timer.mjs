@@ -57,7 +57,7 @@ export function stopTimer(id) {
 function addTimer(t) {
   timers.set(t.id, { ...t, done: false });
   render();
-  if (!tick) tick = setInterval(update, 250);
+  if (!tick) tick = setInterval(update, 500);
 }
 
 function removeTimer(id) {

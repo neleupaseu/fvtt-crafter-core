@@ -55,6 +55,10 @@ export function showIntro() {
 
 function onKey(ev) {
   if (!state) return;
+  // 다른 입력칸·창에서 누른 키는 그쪽 몫: 투어 말풍선이나 빈 화면에 초점이 있을 때만 받는다
+  const t = ev.target;
+  const free = t === document.body || t === document.documentElement || state.el.contains(t);
+  if (!free) return;
   if (ev.key === "Escape") { ev.stopPropagation(); endTour(true); }
   else if (ev.key === "ArrowRight" || ev.key === "Enter") { ev.preventDefault(); go(1); }
   else if (ev.key === "ArrowLeft") { ev.preventDefault(); go(-1); }

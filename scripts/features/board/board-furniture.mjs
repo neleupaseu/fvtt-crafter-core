@@ -298,7 +298,7 @@ function openContainer(id) {
 function setupPull(el) {
   const box = el.querySelector(".cb-tray__box");
   const w = board.win();
-  const calm = w.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const calm = w.matchMedia?.("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("crafter-reduce-motion");
   let pull = 0, x = 0, v = 0, raf = 0, last = 0;
   const len = () => el.querySelector(".cb-tray__inner").offsetHeight;
   const lipH = () => el.querySelector(".cb-lip").offsetHeight;
@@ -422,7 +422,7 @@ function wave(files, ev) {
   let hot = -1, best = Infinity;
   rects.forEach((r, i) => { const d = Math.abs(ev.clientY - (r.top + r.height / 2)); if (d < best) { best = d; hot = i; } });
   const bx = files.getBoundingClientRect();
-  const calm = files.ownerDocument.defaultView?.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const calm = files.ownerDocument.defaultView?.matchMedia?.("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("crafter-reduce-motion");
   const sway = calm ? 0 : ((ev.clientX - bx.left) / bx.width - 0.5) * 6;
   items.forEach((b, i) => {
     const d = i - hot;

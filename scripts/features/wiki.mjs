@@ -64,7 +64,8 @@ export function linkify(root) {
 }
 
 function relinkChat() {
-  document.querySelectorAll(".chat-message .message-content").forEach(linkify);
+  // 최근 메시지만 다시 연결한다 (긴 세션에서 채팅 전체를 매번 훑지 않게)
+  [...document.querySelectorAll(".chat-message .message-content")].slice(-120).forEach(linkify);
 }
 
 /* ───────── 요약 툴팁 ───────── */

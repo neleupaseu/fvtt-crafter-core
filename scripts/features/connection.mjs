@@ -3,8 +3,8 @@ import { onSocket, emitSocket } from "../net/socket.mjs";
 import { esc, dockSlot, cornerSlot, cleanupDock, toast, playSound, whenReady } from "../ui/overlay.mjs";
 
 const FEATURE = "connection-status";
-const INTERVAL = 5000;
-const STALE = 20000;
+const INTERVAL = 15000;   // 모두가 서로에게 보내니 너무 잦지 않게
+const STALE = 50000;
 
 const latency = new Map();   // userId → { ms, at }
 let timer = null;

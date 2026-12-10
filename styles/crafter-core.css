@@ -346,7 +346,7 @@ html.crafter-reduce-motion *::after {
 .crafter-card-tile:hover, .crafter-card-tile:focus-visible { transform: translateY(-3px); border-color: var(--tone); }
 .crafter-card-tile i { font-size: 22px; color: var(--tone); margin-bottom: auto; }
 .crafter-card-tile strong { font-size: 15px; }
-.crafter-card-tile small { font-size: 11px; color: var(--o-mu); line-height: 1.35; }
+.crafter-card-tile small { font-size: 12px; color: var(--o-mu); line-height: 1.35; }
 
 /* 자리비움 안내 (작게, 반투명) */
 .crafter-away {
@@ -372,7 +372,7 @@ html.crafter-reduce-motion *::after {
 
 /* 접속 상태 */
 .crafter-conn { cursor: default; gap: 4px; font-variant-numeric: tabular-nums; }
-.crafter-conn small { color: var(--o-mu); font-size: 10px; }
+.crafter-conn small { color: var(--o-mu); font-size: 12px; }
 .crafter-conn__sep { width: 1px; height: 12px; margin: 0 4px; background: var(--o-bd); }
 .crafter-conn.lv-good > i:first-child { color: var(--crafter-good); }
 .crafter-conn.lv-fair > i:first-child { color: var(--crafter-fair); }
@@ -515,7 +515,7 @@ html.crafter-reduce-motion *::after {
   background: transparent; color: var(--o-tx); border: 1px solid var(--o-bd); border-radius: 999px;
   font-size: 13px; cursor: pointer; box-shadow: none; transition: background 0.12s, border-color 0.12s;
 }
-.crafter-chip small { color: var(--o-mu); font-size: 11px; }
+.crafter-chip small { color: var(--o-mu); font-size: 12px; }
 .crafter-chip__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--chip, #888); }
 .crafter-chip.is-on { border-color: var(--crafter-accent); background: color-mix(in srgb, var(--crafter-accent) 20%, transparent); }
 .crafter-chip.is-all.is-on { font-weight: 700; }
@@ -709,7 +709,7 @@ body.crafter-detached-host { margin: 0; overflow: hidden; background: var(--craf
 .crafter-wiki-tip strong { display: inline-block; margin-right: 6px; }
 .crafter-wiki-tip small { color: var(--o-mu); }
 .crafter-wiki-tip p { margin: 4px 0; }
-.crafter-wiki-tip span { color: var(--o-mu); font-size: 11px; }
+.crafter-wiki-tip span { color: var(--o-mu); font-size: 12px; }
 
 /* ═════════════ 단서 보드 ═════════════ */
 .crafter-clues .crafter-window__body { display: flex; flex-direction: column; }
@@ -743,8 +743,8 @@ body.crafter-detached-host { margin: 0; overflow: hidden; background: var(--craf
 .crafter-autocomplete__item:hover, .crafter-autocomplete__item.is-active { background: color-mix(in srgb, var(--crafter-accent) 22%, transparent); }
 .crafter-autocomplete__item code { min-width: 84px; color: var(--crafter-accent); background: none; border: none; }
 .crafter-autocomplete__item span { flex: 1; color: var(--o-mu); }
-.crafter-autocomplete__item em { font-style: normal; font-size: 10px; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--o-bd); color: var(--o-mu); }
-.crafter-autocomplete__hint { padding: 4px 10px; border-top: 1px solid var(--o-bd); color: var(--o-mu); font-size: 11px; }
+.crafter-autocomplete__item em { font-style: normal; font-size: 12px; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--o-bd); color: var(--o-mu); }
+.crafter-autocomplete__hint { padding: 4px 10px; border-top: 1px solid var(--o-bd); color: var(--o-mu); font-size: 12px; }
 
 /* ═════════════ 개인 메모장 ═════════════ */
 .crafter-note .crafter-window__head > i { display: none; }
@@ -779,7 +779,7 @@ body.crafter-detached-host { margin: 0; overflow: hidden; background: var(--craf
   background: var(--o-bg); color: var(--o-tx); border: 1px solid var(--o-bd); border-radius: var(--crafter-radius-lg); box-shadow: var(--crafter-shadow-lg);
   font: 13px var(--crafter-font);
 }
-.crafter-note-menu__label { padding: 4px 6px 2px; font-size: 11px; color: var(--o-mu); }
+.crafter-note-menu__label { padding: 4px 6px 2px; font-size: 12px; color: var(--o-mu); }
 .crafter-note-menu > button { width: 100%; height: 28px; margin: 0; padding: 0 8px; text-align: left; border: none; border-radius: var(--crafter-radius-sm); background: none; color: inherit; cursor: pointer; }
 .crafter-note-menu > button:hover, .crafter-note-menu > button.is-on { background: rgb(255 255 255 / 7%); }
 .crafter-note-menu__colors { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; padding: 2px 6px 6px; }
@@ -793,12 +793,12 @@ body.crafter-detached-host { margin: 0; overflow: hidden; background: var(--craf
 .crafter-noteslist__dot { flex: 0 0 10px; width: 10px; height: 10px; border-radius: 3px; background: var(--dot, var(--o-mu)); }
 .crafter-noteslist h4 { margin: 12px 0 2px; font-size: 12px; color: var(--o-mu); font-weight: 700; }
 .crafter-noteslist h4 small { font-weight: 400; }
-.crafter-noteslist__share { color: var(--o-mu); font-size: 11px; }
+.crafter-noteslist__share { color: var(--o-mu); font-size: 12px; }
 .crafter-noteslist .crafter-icon-btn { width: 26px; height: 26px; }
 .crafter-noteslist .crafter-icon-btn:hover { color: var(--crafter-accent); border-color: var(--crafter-accent); }
 .crafter-noteslist .crafter-icon-btn.is-danger:hover { color: var(--crafter-x); border-color: var(--crafter-x); }
-.crafter-note__share { font-size: 11px; opacity: 0.6; }
-.crafter-note__owner { font-size: 11px; opacity: 0.7; white-space: nowrap; }
+.crafter-note__share { font-size: 12px; color: var(--crafter-text-muted); }
+.crafter-note__owner { font-size: 12px; color: var(--crafter-text-muted); white-space: nowrap; }
 .crafter-note__title.is-readonly { display: flex; align-items: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .crafter-note.is-readonly .crafter-note__text { cursor: default; }
 .crafter-noteslist__name { flex: 1; }
@@ -811,7 +811,7 @@ body.crafter-detached-host { margin: 0; overflow: hidden; background: var(--craf
 .crafter-imgpick__thumb { position: relative; }
 .crafter-imgpick__thumb button {
   position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; margin: 0; padding: 0; border: none; border-radius: 50%;
-  background: var(--o-bg); color: var(--o-tx); box-shadow: 0 0 0 1px var(--o-bd); font-size: 11px; cursor: pointer;
+  background: var(--o-bg); color: var(--o-tx); box-shadow: 0 0 0 1px var(--o-bd); font-size: 12px; cursor: pointer;
 }
 .crafter-imgpick__thumb button:hover { background: var(--crafter-x); color: #fff; }
 .crafter-imgpick__add {
@@ -833,7 +833,7 @@ body.crafter-detached-host { margin: 0; overflow: hidden; background: var(--craf
 .crafter-diag ul { list-style: none; margin: 0; padding: 0; }
 .crafter-diag li { display: grid; grid-template-columns: 18px 1fr; column-gap: 6px; padding: 3px 0; font-size: 12px; border-bottom: 1px dashed rgb(127 127 127 / 15%); }
 .crafter-diag li.fail { background: color-mix(in srgb, var(--crafter-danger) 8%, transparent); }
-.crafter-diag__detail { grid-column: 2; opacity: 0.7; font-size: 11px; }
+.crafter-diag__detail { grid-column: 2; color: var(--crafter-text-muted); font-size: 12px; }
 
 .crafter-intro__list { list-style: none; margin: 12px 0 16px; padding: 0; text-align: left; display: grid; gap: 8px; max-width: 420px; }
 .crafter-intro__list li { display: flex; gap: 10px; align-items: flex-start; }
@@ -847,7 +847,7 @@ body.crafter-detached-host { margin: 0; overflow: hidden; background: var(--craf
 .crafter-presets label { font-weight: 700; white-space: nowrap; }
 .crafter-presets select { flex: 1 1 140px; min-width: 120px; height: 28px; }
 .crafter-presets > button { width: auto; flex: 0 0 auto; height: 28px; padding: 0 10px; line-height: 26px; font-size: 12px; margin: 0; }
-.crafter-presets__desc { flex-basis: 100%; margin: 2px 0 0; opacity: 0.75; font-size: 11px; }
+.crafter-presets__desc { flex-basis: 100%; margin: 2px 0 0; color: var(--crafter-text-muted); font-size: 12px; }
 
 /* 백업 항목 목록 */
 .crafter-backup-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; max-height: 300px; overflow: auto; }
@@ -856,8 +856,8 @@ body.crafter-detached-host { margin: 0; overflow: hidden; background: var(--craf
 .crafter-backup-list li label:hover { border-color: var(--crafter-accent); }
 .crafter-backup-list li.is-disabled { opacity: 0.5; }
 .crafter-backup-list input { margin-top: 3px; flex: 0 0 auto; }
-.crafter-backup-list em { font-style: normal; font-size: 11px; opacity: 0.7; }
-.crafter-backup-list small { display: block; font-size: 11px; opacity: 0.75; line-height: 1.4; }
+.crafter-backup-list em { font-style: normal; font-size: 12px; color: var(--crafter-text-muted); }
+.crafter-backup-list small { display: block; font-size: 12px; color: var(--crafter-text-muted); line-height: 1.4; }
 .crafter-backup-import { max-width: 520px; }
 .crafter-backup-import .crafter-backup-list { max-height: 50vh; }
 
@@ -881,8 +881,8 @@ body.crafter-detached-host { margin: 0; overflow: hidden; background: var(--craf
 .crafter-diag-pop__list { list-style: none; margin: 6px 0; padding: 0; overflow: auto; display: grid; gap: 4px; }
 .crafter-diag-pop__list li { display: flex; gap: 8px; font-size: 12px; padding: 5px 8px; border-radius: var(--crafter-radius-sm); background: color-mix(in srgb, var(--crafter-danger) 10%, transparent); }
 .crafter-diag-pop__list li > i { color: var(--crafter-poor); margin-top: 2px; }
-.crafter-diag-pop__list small { display: block; color: var(--o-mu); font-size: 11px; }
-.crafter-diag-pop__hint { margin: 6px 0; font-size: 11px; color: var(--o-mu); }
+.crafter-diag-pop__list small { display: block; color: var(--o-mu); font-size: 12px; }
+.crafter-diag-pop__hint { margin: 6px 0; font-size: 12px; color: var(--o-mu); }
 .crafter-diag-pop footer { display: flex; gap: 6px; justify-content: flex-end; }
 .crafter-diag-pop footer button { width: auto; flex: 0 0 auto; height: 28px; padding: 0 10px; font-size: 12px; margin: 0; }
 .crafter-diag-pop footer .is-primary { background: var(--crafter-accent); color: var(--crafter-accent-text); border: 0; font-weight: 700; }
@@ -896,7 +896,7 @@ body.crafter-detached-host { margin: 0; overflow: hidden; background: var(--craf
 .crafter-tour__bubble { position: fixed; width: 320px; padding: 14px 16px 12px; background: var(--o-bg); color: var(--o-tx);
   border: 1px solid var(--o-bd); border-radius: var(--crafter-radius-lg); box-shadow: var(--crafter-shadow-lg); transition: left 0.3s, top 0.3s, bottom 0.3s; }
 #crafter-tour.is-centered .crafter-tour__bubble { left: 50%; top: 50%; transform: translate(-50%, -50%); width: 380px; }
-.crafter-tour__count { font-size: 11px; color: var(--crafter-accent); font-weight: 700; letter-spacing: 0.05em; }
+.crafter-tour__count { font-size: 12px; color: var(--crafter-accent); font-weight: 700; letter-spacing: 0.05em; }
 .crafter-tour__bubble h3 { margin: 2px 0 6px; border: 0; font-size: 17px; }
 .crafter-tour__bubble p { margin: 0 0 12px; font-size: 13px; line-height: 1.6; color: var(--o-mu); }
 .crafter-tour__bubble footer { display: flex; align-items: center; gap: 6px; }
@@ -911,15 +911,15 @@ body.crafter-detached-host { margin: 0; overflow: hidden; background: var(--craf
 .crafter-seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--o-bd); border-radius: var(--crafter-radius); overflow: hidden; }
 .crafter-seg button { width: auto; flex: 0 0 auto; margin: 0; height: 26px; padding: 0 10px; font-size: 12px; border: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; }
 .crafter-seg button.is-active { background: color-mix(in srgb, var(--crafter-accent) 30%, transparent); font-weight: 700; }
-.crafter-dice__since, .crafter-dice__hint { margin: 6px 0; font-size: 11px; opacity: 0.7; }
+.crafter-dice__since, .crafter-dice__hint { margin: 6px 0; font-size: 12px; color: var(--crafter-text-muted); }
 .crafter-dice__awards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
 .crafter-dice__awards > div { padding: 8px 10px; border-radius: var(--crafter-radius-lg); font-size: 18px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .crafter-dice__awards strong { font-size: 14px; }
-.crafter-dice__awards small { flex-basis: 100%; font-size: 11px; opacity: 0.75; }
+.crafter-dice__awards small { flex-basis: 100%; font-size: 12px; color: var(--crafter-text-muted); }
 .crafter-dice__awards .is-lucky { background: color-mix(in srgb, var(--crafter-success) 15%, transparent); border: 1px solid color-mix(in srgb, var(--crafter-success) 40%, transparent); }
 .crafter-dice__awards .is-cursed { background: color-mix(in srgb, var(--crafter-danger) 12%, transparent); border: 1px solid color-mix(in srgb, var(--crafter-danger) 35%, transparent); }
 .crafter-dice__table { width: 100%; border-collapse: collapse; margin: 6px 0; }
-.crafter-dice__table th { font-size: 11px; font-weight: 600; opacity: 0.7; text-align: left; padding: 4px; border-bottom: 1px solid rgb(127 127 127 / 30%); }
+.crafter-dice__table th { font-size: 12px; font-weight: 600; color: var(--crafter-text-muted); text-align: left; padding: 4px; border-bottom: 1px solid rgb(127 127 127 / 30%); }
 .crafter-dice__table td { padding: 6px 4px; border-bottom: 1px dashed rgb(127 127 127 / 18%); vertical-align: middle; }
 .crafter-dice__name { border-left: 3px solid var(--user-color, #888); padding-left: 6px; font-weight: 600; }
 .crafter-dice__table small.is-up { color: var(--crafter-good); }
@@ -958,7 +958,7 @@ body.crafter-detached-host { margin: 0; overflow: hidden; background: var(--craf
   border-top: 2px solid var(--user-color, var(--crafter-accent)); text-align: center; color: var(--crafter-recap-text); white-space: nowrap;
   font-family: var(--crafter-font-display); }
 .crafter-stage__plate strong { display: block; font-size: 22px; letter-spacing: 0.06em; text-shadow: 0 2px 8px rgb(0 0 0 / 70%); }
-.crafter-stage__plate small { font-size: 11px; opacity: 0.7; letter-spacing: 0.1em; }
+.crafter-stage__plate small { font-size: 12px; color: var(--crafter-text-muted); letter-spacing: 0.1em; }
 .crafter-stage__actor.is-back .crafter-stage__plate { opacity: 0.5; }
 #crafter-stage-btn.is-live { border-color: var(--crafter-recap); box-shadow: 0 0 0 2px color-mix(in srgb, var(--crafter-gold) 35%, transparent), 0 2px 8px rgb(0 0 0 / 30%); }
 .crafter-stage-menu { flex-direction: column; gap: 4px; min-width: 200px; max-height: 60vh; overflow: auto; }
@@ -967,7 +967,7 @@ body.crafter-detached-host { margin: 0; overflow: hidden; background: var(--craf
 .crafter-stage-menu button:hover { border-color: var(--crafter-accent); }
 .crafter-stage-menu button.is-on { border-color: var(--crafter-recap); }
 .crafter-stage-menu img { width: 34px; height: 34px; object-fit: cover; object-position: top; border-radius: var(--crafter-radius-sm); border: 0; }
-.crafter-stage-menu em { margin-left: auto; font-style: normal; font-size: 11px; color: var(--crafter-recap); }
+.crafter-stage-menu em { margin-left: auto; font-style: normal; font-size: 12px; color: var(--crafter-recap); }
 .crafter-stage-menu__empty { margin: 4px; font-size: 12px; color: var(--o-mu); }
 
 /* ═════════════ 지난 이야기 ═════════════ */
@@ -1026,10 +1026,10 @@ html.crafter-reduce-motion .crafter-recap__para { animation: crafter-credit-fade
 .cc-section { padding: 12px 16px; border-bottom: 1px solid var(--crafter-border); }
 .cc-section h4 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 10px; font-size: 13px; font-weight: 700; }
 .cc-section h4 i { color: var(--crafter-accent); }
-.cc-section h4 small { font-weight: 400; font-size: 11px; color: var(--crafter-text-muted); }
+.cc-section h4 small { font-weight: 400; font-size: 12px; color: var(--crafter-text-muted); }
 .cc-row { display: grid; grid-template-columns: 140px 1fr; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 13px; }
 .cc-row > span { color: var(--crafter-text-muted); }
-.cc-hint { margin: 4px 0 8px; font-size: 11.5px; color: var(--crafter-text-muted); line-height: 1.5; }
+.cc-hint { margin: 4px 0 8px; font-size: 12px; color: var(--crafter-text-muted); line-height: 1.5; }
 .cc-muted { color: var(--crafter-text-muted); }
 :where(.cc-ui, .crafter-panel, .crafter-window) button.cc-link { height: auto; padding: 0; border: 0; background: none; color: var(--crafter-accent); text-decoration: underline; font-size: inherit; }
 :where(.cc-ui) button.cc-icon { width: 28px; padding: 0; background: none; border-color: transparent; color: var(--crafter-text-muted); }
@@ -1040,7 +1040,7 @@ html.crafter-reduce-motion .crafter-recap__para { animation: crafter-credit-fade
 .cc-card__head input[type=number] { width: 64px; }
 .cc-card__head input[type=text] { flex: 1; }
 .cc-table { width: 100%; border-collapse: collapse; margin: 4px 0; }
-.cc-table th { font-size: 11px; font-weight: 500; color: var(--crafter-text-muted); text-align: left; padding: 2px 4px; }
+.cc-table th { font-size: 12px; font-weight: 500; color: var(--crafter-text-muted); text-align: left; padding: 2px 4px; }
 .cc-table td { padding: 2px 4px; }
 .cc-table input, .cc-table select { width: 100%; }
 .cc-table td:nth-child(2), .cc-table td:nth-child(3) { width: 72px; }
@@ -1059,7 +1059,7 @@ html.crafter-reduce-motion .crafter-recap__para { animation: crafter-credit-fade
 .cc-token { display: grid; grid-template-columns: 1fr 30px 78px; align-items: center; gap: 6px; font-size: 12px; }
 .cc-token > span { color: var(--crafter-text-muted); }
 .cc-token input[type=color] { width: 30px; height: 26px; padding: 0; border: 1px solid var(--crafter-border); border-radius: var(--crafter-radius-sm); background: none; }
-.cc-token__hex { font-family: ui-monospace, monospace; font-size: 11px !important; }
+.cc-token__hex { font-family: ui-monospace, monospace; font-size: 12px !important; }
 .cc-token--wide { grid-column: 1 / -1; grid-template-columns: 140px 1fr 48px; }
 .cc-token--wide select { grid-column: 2 / -1; }
 .cc-token output { text-align: right; font-variant-numeric: tabular-nums; color: var(--crafter-text-muted); }
@@ -1205,4 +1205,4 @@ html.crafter-reduce-motion .crafter-recap__para { animation: crafter-credit-fade
 .crafter-scenedef__group:last-child { border-bottom: 0; }
 .crafter-scenedef__group input { margin: 3px 0 0; }
 .crafter-scenedef__group span { display: flex; flex-direction: column; }
-.crafter-scenedef__group small { color: var(--crafter-text-muted); font-size: 11.5px; }
+.crafter-scenedef__group small { color: var(--crafter-text-muted); font-size: 12px; }

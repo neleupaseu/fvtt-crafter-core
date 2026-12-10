@@ -515,6 +515,8 @@ function drawStrings() {
     const a = endPoint(from, cards);
     if (a && p) out.push(stringSVG(curvePath(a, { x: (a.x + p.x) / 2, y: (a.y + p.y) / 2 + 22 }, p), color, { cls, hit: false }));
   };
+  // 끝 신호를 못 받은 남의 실(연결이 끊기는 등)은 잠시 뒤 지운다
+  for (const [uid, d] of remoteDraw) if (Date.now() - (d.t ?? 0) > 8000) remoteDraw.delete(uid);
   for (const [uid, d] of remoteDraw) ghost(d.from, d.p, d.color, `is-drawing is-remote u-${uid}`);
   if (drawing?.moved) ghost(drawing.from, drawing.p, drawing.color, "is-drawing");
   const gh = out.join("");
@@ -560,7 +562,7 @@ function onLive(p, { senderId }) {
     if (p.op === "here" && root) emitSocket("boardLive", { op: "ping" }, { local: false, recipients: [senderId] });
   } else if (p.op === "bye") { viewers.delete(senderId); remoteDraw.delete(senderId); }
   else if (p.op === "move") overrides.set(p.id, { x: p.x, y: p.y, t: Date.now(), remote: true });
-  else if (p.op === "draw") remoteDraw.set(senderId, { from: p.from, p: p.p, color: p.color });
+  else if (p.op === "draw") remoteDraw.set(senderId, { from: p.from, p: p.p, color: p.color, t: Date.now() });
   else if (p.op === "drawEnd") remoteDraw.delete(senderId);
   else if (p.op === "pluck") sway.pluck(p.id, p.power ?? 7);
   else if (p.op === "grab") lifted.add(p.id);
@@ -1387,6 +1389,8 @@ export const boardFeature = {
     Hooks.on(storeHook(STORE), () => { cache = null; if (root) scheduleRender(); });
     onSocket("boardLive", onLive);
     setInterval(() => { if (root) live({ op: "here" }, true); }, 30000);
+    setInterval(() => { if (root && remoteDraw.size) scheduleRender(); }, 4000);
+    Hooks.on("userConnected", (user, on) => { if (!on) { remoteDraw.delete(user.id); viewers.delete(user.id); if (root) scheduleRender(); } });
   },
   enable() { whenReady(() => { mountButton(); setTimeout(mountButton, 1200); }); },
   disable() {

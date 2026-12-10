@@ -343,5 +343,5 @@ function renderBreak() {
   };
   clearInterval(breakTimer);
   tick();
-  if (end - serverNow() > 0) breakTimer = setInterval(tick, 250);
+  if (end - serverNow() > 0) breakTimer = setInterval(tick, 500);
 }

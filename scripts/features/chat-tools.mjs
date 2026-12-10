@@ -37,11 +37,19 @@ function watchChatInput() {
   if (observer) return;
   const run = () => { scheduled = false; decorateInputs(); };
   const ours = n => n.nodeType === 1 && (n.closest?.(".crafter-typing, .crafter-chat-gear, .crafter-center, #crafter-dock, #crafter-toasts, .crafter-handout"));
+  const kick = () => { if (!scheduled) { scheduled = true; requestAnimationFrame(run); } };
   observer = new MutationObserver(records => {
     if (records.every(r => ours(r.target))) return;
-    if (!scheduled) { scheduled = true; requestAnimationFrame(run); }
+    kick();
   });
-  observer.observe(document.body, { childList: true, subtree: true });
+  // 화면 전체(보드 드래그, 토큰 HUD 등)를 지켜보면 낭비라서, 채팅 입력란이 생기는 곳만 본다:
+  // 사이드바·채팅 알림 영역은 안쪽까지, body는 새 창(팝아웃 채팅)이 붙는지만.
+  observer.observe(document.body, { childList: true });
+  for (const sel of ["#sidebar", "#chat-notifications", "#ui-right"]) {
+    const el = document.querySelector(sel);
+    if (el) observer.observe(el, { childList: true, subtree: true });
+  }
+  for (const h of ["renderChatLog", "renderChatPopout", "renderChatInput", "collapseSidebar", "changeSidebarTab"]) Hooks.on(h, kick);
   decorateInputs();
 }
 
