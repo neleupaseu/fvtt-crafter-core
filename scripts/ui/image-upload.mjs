@@ -54,3 +54,27 @@ export function logDrag(where, ev, accepted) {
   console.info(`crafter-core | 끌기 ${ev.type} (${where})`, { 받음: accepted, 종류: [...(ev.dataTransfer?.types ?? [])],
     대상: t?.id ? `#${t.id}` : (t?.className?.baseVal ?? t?.className ?? t?.tagName), 이미막힘: ev.defaultPrevented });
 }
+
+/**
+ * 클립보드에서 그림 읽기 (비동기 Clipboard API).
+ * Foundry는 Ctrl+V를 자기 단축키(복사한 토큰 붙여넣기)로 먼저 처리하면서 브라우저 기본 붙여넣기를 막아,
+ * 글 쓰는 칸 밖에서는 paste 이벤트가 오지 않는다. 그래서 키를 누를 때 클립보드를 직접 읽는다.
+ * 권한이 없거나 읽을 수 없으면 빈 결과.
+ */
+export async function readClipboardImages() {
+  const out = { files: [], urls: [] };
+  try {
+    if (!navigator.clipboard?.read) return out;
+    for (const item of await navigator.clipboard.read()) {
+      const t = item.types.find(x => x.startsWith("image/"));
+      if (t) { const b = await item.getType(t); out.files.push(new File([b], `clipboard.${t.split("/")[1] || "png"}`, { type: t })); continue; }
+      if (!out.files.length && item.types.includes("text/plain")) {
+        const s = (await (await item.getType("text/plain")).text()).trim();
+        if (isImageUrl(s)) out.urls.push(s);
+      }
+    }
+  } catch (err) { console.info("crafter-core | 클립보드를 읽지 못했어요(권한 또는 그림 아님).", err?.message ?? err); }
+  return out;
+}
+export const isPasteKey = ev => (ev.ctrlKey || ev.metaKey) && !ev.altKey && !ev.shiftKey && ev.code === "KeyV";
+export const isTyping = t => !!t?.closest?.("input, textarea, select, [contenteditable=''], [contenteditable='true'], .ProseMirror, prose-mirror");

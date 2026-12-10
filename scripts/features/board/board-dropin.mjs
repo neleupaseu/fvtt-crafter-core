@@ -1,5 +1,5 @@
 import { registerBoardPart, board, createCard } from "./board.mjs";
-import { uploadImage, imagesFrom, logDrag } from "../../ui/image-upload.mjs";
+import { uploadImage, imagesFrom, logDrag, readClipboardImages, isPasteKey, isTyping } from "../../ui/image-upload.mjs";
 
 /**
  * 그림 바로 붙이기: 수사 보드에
@@ -88,7 +88,19 @@ function bind(root) {
   win.addEventListener("dragenter", onDragOver, true);
   win.addEventListener("dragover", onDragOver, true);
   win.addEventListener("drop", onDrop, true);
-  // 붙여넣기: 보드가 열려 있고 마우스가 보드 위에 있거나 초점이 보드 안에 있을 때
+  // 붙여넣기: 보드가 열려 있고 마우스가 보드 위에 있거나 초점이 보드 안에 있을 때.
+  // 브라우저 paste 이벤트가 오면 그걸 쓰고, Foundry가 Ctrl+V를 가로채 paste가 안 오면 키를 누를 때 클립보드를 직접 읽는다.
+  let pastedAt = 0;
+  const onPasteKey = async ev => {
+    if (!isPasteKey(ev) || ev.repeat || !board.root?.isConnected || isTyping(ev.target) || ev.target?.closest?.(".cb-modal")) return;
+    if (!last && !root.contains(doc.activeElement)) return;
+    const at = last ?? centerPoint(), t0 = Date.now();
+    const got = await readClipboardImages();
+    if (pastedAt >= t0 || (!got.files.length && !got.urls.length)) return;
+    pastedAt = Date.now();
+    await place(got, at);
+  };
+  win.addEventListener("keydown", onPasteKey, true);
   const onPaste = async ev => {
     if (!board.root?.isConnected) return;
     if (editable(ev.target) || ev.target?.closest?.(".cb-modal")) return;
@@ -97,11 +109,13 @@ function bind(root) {
     if (!got.files.length && !got.urls.length) return;
     ev.preventDefault();
     ev.stopImmediatePropagation();
+    pastedAt = Date.now();
     await place(got, last ?? centerPoint());
   };
   doc.addEventListener("paste", onPaste, true);
   root._dropinOff = () => {
     doc.removeEventListener("paste", onPaste, true);
+    win.removeEventListener("keydown", onPasteKey, true);
     win.removeEventListener("dragenter", onDragOver, true);
     win.removeEventListener("dragover", onDragOver, true);
     win.removeEventListener("drop", onDrop, true);

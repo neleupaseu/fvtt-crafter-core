@@ -1489,3 +1489,18 @@ html.crafter-reduce-motion .cb-propitem, html.crafter-reduce-motion .cb-typewrit
 .crafter-board-window.is-slashing .cb-viewport { cursor: crosshair; }
 .crafter-board-window .cs-line.is-slashed .cs-base { opacity: 0.25; }
 .crafter-board .cb-pointerbar { bottom: 28px; }   /* 아래 설명 글씨 자리 */
+
+/* 서랍 앞판: 윗면 띠(.cb-lip) 아래로 앞판 겉면이 이어져 창 아래까지 채운다(손잡이 아래가 검은 빈칸으로 잘려 보이지 않게).
+ * 띠와 같이 --pull만큼 내려오고, 아래로 갈수록 어두워져 깊이감을 준다. */
+.cb-lipface {
+  position: absolute; left: 14px; right: 14px; top: calc(var(--cabtop-h) + 24px); height: 100%; z-index: 2; pointer-events: none;
+  transform: translateY(var(--pull, 0px));
+  background: linear-gradient(to bottom, rgb(0 0 0 / 0%), rgb(0 0 0 / 30%) 120px, rgb(0 0 0 / 70%) 320px), linear-gradient(to bottom, #6c7459, #5a614a);
+  box-shadow: inset 0 0 0 2px #15130f;
+}
+.has-art-cab-top .cb-lipface {
+  left: 4.6%; right: 4.6%; top: calc(var(--cabtop-h) + 20px);
+  background: linear-gradient(to bottom, rgb(0 0 0 / 0%), rgb(0 0 0 / 15%) 260px, rgb(0 0 0 / 70%) 420px, rgb(0 0 0 / 85%) 700px), var(--cb-art-drawer) center top / 100% auto no-repeat, #4f5541;
+  box-shadow: none;
+}
+.cb-tray__box.is-smooth .cb-lipface { transition: transform 0.7s cubic-bezier(.2, .7, .2, 1); }

@@ -1,4 +1,4 @@
-import { uploadImage, imagesFrom, logDrag } from "../ui/image-upload.mjs";
+import { uploadImage, imagesFrom, logDrag, readClipboardImages, isPasteKey, isTyping } from "../ui/image-upload.mjs";
 import { esc, briefInfo } from "../ui/overlay.mjs";
 import { isEnabled } from "./registry.mjs";
 import { handleImages } from "./chat-images.mjs";
@@ -60,11 +60,36 @@ async function onDrop(ev) {
   if (!got.files.length && !got.urls.length) return;
   ev.preventDefault();
   ev.stopPropagation();
-  if (game.user.isGM) return placeTiles(got, toWorld(ev.clientX, ev.clientY));
+  await useImages(got, ev);
+}
+
+/* 붙여넣기: 마우스가 장면 위에 있을 때 Ctrl+V → GM은 그 자리에 타일, 플레이어는 채팅·핸드아웃.
+ * Foundry가 Ctrl+V(복사한 토큰 붙여넣기)를 먼저 처리하며 paste 이벤트를 막으므로, 키를 누를 때 클립보드를 직접 읽는다.
+ * 클립보드에 그림이 없으면 아무것도 하지 않아 Foundry 붙여넣기는 그대로 된다. */
+let pointer = null, pastedAt = 0;
+window.addEventListener("pointermove", ev => { pointer = { clientX: ev.clientX, clientY: ev.clientY }; }, { capture: true, passive: true });
+async function useImages(got, at) {
+  if (game.user.isGM) return placeTiles(got, toWorld(at.clientX, at.clientY));
   const items = got.files.length ? got.files : got.urls;
   if (isEnabled("chat-images")) return handleImages(items);
   ui.notifications.info("장면에 그림을 붙이는 건 GM만 할 수 있어요. 채팅 이미지 기능을 켜면 채팅이나 핸드아웃으로 보낼 수 있어요.");
 }
+window.addEventListener("keydown", async ev => {
+  if (!on || !isPasteKey(ev) || ev.repeat || isTyping(ev.target) || !pointer || !onCanvas(pointer)) return;
+  const at = pointer, t0 = Date.now();
+  const got = await readClipboardImages();
+  if (pastedAt >= t0 || (!got.files.length && !got.urls.length)) return;
+  pastedAt = Date.now();
+  await useImages(got, at);
+}, true);
+window.addEventListener("paste", async ev => {
+  if (!on || isTyping(ev.target) || !pointer || !onCanvas(pointer)) return;
+  const got = imagesFrom(ev.clipboardData);
+  if (!got.files.length && !got.urls.length) return;
+  ev.preventDefault();
+  pastedAt = Date.now();
+  await useImages(got, pointer);
+}, true);
 
 // 기능이 꺼져 있어도 진단 기록은 남도록, 불러오는 즉시 창 전체(capture)에 건다
 window.addEventListener("dragenter", onDragOver, true);

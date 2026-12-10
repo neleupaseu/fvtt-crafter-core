@@ -254,7 +254,7 @@ function openContainer(id) {
         ${isPile ? "" : `<button type="button" data-rename title="이름표 바꾸기"><i class="fa-solid fa-tag"></i></button>`}
         <button type="button" data-close title="닫기"><i class="fa-solid fa-xmark"></i></button>
       </header>
-      <div class="cb-tray__box">${isPile ? "" : `<div class="cb-cabtop" aria-hidden="true"></div>`}<div class="cb-tray__inner"><div class="cb-tray__files"></div></div>${isPile ? "" : `<div class="cb-lip" aria-hidden="true"><i></i></div>`}</div>
+      <div class="cb-tray__box">${isPile ? "" : `<div class="cb-cabtop" aria-hidden="true"></div>`}<div class="cb-tray__inner"><div class="cb-tray__files"></div></div>${isPile ? "" : `<div class="cb-lipface" aria-hidden="true"></div><div class="cb-lip" aria-hidden="true"><i></i></div>`}</div>
       <p class="cb-tray__hint">${isPile
         ? "책상에 눕혀 쌓은 서류철이에요. 누르면 펼치고, 창 안에서 끌면 순서를 바꾸고, 창 밖으로 끌어 놓으면 보드에 꺼내 붙여요."
         : "휠을 굴리거나 바탕을 위아래로 끌면 서랍이 열리고 닫혀요(창 밖에서도 돼요). 파일을 누르면 펼치고, 창 안에서 끌면 순서를 바꾸고, 창 밖으로 끌어 놓으면 보드에 꺼내 붙여요. 이름표를 꾹 누르면 자리를 옮겨요. Esc로 닫아요."}</p>
