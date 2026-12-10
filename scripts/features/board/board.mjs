@@ -1053,7 +1053,7 @@ function startTag(ev, id) {
 
 async function cutLink(id) {
   const links = board.items().filter(i => i.kind === "link");
-  const gone = new Set([id]);
+  const gone = new Set([id].flat());
   let grew = true;
   while (grew) { grew = false; for (const l of links) if (!gone.has(l.id) && [l.a, l.b].some(e => gone.has(parseEnd(e).link))) { gone.add(l.id); grew = true; } }
   return saveMany([...gone].map(g => ({ op: "remove", id: g })));
@@ -1062,6 +1062,7 @@ async function cutLink(id) {
 /* ───────── 끌기: 카드 이동, 실 긋기, 화면 이동 ───────── */
 
 function onPointerDown(ev) {
+  if (ev.button === 2 && !ev.target.closest(".cb-menu, .cb-modal, .cb-toolbar, .cb-viewers, .cb-overlay")) return startSlash(ev);
   if (ev.button !== 0 && ev.button !== 1) return;
   const t = ev.target;
   if (t.closest(".cb-menu, .cb-modal, .cb-toolbar, .cb-viewers, .cb-overlay")) return;
@@ -1083,6 +1084,69 @@ function onPointerDown(ev) {
   if (ev.shiftKey && ev.button === 0) return startBand(ev);
   if (selected.size) { selected.clear(); scheduleRender(); }
   startPan(ev);
+}
+
+/* 오른쪽 단추를 누른 채 그으면 지나간 길에 닿은 실이 끊긴다. 끌지 않고 떼면 원래대로 오른쪽 클릭 메뉴. */
+let slashed = 0, rightHeld = false, pendingMenu = null, replaying = false;
+/** macOS·Linux는 오른쪽 단추를 누르는 순간 메뉴 이벤트가 오므로, 누르고 있는 동안 온 메뉴는 뗄 때까지 미룬다 */
+function holdMenu(ev) {
+  if (replaying || !rightHeld) return;
+  ev.preventDefault();
+  ev.stopPropagation();
+  pendingMenu = { target: ev.target, x: ev.clientX, y: ev.clientY };
+}
+function startSlash(ev) {
+  const doc = root.ownerDocument;
+  rightHeld = true; pendingMenu = null;
+  const sx = ev.clientX, sy = ev.clientY;
+  let on = false, last = { x: sx, y: sy }, trail = null, lines = null;
+  const gone = new Set();
+  // 실을 화면 좌표의 꺾은선으로 (시작할 때 한 번)
+  const sample = () => [...root.querySelectorAll(".cs-line[data-link]")].map(g => {
+    const l = board.item(g.dataset.link), path = g.querySelector(".cs-base") ?? g.querySelector("path");
+    if (!l || !path?.getTotalLength || !mayEdit(l, "remove")) return null;
+    const L = path.getTotalLength(), m = path.getScreenCTM(), n = Math.max(2, Math.ceil(L * view.s / 8));
+    const pts = [];
+    for (let i = 0; i <= n; i++) { const p = path.getPointAtLength(L * i / n); pts.push({ x: p.x * m.a + p.y * m.c + m.e, y: p.x * m.b + p.y * m.d + m.f }); }
+    return { id: l.id, el: g, pts };
+  }).filter(Boolean);
+  const cross = (a, b, c, d) => {
+    const o = (p, q, r) => Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x));
+    return o(a, b, c) !== o(a, b, d) && o(c, d, a) !== o(c, d, b);
+  };
+  track(ev, e => {
+    const q = { x: e.clientX, y: e.clientY };
+    if (!on) {
+      if (Math.hypot(q.x - sx, q.y - sy) < 6) return;
+      on = true; lines = sample();
+      root.classList.add("is-slashing");
+      trail = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
+      trail.setAttribute("class", "cb-slash");
+      trail.innerHTML = `<polyline points="${sx},${sy}"/>`;
+      doc.body.append(trail);
+    }
+    const pl = trail.firstElementChild;
+    pl.setAttribute("points", `${pl.getAttribute("points")} ${q.x},${q.y}`);
+    for (const l of lines) if (!gone.has(l.id)) for (let i = 1; i < l.pts.length; i++) if (cross(last, q, l.pts[i - 1], l.pts[i])) { gone.add(l.id); l.el.classList.add("is-slashed"); break; }
+    last = q;
+  }, () => {
+    root.classList.remove("is-slashing");
+    rightHeld = false;
+    const menu = pendingMenu;
+    pendingMenu = null;
+    if (!on) {
+      if (menu?.target.isConnected) {
+        replaying = true;
+        try { menu.target.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: menu.x, clientY: menu.y, button: 2 })); }
+        finally { replaying = false; }
+      }
+      return;
+    }
+    slashed = Date.now();
+    trail.classList.add("is-done");
+    setTimeout(() => trail.remove(), 250);
+    if (gone.size) cutLink([...gone]);
+  });
 }
 
 function track(ev, move, up) {
@@ -1483,8 +1547,10 @@ export function openBoard() {
   root.querySelector("[data-help]").addEventListener("click", () => openTutorial(root.querySelector(".crafter-board"), { fit: fitView }));
   vp.addEventListener("pointerdown", onPointerDown);
   vp.addEventListener("wheel", ev => { ev.preventDefault(); zoomAt(ev.clientX, ev.clientY, ev.deltaY < 0 ? 1.12 : 1 / 1.12); }, { passive: false });
+  vp.addEventListener("contextmenu", holdMenu, true);
   vp.addEventListener("contextmenu", ev => {
     ev.preventDefault();
+    if (Date.now() - slashed < 400) return;   // 오른쪽으로 그어 실을 끊은 직후에는 메뉴를 띄우지 않는다
     const el = ev.target.closest(".cb-card");
     const c = el && board.item(el.dataset.id);
     if (c) cardMenu(c, ev);

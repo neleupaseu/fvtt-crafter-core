@@ -23,7 +23,7 @@ const STEPS = [
   },
   {
     key: "string", title: "실로 단서 잇기", target: [".cb-cork"],
-    text: "카드의 <b>압정을 끌어</b> 다른 카드에 놓으면 빨간 실로 이어져요. 실 위를 오른쪽 클릭하면 색을 바꾸거나 라벨을 달 수 있어요.",
+    text: "카드의 <b>압정을 끌어</b> 다른 카드에 놓으면 빨간 실로 이어져요. 실 위를 오른쪽 클릭하면 색을 바꾸거나 라벨을 달 수 있어요. 오른쪽 단추를 누른 채 실을 가로질러 그으면 실이 끊겨요.",
     demo: `<div class="cb-tut__board is-full">${NOTE("is-a is-pinned")}${NOTE("is-c is-pinned")}
       <svg viewBox="0 0 300 170" class="cb-tut__string"><path d="M72 46 Q150 120 222 78"/></svg></div>${CUR}`
   },

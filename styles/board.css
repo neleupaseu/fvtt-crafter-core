@@ -1456,3 +1456,27 @@ html.crafter-reduce-motion .cb-propitem, html.crafter-reduce-motion .cb-typewrit
   padding: 10px 18px; border-radius: var(--crafter-radius); background: color-mix(in srgb, var(--crafter-surface) 92%, transparent); color: var(--crafter-text);
   font: 600 15px var(--crafter-font); box-shadow: var(--crafter-shadow-lg);
 }
+
+/* 종이 위 글씨는 언제나 진한 잉크색.
+ * Foundry 어두운 테마(body.theme-dark)는 input·textarea 등에 밝은 글자색과 color-scheme: dark를 더 높은 우선순위로 입혀서,
+ * 타자기 종이와 출력된 서류의 글씨가 흰색으로 바뀌어 안 보였다. 종이 영역만 밝은 색 체계로 고정하고 잉크색을 강제한다. */
+.cb-typer__sheet, .crafter-board-window .cb-paper { color-scheme: light; }
+.cb-typer__sheet, .cb-typer__sheet :is(span, b, label, div),
+.crafter-board-window .cb-typer__field :is(input, textarea),
+.crafter-board-window .cb-paper, .crafter-board-window .cb-paper :is(p, dd, dt, dl, h3, h4, b, strong, em, small, span, li, header, div, figcaption) {
+  color: var(--crafter-board-ink) !important; -webkit-text-fill-color: var(--crafter-board-ink);
+}
+.crafter-board-window .cb-typer__field :is(input, textarea)::placeholder { color: color-mix(in srgb, var(--crafter-board-ink) 45%, transparent) !important; -webkit-text-fill-color: color-mix(in srgb, var(--crafter-board-ink) 45%, transparent); }
+.cb-typer__sheet .cb-typer__head span, .crafter-board-window .cb-doc__head span { color: color-mix(in srgb, var(--crafter-board-ink) 70%, transparent) !important; -webkit-text-fill-color: color-mix(in srgb, var(--crafter-board-ink) 70%, transparent); }
+
+/* 그림 모드: 앞장이 종이 그림(텍스처)이면 뒤에 겹친 장도 같은 종이로. 뒤쪽일수록 어둡게 하는 명암은 그대로 */
+.has-art-paper .cb-notepad__under {
+  background: linear-gradient(color-mix(in srgb, #000 calc(100% - var(--shade, 88%)), transparent) 0 0), var(--cb-art-paper) left top / 256px 256px;
+}
+
+/* 오른쪽 단추로 그어 실 끊기 */
+.cb-slash { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 10000; pointer-events: none; overflow: visible; }
+.cb-slash polyline { fill: none; stroke: var(--crafter-danger); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 8 6; opacity: 0.85; }
+.cb-slash.is-done { opacity: 0; transition: opacity 0.25s; }
+.crafter-board-window.is-slashing .cb-viewport { cursor: crosshair; }
+.crafter-board-window .cs-line.is-slashed .cs-base { opacity: 0.25; }
