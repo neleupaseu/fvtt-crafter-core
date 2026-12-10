@@ -164,7 +164,6 @@
 .cb-toolbar > * { pointer-events: auto; }
 .crafter-board .cb-toolbar button { height: 30px; background: color-mix(in srgb, var(--crafter-surface) 88%, transparent); backdrop-filter: blur(6px); box-shadow: var(--crafter-shadow-sm); }
 .cb-toolbar__sep { width: 6px; }
-.cb-toolbar__hint { padding: 4px 8px; font-size: 11px; color: var(--crafter-text-muted); background: color-mix(in srgb, var(--crafter-bg) 70%, transparent); border-radius: var(--crafter-radius-sm); }
 .cb-viewers { position: absolute; right: 12px; top: 12px; z-index: 20; display: flex; gap: 4px; }
 .cb-viewer {
   display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; font-size: 12px; font-weight: 700; color: var(--crafter-text);
@@ -1021,3 +1020,171 @@
 .cb-drawer:not(:hover, .is-hover, .is-taking), .cb-pile:not(:hover, .is-hover), .cb-typewriter:not(:hover, .is-hover, .is-typing), .cb-plaque:not(:hover) { filter: brightness(0.78) saturate(0.85); }
 .has-art-plaque .cb-cork.surface-cork .cb-plaque:not(:hover) { filter: brightness(0.78) saturate(0.85) drop-shadow(0 4px 4px rgb(0 0 0 / 50%)); }
 .has-art-plaque .cb-cork.surface-cork .cb-plaque:hover { filter: brightness(1.07) var(--cb-hl) drop-shadow(0 4px 4px rgb(0 0 0 / 50%)); }
+
+/* ───────── 사용법 안내(튜토리얼) ───────── */
+.crafter-board .cb-help {
+  position: absolute; left: 12px; bottom: 12px; z-index: 20; width: 36px; height: 36px; padding: 0; border-radius: 50%; font-size: 16px; font-weight: 700;
+  background: color-mix(in srgb, var(--crafter-surface) 88%, transparent); color: var(--crafter-text); border: 1px solid var(--crafter-border); box-shadow: var(--crafter-shadow-sm); backdrop-filter: blur(6px);
+}
+.crafter-board .cb-help:hover { border-color: var(--crafter-accent); color: var(--crafter-accent); }
+.cb-tut { position: absolute; inset: 0; z-index: 70; }
+.cb-tut__spot {
+  position: absolute; border-radius: var(--crafter-radius); pointer-events: none;
+  box-shadow: 0 0 0 9999px rgb(0 0 0 / 58%), 0 0 0 2px var(--crafter-accent), 0 0 18px 4px color-mix(in srgb, var(--crafter-accent) 45%, transparent);
+  transition: left 0.35s var(--crafter-ease), top 0.35s var(--crafter-ease), width 0.35s var(--crafter-ease), height 0.35s var(--crafter-ease);
+}
+.cb-tut__card {
+  position: absolute; width: 332px; padding: 12px 16px 12px; display: grid; gap: 10px;
+  background: var(--crafter-surface); color: var(--crafter-text); border: 1px solid var(--crafter-border); border-radius: var(--crafter-radius); box-shadow: var(--crafter-shadow);
+  transition: left 0.35s var(--crafter-ease), top 0.35s var(--crafter-ease);
+}
+.cb-tut__head { display: flex; align-items: center; gap: 8px; }
+.cb-tut__count { font-size: 11px; color: var(--crafter-text-muted); font-variant-numeric: tabular-nums; }
+.cb-tut__title { flex: 1; font-size: 15px; }
+.crafter-board .cb-tut__head button { width: 28px; height: 28px; padding: 0; }
+.cb-tut__text { margin: 0; font-size: 12.5px; line-height: 1.6; }
+.cb-tut__text b { color: var(--crafter-accent); }
+.cb-tut__foot { display: flex; align-items: center; gap: 6px; }
+.crafter-board .cb-tut__foot button { height: 30px; padding: 0 10px; }
+.crafter-board .cb-tut__foot [data-tut-next] { border-color: var(--crafter-accent); background: color-mix(in srgb, var(--crafter-accent) 18%, var(--crafter-surface)); }
+.cb-tut__dots { flex: 1; display: flex; gap: 5px; }
+.cb-tut__dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--crafter-border); cursor: pointer; }
+.cb-tut__dots i.is-on { background: var(--crafter-accent); }
+
+/* 예시 장면: 300×170, 보드 그림을 그대로 쓴다 */
+.cb-tut__demo {
+  position: relative; width: 300px; height: 170px; overflow: hidden; border-radius: var(--crafter-radius-sm); --cb-tut-t: 4s;
+  background: var(--crafter-board-wall); box-shadow: inset 0 0 0 1px var(--crafter-border);
+}
+.has-art-wallpaper .cb-tut__demo { background: var(--cb-art-wallpaper) left top / 160px 160px repeat; }
+.cb-tut__demo i { font-style: normal; }
+.cb-tut__board { position: absolute; inset: 14px 20px; background: var(--crafter-board-cork); box-shadow: inset 0 0 0 4px var(--crafter-board-frame), 0 3px 6px rgb(0 0 0 / 45%); }
+.cb-tut__board.is-full { inset: 10px; }
+.has-art-cork .cb-tut__board { background: var(--cb-art-cork) left top / 256px 256px repeat; }
+.cb-tut__board.is-desk, .cb-tut__panel.is-desk { background: transparent; box-shadow: none; inset: 0; }
+.cb-tut__board.is-desk::after, .cb-tut__panel.is-desk::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 30px; background: var(--crafter-board-wood); }
+.has-art-desk :is(.cb-tut__board.is-desk, .cb-tut__panel.is-desk)::after { background: var(--cb-art-desk) center top / 300% auto no-repeat; }
+.cb-tut__note { position: absolute; width: 58px; height: 48px; background: var(--crafter-board-paper); box-shadow: 0 2px 4px rgb(0 0 0 / 45%); z-index: 2;
+  background-image: repeating-linear-gradient(to bottom, transparent 0 12px, color-mix(in srgb, var(--crafter-board-ink) 18%, transparent) 12px 13px); }
+.cb-tut__note.is-a { left: 30px; top: 18px; transform: rotate(-4deg); }
+.cb-tut__note.is-b { left: 132px; top: 56px; transform: rotate(3deg); }
+.cb-tut__note.is-c { left: 186px; top: 40px; transform: rotate(5deg); }
+.cb-tut__note.is-pinned::before { content: ""; position: absolute; left: 50%; top: -4px; width: 11px; height: 11px; margin-left: -5px; border-radius: 50%; background: var(--crafter-danger); box-shadow: 0 2px 2px rgb(0 0 0 / 50%); }
+.cb-tut__cur { position: absolute; left: 0; top: 0; z-index: 9; font-size: 19px; color: var(--crafter-board-white); filter: drop-shadow(0 0 1px #000) drop-shadow(0 2px 2px rgb(0 0 0 / 60%));
+  animation: var(--cur-anim, none) var(--cb-tut-t) ease-in-out infinite; }
+
+/* 1. 둘러보기: 확대 후 끌어 옮기기 */
+.cb-tut__mini.is-view { position: absolute; inset: 0; overflow: hidden; }
+.cb-tut__mini.is-view .cb-tut__board { transform-origin: 150px 85px; animation: cb-tut-zoom 4s ease-in-out infinite; }
+@keyframes cb-tut-zoom { 0%, 12% { transform: none; } 35%, 52% { transform: scale(1.4); } 75%, 88% { transform: translate(-36px, -14px) scale(1.4); } 100% { transform: none; } }
+[data-demo="view"] { --cur-anim: cb-tut-cur-view; }
+@keyframes cb-tut-cur-view { 0%, 52% { transform: translate(150px, 86px); } 15%, 32% { transform: translate(150px, 86px) rotate(-8deg); } 75%, 88% { transform: translate(114px, 72px); } 100% { transform: translate(150px, 86px); } }
+
+/* 2. 메모 붙이기 */
+.cb-tut__btn { position: absolute; left: 8px; top: 8px; z-index: 3; padding: 3px 8px; font-size: 11px; font-weight: 400; border-radius: var(--crafter-radius-sm); background: var(--crafter-surface); color: var(--crafter-text); border: 1px solid var(--crafter-border);
+  animation: cb-tut-press 4s infinite; }
+@keyframes cb-tut-press { 0%, 22%, 30%, 100% { transform: none; } 25% { transform: scale(0.9); border-color: var(--crafter-accent); } }
+.cb-tut__note.is-slam { left: 120px; top: 54px; animation: cb-tut-slam 4s infinite; }
+@keyframes cb-tut-slam { 0%, 28% { opacity: 0; transform: scale(1.7) rotate(-8deg); } 36% { opacity: 1; transform: scale(0.96) rotate(-3deg); } 40%, 88% { opacity: 1; transform: rotate(-3deg); } 100% { opacity: 0; transform: rotate(-3deg); } }
+[data-demo="add"] { --cur-anim: cb-tut-cur-add; }
+@keyframes cb-tut-cur-add { 0% { transform: translate(200px, 120px); } 20%, 28% { transform: translate(40px, 24px); } 40%, 100% { transform: translate(210px, 130px); } }
+
+/* 3. 실 잇기 */
+.cb-tut__string { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; overflow: visible; }
+.cb-tut__string path { fill: none; stroke: var(--crafter-danger); stroke-width: 2.2; stroke-dasharray: 230; stroke-dashoffset: 230; filter: drop-shadow(0 2px 1px rgb(0 0 0 / 45%)); animation: cb-tut-string 4s ease-in-out infinite; }
+@keyframes cb-tut-string { 0%, 18% { stroke-dashoffset: 230; opacity: 1; } 62%, 90% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+[data-demo="string"] { --cur-anim: cb-tut-cur-string; }
+@keyframes cb-tut-cur-string { 0% { transform: translate(110px, 120px); } 15%, 18% { transform: translate(64px, 32px); } 40% { transform: translate(150px, 92px); } 62%, 90% { transform: translate(220px, 52px); } 100% { transform: translate(110px, 120px); } }
+
+/* 4·5. 서랍·서류 더미: 왼쪽은 넣기, 오른쪽은 열기 */
+.cb-tut__pair { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; }
+.cb-tut__panel { position: relative; overflow: hidden; }
+.cb-tut__panel + .cb-tut__panel { box-shadow: inset 1px 0 0 color-mix(in srgb, var(--crafter-border) 80%, transparent); }
+.cb-tut__panel > span { position: absolute; left: 6px; top: 5px; z-index: 6; padding: 1px 6px; font-size: 10.5px; border-radius: var(--crafter-radius-sm); background: color-mix(in srgb, var(--crafter-surface) 85%, transparent); color: var(--crafter-text); }
+[data-demo="drawer"], [data-demo="pile"] { --cb-tut-t: 5s; }
+.cb-tut__drawer { position: absolute; left: 22px; top: 30px; width: 106px; height: 60px; background: var(--crafter-board-metal); box-shadow: inset 0 0 0 2px rgb(0 0 0 / 35%); }
+.cb-tut__drawer.is-2 { top: 94px; }
+.has-art-drawer .cb-tut__drawer { background: var(--cb-art-drawer) center / 100% 100% no-repeat; box-shadow: none; }
+.cb-tut__drawer:not(.is-2) { animation: cb-tut-bump 5s infinite; }
+@keyframes cb-tut-bump { 0%, 36%, 48%, 100% { transform: none; filter: none; } 40% { transform: translateY(4px) scale(1.06); filter: brightness(1.15) drop-shadow(0 0 6px var(--crafter-accent)); } }
+.cb-tut__note.is-into { left: 80px; top: 6px; width: 46px; height: 38px; animation: cb-tut-into 5s infinite; }
+@keyframes cb-tut-into { 0%, 6% { opacity: 0; transform: none; } 10% { opacity: 1; transform: none; } 30% { opacity: 1; transform: translate(-34px, 34px) rotate(-6deg); } 40% { opacity: 0; transform: translate(-34px, 40px) scale(0.2); } 100% { opacity: 0; } }
+.cb-tut__cabtop { position: absolute; left: 10px; right: 10px; top: 0; height: 40px; z-index: 3; background: var(--crafter-board-metal); box-shadow: 0 3px 4px rgb(0 0 0 / 45%); }
+.has-art-cab-top .cb-tut__cabtop { background: var(--cb-art-cab-top) center bottom / 100% auto no-repeat; }
+.cb-tut__pull { position: absolute; left: 18px; right: 18px; top: 40px; height: 124px; z-index: 2; animation: cb-tut-pull 5s ease-in-out infinite; }
+@keyframes cb-tut-pull { 0%, 50% { transform: translateY(-102px); } 74%, 90% { transform: translateY(0); } 100% { transform: translateY(-102px); } }
+.cb-tut__inside { position: absolute; inset: 0 0 14px; display: flex; flex-direction: column; justify-content: flex-end; gap: 7px; padding: 6px 10px 10px;
+  background: color-mix(in srgb, var(--crafter-board-metal) 70%, #000); }
+.has-art-drawer-inside .cb-tut__inside { background: var(--cb-art-drawer-inside) center / 100% auto repeat-y; }
+.cb-tut__inside i { height: 9px; border-radius: 2px; background: var(--c); box-shadow: 0 2px 2px rgb(0 0 0 / 45%); }
+.cb-tut__lip { position: absolute; left: -4px; right: -4px; bottom: 0; height: 16px; background: var(--crafter-board-metal); box-shadow: 0 3px 4px rgb(0 0 0 / 45%); }
+.has-art-cab-lip .cb-tut__lip { background: var(--cb-art-cab-lip) center / 100% 100% no-repeat; box-shadow: none; }
+[data-demo="drawer"] { --cur-anim: cb-tut-cur-drawer; }
+@keyframes cb-tut-cur-drawer { 0%, 8% { transform: translate(110px, 22px); } 30% { transform: translate(76px, 56px); } 44% { transform: translate(110px, 150px); } 50% { transform: translate(225px, 34px); } 74%, 90% { transform: translate(225px, 136px); } 100% { transform: translate(110px, 22px); } }
+.cb-tut__tray { position: absolute; left: 20px; right: 20px; bottom: 26px; height: 26px; z-index: 3; background: var(--crafter-board-metal); }
+.has-art-tray .cb-tut__tray { background: var(--cb-art-tray) center bottom / 100% 100% no-repeat; }
+.cb-tut__note.is-tray { left: 54px; top: 10px; animation-name: cb-tut-into-tray; }
+@keyframes cb-tut-into-tray { 0%, 6% { opacity: 0; transform: none; } 10% { opacity: 1; transform: none; } 30% { opacity: 1; transform: translateY(80px) rotate(-4deg); } 40% { opacity: 0; transform: translateY(96px) scale(0.6, 0.2); } 100% { opacity: 0; } }
+.cb-tut__panel.is-spread i { position: absolute; left: 36px; top: 50px; width: 76px; height: 58px; z-index: 2; border-radius: 3px;
+  background: color-mix(in srgb, var(--c) 80%, #fff); box-shadow: 0 2px 3px rgb(0 0 0 / 45%); animation: cb-tut-spread 5s ease-out infinite; }
+.has-art-folder-flat .cb-tut__panel.is-spread i { background: var(--cb-art-folder-flat) center / 100% 100% no-repeat, color-mix(in srgb, var(--c) 80%, #fff); background-blend-mode: multiply;
+  -webkit-mask: var(--cb-art-folder-flat) center / 100% 100% no-repeat; mask: var(--cb-art-folder-flat) center / 100% 100% no-repeat; box-shadow: none; filter: drop-shadow(0 2px 2px rgb(0 0 0 / 45%)); }
+.cb-tut__panel.is-spread i:nth-child(1) { --to: translate(-16px, -34px) rotate(-6deg); }
+.cb-tut__panel.is-spread i:nth-child(2) { --to: translate(20px, -30px) rotate(5deg); }
+.cb-tut__panel.is-spread i:nth-child(3) { --to: translate(-20px, 4px) rotate(4deg); }
+.cb-tut__panel.is-spread i:nth-child(4) { --to: translate(16px, 6px) rotate(-5deg); }
+.cb-tut__panel.is-spread i:nth-child(5) { --to: translate(0, 26px) rotate(2deg); }
+@keyframes cb-tut-spread { 0%, 52% { transform: none; } 70%, 92% { transform: var(--to); } 100% { transform: none; } }
+[data-demo="pile"] { --cur-anim: cb-tut-cur-pile; }
+@keyframes cb-tut-cur-pile { 0%, 8% { transform: translate(84px, 16px); } 30% { transform: translate(84px, 96px); } 44% { transform: translate(110px, 150px); } 50%, 54% { transform: translate(225px, 90px); } 52% { transform: translate(225px, 90px) scale(0.85); } 92% { transform: translate(262px, 150px); } 100% { transform: translate(84px, 16px); } }
+
+/* 6. 타자기 */
+.cb-tut__tw { position: absolute; left: 92px; bottom: 16px; width: 116px; height: 100px; z-index: 3; background: var(--crafter-board-metal); animation: cb-tut-type 4s infinite; transform-origin: 50% 100%; }
+.has-art-typewriter .cb-tut__tw { background: var(--cb-art-typewriter) center bottom / contain no-repeat; }
+@keyframes cb-tut-type { 0%, 16%, 40%, 100% { transform: none; } 18%, 22%, 26%, 30%, 34%, 38% { transform: translate(1px, 1px); } 20%, 24%, 28%, 32%, 36% { transform: translate(-1px, 0); } }
+.cb-tut__paper { position: absolute; left: 120px; bottom: 96px; width: 60px; height: 70px; z-index: 2; background: var(--crafter-board-paper); transform-origin: 50% 100%; animation: cb-tut-paper 4s ease-in-out infinite;
+  background-image: repeating-linear-gradient(to bottom, transparent 0 9px, color-mix(in srgb, var(--crafter-board-ink) 35%, transparent) 9px 10px); background-size: 80% 100%; background-position: center 6px; background-repeat: no-repeat; }
+.has-art-paper .cb-tut__paper { background-color: transparent; background-image: var(--cb-art-paper); background-size: 100% 100%; background-position: center; }
+@keyframes cb-tut-paper { 0%, 20% { transform: translateY(70px) scaleY(0); opacity: 1; } 46% { transform: translateY(20px); } 62% { transform: none; opacity: 1; } 78% { transform: translateY(-80px) scale(1.15) rotate(-6deg); opacity: 0; } 100% { opacity: 0; } }
+[data-demo="typewriter"] { --cur-anim: cb-tut-cur-tw; }
+@keyframes cb-tut-cur-tw { 0% { transform: translate(230px, 130px); } 12%, 16% { transform: translate(150px, 110px); } 14% { transform: translate(150px, 110px) scale(0.85); } 40%, 100% { transform: translate(236px, 140px); } }
+
+/* 7. 이름판 */
+.cb-tut__plaque { position: absolute; left: 50%; top: 22px; width: 190px; height: 42px; margin-left: -95px; display: grid; place-items: center; z-index: 2;
+  background: var(--crafter-board-metal); color: var(--crafter-board-ink); font-size: 15px; letter-spacing: 0.05em; box-shadow: 0 3px 4px rgb(0 0 0 / 45%); }
+.has-art-plaque .cb-tut__plaque { background: var(--cb-art-plaque) center / 100% 100% no-repeat; }
+.cb-tut__plaque span { overflow: hidden; white-space: nowrap; width: 0; border-right: 2px solid currentColor; animation: cb-tut-typing 4s steps(6) infinite; }
+@keyframes cb-tut-typing { 0%, 22% { width: 0; } 60%, 92% { width: 6.4em; } 100% { width: 0; } }
+[data-demo="plaque"] { --cur-anim: cb-tut-cur-plaque; }
+@keyframes cb-tut-cur-plaque { 0% { transform: translate(200px, 130px); } 14%, 18% { transform: translate(160px, 46px); } 16% { transform: translate(160px, 46px) scale(0.85); } 40%, 100% { transform: translate(210px, 132px); } }
+
+/* 8. 도구: 그리기 → 도장 → 포인터 */
+.cb-tut__ink { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; overflow: visible; }
+.cb-tut__ink ellipse { fill: none; stroke: var(--crafter-danger); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 340; animation: cb-tut-ink 4s ease-in-out infinite; }
+@keyframes cb-tut-ink { 0% { stroke-dashoffset: 340; } 28%, 100% { stroke-dashoffset: 0; } }
+.cb-tut__stamp { position: absolute; left: 150px; top: 72px; z-index: 4; padding: 2px 8px; font-size: 16px; font-weight: 800; color: var(--crafter-danger); border: 3px double var(--crafter-danger); border-radius: 4px; opacity: 0; animation: cb-tut-stamp 4s infinite; }
+@keyframes cb-tut-stamp { 0%, 34% { opacity: 0; transform: scale(2) rotate(-12deg); } 40%, 100% { opacity: 0.9; transform: rotate(-12deg); } }
+.cb-tut__ping { position: absolute; left: 226px; top: 34px; width: 16px; height: 16px; z-index: 4; border-radius: 50%; border: 3px solid var(--crafter-accent); opacity: 0; animation: cb-tut-ping 4s ease-out infinite; }
+@keyframes cb-tut-ping { 0%, 60% { opacity: 0; transform: scale(0.3); } 62% { opacity: 1; } 90% { opacity: 0; transform: scale(3.2); } 100% { opacity: 0; } }
+
+/* 9. 핸드아웃 */
+.cb-tut__side { position: absolute; right: 0; top: 0; bottom: 0; width: 64px; z-index: 3; display: flex; flex-direction: column; gap: 8px; padding: 10px 8px; background: var(--crafter-surface-2); box-shadow: -2px 0 4px rgb(0 0 0 / 35%); }
+.cb-tut__side > i { height: 18px; border-radius: 3px; background: var(--crafter-border); position: relative; }
+.cb-tut__side > i.is-drag { background: color-mix(in srgb, var(--crafter-accent) 35%, var(--crafter-border)); }
+.cb-tut__side > i.is-drag b { position: absolute; left: 2px; top: 1px; font-size: 13px; color: var(--crafter-text); animation: cb-tut-drag 4s ease-in-out infinite; }
+@keyframes cb-tut-drag { 0%, 12% { transform: none; opacity: 1; } 50% { transform: translate(-130px, 30px); opacity: 1; } 56%, 100% { transform: translate(-130px, 30px); opacity: 0; } }
+.cb-tut__note.is-hand { left: 76px; top: 40px; opacity: 0; animation: cb-tut-slam 4s infinite; animation-delay: 0.9s; background: var(--crafter-board-white); }
+[data-demo="handout"] { --cur-anim: cb-tut-cur-hand; }
+@keyframes cb-tut-cur-hand { 0%, 12% { transform: translate(250px, 54px); } 50%, 56% { transform: translate(120px, 84px); } 80%, 100% { transform: translate(200px, 140px); } }
+
+/* 비춘 실제 물건: 어둡게 하지 않고, 살짝 움직여 어느 것인지 보여 준다 */
+.crafter-board .is-tut-focus { filter: brightness(1.07) var(--cb-hl) !important; }
+.cb-drawer.is-tut-live { animation: cb-tut-live-drawer 1.8s ease-in-out infinite; z-index: 2; }
+@keyframes cb-tut-live-drawer { 0%, 55%, 100% { transform: none; } 25% { transform: translateY(5px) scale(1.05); } }
+.cb-typewriter.is-tut-live { animation: cb-tut-type 2.4s infinite; }
+.cb-pile.is-tut-live { animation: cb-tut-live-pile 1.8s ease-in-out infinite; }
+@keyframes cb-tut-live-pile { 0%, 55%, 100% { transform: none; } 25% { transform: scale(1.03, 0.97); } }
+@media (prefers-reduced-motion: reduce) {
+  .is-tut-live { animation: none !important; }
+  .cb-tut__spot, .cb-tut__card { transition: none; }
+}

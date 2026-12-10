@@ -11,6 +11,7 @@ import {
 import { TAG_STYLES, TAG_COLORS, TAG_INKS, tagOf, tagHTML } from "./board-tags.mjs";
 import { pinStylePicker, pinColorPicker } from "../note-pins.mjs";
 import { FORMS, formOf } from "./board-forms.mjs";
+import { openTutorial, closeTutorial } from "./board-tutorial.mjs";
 
 /**
  * 수사 보드: 모두가 함께 쓰는 코르크 보드. 누구든 자기 화면에서 따로 열고 닫는다(장면과 상관없음).
@@ -840,7 +841,7 @@ export function openBoard() {
   win = floatingWindow({
     id: WIN_ID, title: "수사 보드", icon: "fa-solid fa-thumbtack", className: "crafter-board-window",
     x: 10, y: 10, w: Math.max(640, right - 20), h: Math.max(420, window.innerHeight - 20),
-    onClose: () => { live({ op: "bye" }, true); parts.forEach(p => p.onClose?.()); root = null; win = null; }
+    onClose: () => { closeTutorial(); live({ op: "bye" }, true); parts.forEach(p => p.onClose?.()); root = null; win = null; }
   });
   root = win.el;
   root.classList.add("is-entering");
@@ -853,7 +854,6 @@ export function openBoard() {
       ${parts.map(p => p.toolbar?.() ?? "").join("")}
       <span class="cb-toolbar__sep"></span>
       <button type="button" data-view="fit" title="보드 전체 보기"><i class="fa-solid fa-expand"></i></button>
-      <span class="cb-toolbar__hint">휠: 확대 · 빈 곳 끌기: 이동 · 압정 끌기: 실 잇기 · 사이드바 문서 끌어 놓기: 핸드아웃</span>
     </div>
     <div class="cb-viewers" aria-label="지금 보드를 보는 사람"></div>
     <div class="cb-viewport">
@@ -871,9 +871,11 @@ export function openBoard() {
         <div class="cb-pins"></div>
       </div>
     </div>
+    <button type="button" class="cb-help" data-help title="사용법 보기" aria-label="사용법 보기">?</button>
     ${hasGM() ? "" : `<div class="cb-banner"><i class="fa-solid fa-circle-info"></i> GM이 접속해 있지 않아 지금은 보기만 할 수 있어요.</div>`}
   </div>`;
   const vp = root.querySelector(".cb-viewport");
+  root.querySelector("[data-help]").addEventListener("click", () => openTutorial(root.querySelector(".crafter-board"), { fit: fitView }));
   vp.addEventListener("pointerdown", onPointerDown);
   vp.addEventListener("wheel", ev => { ev.preventDefault(); zoomAt(ev.clientX, ev.clientY, ev.deltaY < 0 ? 1.12 : 1 / 1.12); }, { passive: false });
   vp.addEventListener("contextmenu", ev => {
