@@ -1221,3 +1221,9 @@
 
 /* 멀리서 볼 때(배율 0.7 미만)는 실 꼬임 무늬를 생략: 보이지 않는 잔무늬를 그리느라 느려지지 않게 */
 .crafter-board-window[data-zoom="far"] :is(.cs-twist, .cs-fiber) { display: none; }
+
+/* 카드 메뉴 '보관하기': 서랍 이름이 줄바꿈으로 깨지지 않게 두 줄로 나눠 담는다 */
+.cb-menu__row.is-wrap { flex-wrap: wrap; }
+.cb-menu__row.is-wrap button { flex: 1 1 calc(50% - 4px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11.5px; gap: 4px; }
+.cb-overlay.is-drawer .cb-tray__empty { align-self: center; margin: 24px auto; padding: 10px 16px; font-size: 14px; color: var(--crafter-board-ink);
+  background: color-mix(in srgb, var(--crafter-board-paper) 88%, transparent); border-radius: var(--crafter-radius-sm); box-shadow: 0 2px 4px rgb(0 0 0 / 35%); }

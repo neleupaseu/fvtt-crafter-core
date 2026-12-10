@@ -253,7 +253,7 @@ function openContainer(id) {
       <div class="cb-tray__box">${isPile ? "" : `<div class="cb-cabtop" aria-hidden="true"></div>`}<div class="cb-tray__inner"><div class="cb-tray__files"></div></div>${isPile ? "" : `<div class="cb-lip" aria-hidden="true"><i></i></div>`}</div>
       <p class="cb-tray__hint">${isPile
         ? "책상에 눕혀 쌓은 서류철이에요. 마우스를 올리면 살짝 들리고, 누르면 펼쳐요."
-        : "휠을 아래로 굴리면 서랍이 끌려 나오고, 위로 굴리면 들어가요. 파일을 누르면 꺼내서 펼치고, 이름표를 꾹 누르면 자리를 옮길 수 있어요."}</p>
+        : "서랍을 아래로 끌거나 휠을 아래로 굴리면 열리고, 위로 올리면 닫혀요. 파일을 누르면 꺼내서 펼치고, 이름표를 꾹 누르면 자리를 옮길 수 있어요. Esc로 닫아요."}</p>
     </div>`;
   root.append(el);
   fillContainer();
@@ -271,7 +271,17 @@ function openContainer(id) {
     if (b.dataset.moved) { delete b.dataset.moved; return; }
     pullOut(b);
   });
-  el.addEventListener("keydown", ev => { if (ev.key === "Escape") closeContainer(); });
+  // Esc: 펼친 파일철이 있으면 그것부터, 없으면 서랍을 닫는다 (초점이 어디 있든)
+  const doc = board.doc();
+  const onKey = ev => {
+    if (ev.key !== "Escape" || !el.isConnected) return;
+    if (ev.target.closest?.(".cb-modal")) return;
+    ev.stopPropagation(); ev.preventDefault();
+    const folder = el.querySelector(".cb-open.is-shown");
+    if (folder) closeFolder(folder); else closeContainer();
+  };
+  doc.addEventListener("keydown", onKey, true);
+  el._unbind = () => doc.removeEventListener("keydown", onKey, true);
   if (!isPile) setupPull(el);
 }
 
@@ -329,7 +339,9 @@ function setupPull(el) {
   });
   apply(0);
   // 열면 10%쯤만 빠져 있다
-  setTimeout(() => apply(Math.min(len(), (box.clientHeight - el.querySelector(".cb-cabtop").offsetHeight - lipH()) * 0.1), true), 120);
+  // 처음엔 살짝(10%)만 열어 둔다. 빈 서랍은 안내가 보이게 절반쯤 연다
+  const empty = !el.querySelector(".cb-file");
+  setTimeout(() => apply(Math.min(len(), (box.clientHeight - el.querySelector(".cb-cabtop").offsetHeight - lipH()) * (empty ? 0.45 : 0.1)), true), 120);
 }
 
 function fillContainer() {
@@ -418,6 +430,7 @@ function closeContainer() {
   const el = board.root?.querySelector(".cb-overlay");
   openId = null;
   if (!el) return;
+  el._unbind?.();
   el.classList.remove("is-open");
   el.classList.add("is-closing");
   setTimeout(() => el.remove(), 380);
@@ -506,8 +519,8 @@ function styleMenu(c, ev) {
 /* ───────── 카드 메뉴: 바로 넣기 ───────── */
 
 const cardMenu = () => `<div class="crafter-note-menu__label">보관하기</div>
-  <div class="cb-menu__row">${[...drawers().map(d => [d.id, containerName(d.id)]), ["desk", "서류 더미"]].map(([id, l]) =>
-    `<button type="button" data-stow="${id}" title="${esc(l)}에 넣기">${esc(l.slice(0, 4))}</button>`).join("")}</div>`;
+  <div class="cb-menu__row is-wrap">${[...drawers().map(d => [d.id, containerName(d.id), "fa-box-archive"]), ["desk", "책상 위", "fa-layer-group"]].map(([id, l, ic]) =>
+    `<button type="button" data-stow="${id}" title="${esc(l)}에 넣기"><i class="fa-solid ${ic}"></i> ${esc(l.slice(0, 5))}</button>`).join("")}</div>`;
 function onCardMenu(b, c) {
   if (b.dataset.stow) board.save({ id: c.id, in: b.dataset.stow, inAt: Date.now() });
 }

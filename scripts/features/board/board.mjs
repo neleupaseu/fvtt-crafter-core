@@ -60,7 +60,7 @@ export const board = {
   item: id => cached().byId.get(id),
   cards: () => cached().cards,
   upsert: item => save(item),
-  remove: id => removeItem(STORE, id),
+  remove: id => drop(id),
   toStage, cardEl: id => root?.querySelector(`.cb-card[data-id="${id}"]`),
   menu: (...a) => popMenu(...a), modal: (...a) => modal(...a), render: () => scheduleRender(),
   doc: () => root?.ownerDocument ?? document, win: () => root?.ownerDocument?.defaultView ?? window,
@@ -89,6 +89,11 @@ export function registerBoardPart(part) { parts.push(part); }
 function save(item) {
   if (!hasGM()) { ui.notifications.warn("수사 보드는 GM이 접속해 있을 때만 바꿀 수 있어요."); return false; }
   return upsertItem(STORE, item);
+}
+/** 지우기도 저장과 같이 GM이 있어야 된다: 없으면 조용히 실패하지 않고 알려 준다 */
+function drop(id) {
+  if (!hasGM()) { ui.notifications.warn("수사 보드는 GM이 접속해 있을 때만 바꿀 수 있어요."); return false; }
+  return removeItem(STORE, id);
 }
 function canDelete(item) {
   return game.user.isGM || item?.createdBy === me() || item?.owner === me() || item?.kind === "link";
@@ -597,6 +602,7 @@ async function deleteCard(c) {
   const hits = end => endsCards(links, end).includes(c.id) && (parseEnd(end).card === c.id || gone.has(parseEnd(end).link));
   let grew = true;
   while (grew) { grew = false; for (const l of links) if (!gone.has(l.id) && (hits(l.a) || hits(l.b))) { gone.add(l.id); grew = true; } }
+  if (!hasGM()) return drop(c.id);
   for (const id of gone) await removeItem(STORE, id);
   await removeItem(STORE, c.id);
 }
@@ -692,6 +698,7 @@ async function cutLink(id) {
   const gone = new Set([id]);
   let grew = true;
   while (grew) { grew = false; for (const l of links) if (!gone.has(l.id) && [l.a, l.b].some(e => gone.has(parseEnd(e).link))) { gone.add(l.id); grew = true; } }
+  if (!hasGM()) return drop(id);
   for (const g of gone) await removeItem(STORE, g);
 }
 
