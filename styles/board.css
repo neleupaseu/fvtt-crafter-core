@@ -878,8 +878,7 @@
 .has-art-prop-mug .cb-prop.is-mug { display: block; left: 262px; top: 1068px; width: 75px; height: 70px; background-image: var(--cb-art-prop-mug); }
 .has-art-prop-phone .cb-prop.is-phone { display: block; left: 968px; top: 1050px; width: 131px; height: 88px; background-image: var(--cb-art-prop-phone); }
 .has-art-prop-ashtray .cb-prop.is-ashtray { display: block; left: 1588px; top: 1082px; width: 66px; height: 56px; background-image: var(--cb-art-prop-ashtray); }
-.has-art-clock .cb-clock { display: block; left: 1742px; top: 992px; width: 124px; height: 124px; background-image: var(--cb-art-clock); filter: drop-shadow(0 5px 6px rgb(0 0 0 / 45%)); }
-.cb-deco > i:not(.cb-clock) { filter: drop-shadow(0 3px 2px rgb(0 0 0 / 45%)); }
+.cb-deco > i { filter: drop-shadow(0 3px 2px rgb(0 0 0 / 45%)); }
 
 /* 블라인드 그림자: 느와르(기본) 분위기에서만 */
 .has-art-blinds:is([data-mood="noir"], :not([data-mood])) .cb-blinds {
