@@ -23,8 +23,10 @@
 }
 .cb-stage::after {
   content: ""; position: absolute; inset: 0; z-index: 7000; pointer-events: none;
-  background: radial-gradient(ellipse 70% 60% at 50% 30%, transparent 40%, rgb(0 0 0 / 28%) 100%);
+  background: radial-gradient(ellipse 70% 60% at 50% 30%, transparent 40%, rgb(0 0 0 / var(--cb-vignette, 0.28)) 100%);
 }
+/* 분위기 조명: 화면 전체에 옅은 빛깔 */
+.cb-stage::before { content: ""; position: absolute; inset: 0; z-index: 6950; pointer-events: none; background: var(--cb-light, transparent); mix-blend-mode: soft-light; }
 
 /* 코르크 */
 .cb-cork {
@@ -756,3 +758,38 @@
 .cb-stampbar__color.is-custom { position: relative; display: inline-block; box-sizing: border-box; cursor: pointer; background: var(--swc, conic-gradient(#e44, #ee4, #4e4, #4ee, #44e, #e4e, #e44)) !important; }
 .cb-stampbar__color.is-custom.is-on { border-color: var(--crafter-accent); }
 .cb-stampbar__color.is-custom input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; padding: 0; border: 0; cursor: pointer; }
+
+/* ═════════════ 분위기 테마: 벽 무늬 ═════════════ */
+.cb-moodchip { display: inline-flex; gap: 2px; margin-left: auto; padding-left: 10px; }
+.cb-moodchip i { width: 12px; height: 12px; border-radius: 3px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 25%); }
+.cb-moodedit .cb-modal__body { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; align-items: center; }
+.cb-moodedit .cb-modal__body .cb-modal__hint { grid-column: 1 / -1; }
+/* 현대 수사실: 페인트 칠한 블록 벽 */
+[data-mood="modern"] .cb-wall { background:
+  linear-gradient(to bottom, transparent 0 calc(100% - 2px), rgb(0 0 0 / 14%) 0) 0 0 / 100% 64px,
+  linear-gradient(90deg, transparent 0 calc(100% - 2px), rgb(0 0 0 / 12%) 0) 0 0 / 128px 128px,
+  linear-gradient(90deg, transparent 0 calc(100% - 2px), rgb(0 0 0 / 12%) 0) 64px 64px / 128px 128px,
+  linear-gradient(to bottom, color-mix(in srgb, var(--crafter-board-wall) 88%, #fff), var(--crafter-board-wall)); }
+/* 1920년대: 다마스크 벽지 + 나무 징두리 판 */
+[data-mood="twenties"] .cb-wall { background:
+  radial-gradient(ellipse 18px 30px at 50% 50%, color-mix(in srgb, var(--crafter-board-wall) 70%, #c9a44a) 0 40%, transparent 42%) 0 0 / 90px 110px,
+  radial-gradient(circle at 50% 0, color-mix(in srgb, var(--crafter-board-wall) 80%, #c9a44a) 0 8px, transparent 9px) 45px 0 / 90px 110px,
+  radial-gradient(circle at 50% 100%, color-mix(in srgb, var(--crafter-board-wall) 80%, #c9a44a) 0 8px, transparent 9px) 45px 0 / 90px 110px,
+  linear-gradient(to bottom, color-mix(in srgb, var(--crafter-board-wall) 90%, #fff), var(--crafter-board-wall) 70%); }
+[data-mood="twenties"] .cb-stage { filter: sepia(0.16) contrast(1.03); }
+/* 고고학 캠프: 천막 캔버스 */
+[data-mood="dig"] .cb-wall { background:
+  repeating-linear-gradient(0deg, rgb(0 0 0 / 5%) 0 2px, transparent 2px 5px),
+  repeating-linear-gradient(90deg, rgb(255 255 255 / 5%) 0 2px, transparent 2px 6px),
+  linear-gradient(90deg, transparent 0 46%, rgb(0 0 0 / 10%) 50%, transparent 54%) 0 0 / 600px 100%,
+  linear-gradient(to bottom, color-mix(in srgb, var(--crafter-board-wall) 85%, #fff), var(--crafter-board-wall)); }
+/* 심야 오컬트: 어두운 판자 벽 */
+[data-mood="occult"] .cb-wall { background:
+  repeating-linear-gradient(90deg, transparent 0 118px, rgb(0 0 0 / 35%) 118px 121px, rgb(255 255 255 / 4%) 121px 122px),
+  radial-gradient(ellipse 60% 50% at 50% 30%, color-mix(in srgb, var(--crafter-board-wall) 80%, #7fb39a), var(--crafter-board-wall) 70%); }
+/* 모던 심플: 무늬·질감 없이 평평하게 */
+[data-mood="simple"] .cb-wall { background: var(--crafter-board-wall); }
+[data-mood="simple"] .cb-cork.surface-cork { background: var(--crafter-board-cork); box-shadow: 0 6px 18px rgb(0 0 0 / 12%); }
+[data-mood="simple"] .cb-cork::before { display: none; }
+[data-mood="simple"] .cb-card { filter: drop-shadow(0 2px 4px rgb(0 0 0 / 14%)); }
+[data-mood="simple"] .cb-fade { backdrop-filter: none; }
