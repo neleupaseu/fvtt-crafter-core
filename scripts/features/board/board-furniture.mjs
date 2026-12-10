@@ -33,7 +33,7 @@ export const FOLDER_STYLES = {
 const defaultStyle = c => c.type === "note" ? "bundle" : c.type === "doc" ? "manila" : c.type === "handout" ? "clear" : "kraft";
 export const folderOf = c => {
   const style = FOLDER_STYLES[c.folder?.style] ? c.folder.style : defaultStyle(c);
-  return { style, color: c.folder?.color || FOLDER_STYLES[style].colors[0] };
+  return { style, color: c.folder?.color || FOLDER_STYLES[style].colors[0], tab: Number.isFinite(c.folder?.tab) ? c.folder.tab : null };
 };
 
 const containerName = id => id === "desk" ? "책상 위 서류 더미" : (board.item(`label-${id}`)?.text ?? drawers().find(d => d.id === id)?.label ?? DEFAULT_LABELS[Number(id.split("-")[1]) - 1] ?? "서랍");
@@ -222,11 +222,11 @@ const STYLE_ICON = { doc: "fa-solid fa-file-lines", image: "fa-solid fa-image", 
 function folderStrip(c, i, n, isPile) {
   const f = folderOf(c);
   const title = esc(c.title || (c.type === "doc" ? formOf(c).label : TYPE_LABEL[c.type]));
-  const tabAt = 8 + ((i * 23) % 60);   // 탭 자리를 파일마다 조금씩 엇갈리게
+  const tabAt = f.tab ?? 8 + ((i * 23) % 60);   // 탭 자리: 옮긴 자리가 있으면 그 자리, 없으면 파일마다 조금씩 엇갈리게
   const tilt = isPile ? (((i * 47) % 9) - 4) * 0.6 : (((i * 31) % 5) - 2) * 0.25;
   return `<button type="button" class="cb-file style-${f.style}" data-card="${c.id}" style="--fc:${esc(f.color)};--tab:${tabAt}%;--tilt:${tilt}deg;--i:${i}">
     <span class="cb-file__in"><span class="cb-file__body"></span>
-    <span class="cb-file__tab"><i class="${STYLE_ICON[c.type] ?? STYLE_ICON.note}"></i><b>${title}</b></span></span>
+    <span class="cb-file__tab"><span class="cb-file__slip"><i class="${STYLE_ICON[c.type] ?? STYLE_ICON.note}"></i><b>${title}</b></span></span></span>
   </button>`;
 }
 
@@ -246,7 +246,7 @@ function openContainer(id) {
         <button type="button" data-close title="닫기"><i class="fa-solid fa-xmark"></i></button>
       </header>
       <div class="cb-tray__box"><div class="cb-tray__inner"><div class="cb-tray__files"></div></div></div>
-      <p class="cb-tray__hint">파일에 마우스를 올리면 이름이 보여요. 누르면 꺼내서 펼쳐요.</p>
+      <p class="cb-tray__hint">파일에 마우스를 올리면 이름표가 일어서요. 누르면 꺼내서 펼치고, 이름표를 꾹 누르면 자리를 옮길 수 있어요.</p>
     </div>`;
   root.append(el);
   fillContainer();
@@ -257,9 +257,12 @@ function openContainer(id) {
   const files = el.querySelector(".cb-tray__files");
   files.addEventListener("pointermove", ev => wave(files, ev));
   files.addEventListener("pointerleave", () => wave(files, null));
+  files.addEventListener("pointerdown", ev => holdTab(files, ev));
   files.addEventListener("click", ev => {
     const b = ev.target.closest(".cb-file");
-    if (b) pullOut(b);
+    if (!b) return;
+    if (b.dataset.moved) { delete b.dataset.moved; return; }
+    pullOut(b);
   });
   el.addEventListener("keydown", ev => { if (ev.key === "Escape") closeContainer(); });
 }
@@ -278,6 +281,46 @@ function fillContainer() {
   files.innerHTML = list.length
     ? list.map((c, i) => folderStrip(c, i, list.length, isPile)).join("") + (isPile ? "" : `<div class="cb-tray__follower" aria-hidden="true"></div>`)
     : `<div class="cb-tray__empty">${isPile ? "카드를 책상 위 서류 더미로 끌어 놓으면 여기에 쌓여요." : "카드를 이 서랍으로 끌어 놓으면 파일철로 보관돼요."}</div>`;
+}
+
+/** 이름표를 꾹 누르고 있으면(0.45초) 잡혀서 좌우로 옮길 수 있다. 놓으면 그 자리에 저장. */
+function holdTab(files, ev) {
+  if (ev.button !== 0) return;
+  const btn = ev.target.closest(".cb-file");
+  const tr = btn?.querySelector(".cb-file__tab")?.getBoundingClientRect();
+  // 그림 층은 눌리지 않으므로(pointer-events: none) 이름표 자리는 좌표로 확인한다
+  if (!tr || ev.clientX < tr.left - 4 || ev.clientX > tr.right + 4 || ev.clientY < tr.top - 6 || ev.clientY > tr.bottom + 14) return;
+  const w = board.win();
+  const x0 = ev.clientX, y0 = ev.clientY;
+  let grabbed = false, pct = null;
+  const timer = setTimeout(() => {
+    grabbed = true;
+    btn.classList.add("is-tabgrab");
+    files.classList.add("is-tabmoving");
+  }, 450);
+  const move = e => {
+    if (!grabbed) { if (Math.hypot(e.clientX - x0, e.clientY - y0) > 6) cancel(); return; }
+    const r = btn.getBoundingClientRect();
+    const tab = btn.querySelector(".cb-file__tab");
+    const tw = tab.getBoundingClientRect().width;
+    pct = Math.round(Math.min(100 - tw / r.width * 100 - 1, Math.max(1, (e.clientX - r.left - tw / 2) / r.width * 100)));
+    btn.style.setProperty("--tab", `${pct}%`);
+  };
+  const up = () => {
+    clearTimeout(timer);
+    stop();
+    if (!grabbed) return;
+    btn.classList.remove("is-tabgrab");
+    files.classList.remove("is-tabmoving");
+    btn.dataset.moved = "1";
+    setTimeout(() => delete btn.dataset.moved, 300);
+    const c = board.item(btn.dataset.card);
+    if (c && pct != null) board.save({ id: c.id, folder: { ...(c.folder ?? {}), tab: pct } });
+  };
+  const cancel = () => { clearTimeout(timer); stop(); };
+  const stop = () => { w.removeEventListener("pointermove", move); w.removeEventListener("pointerup", up); };
+  w.addEventListener("pointermove", move);
+  w.addEventListener("pointerup", up);
 }
 
 /** 마우스 쪽 파일이 들리고 주변 파일이 조금씩 비켜 선다 */
@@ -379,7 +422,7 @@ function styleMenu(c, ev) {
     const b = e.target.closest("button[data-fs]");
     if (!b) return;
     close();
-    board.save({ id: c.id, folder: { style: b.dataset.fs, color: b.dataset.fc } });
+    board.save({ id: c.id, folder: { ...(c.folder ?? {}), style: b.dataset.fs, color: b.dataset.fc } });
     const open = board.root?.querySelector(".cb-open");
     if (open) {
       open.className = `cb-open style-${b.dataset.fs} is-shown`;

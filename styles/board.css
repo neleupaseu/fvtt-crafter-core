@@ -363,22 +363,34 @@
   background: linear-gradient(to bottom, color-mix(in srgb, var(--fc) 70%, #fff) 0 2px, var(--fc) 2px 6px, var(--crafter-board-paper) 6px 9px, color-mix(in srgb, var(--crafter-board-paper) 85%, #000) 9px 10px, var(--crafter-board-paper) 10px 11px, var(--fc) 11px 16px, color-mix(in srgb, var(--fc) 60%, #000) 16px);
   box-shadow: 0 3px 3px rgb(0 0 0 / 45%);
 }
+/* 이름표: 위에서 내려다본 탭. 윗변이 눈 쪽으로 기울어 글자가 납작하게 보이고, 마우스가 오면 일어선다 */
 .cb-file__tab {
-  position: absolute; left: var(--tab); bottom: 20px; display: flex; align-items: center; gap: 5px; max-width: 46%; height: 18px; padding: 0 10px;
-  border-radius: 5px 5px 0 0; background: color-mix(in srgb, var(--fc) 85%, #fff); color: var(--crafter-board-ink);
-  font: 600 11px/1 var(--crafter-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0.85;
-  transition: transform 0.2s var(--crafter-ease), opacity 0.2s, max-width 0.2s; transform-origin: 30% 100%;
+  position: absolute; left: var(--tab); bottom: 15px; display: flex; align-items: stretch; max-width: 46%; height: 24px; padding: 3px 6px 2px; box-sizing: border-box;
+  border-radius: 6px 6px 0 0; background: linear-gradient(to bottom, color-mix(in srgb, var(--fc) 55%, #fff) 0 3px, color-mix(in srgb, var(--fc) 92%, #fff) 3px, color-mix(in srgb, var(--fc) 80%, #000));
+  box-shadow: inset 0 -1px 0 rgb(0 0 0 / 25%), 0 -1px 0 rgb(255 255 255 / 25%);
+  transform-origin: 50% 100%; transform: perspective(140px) rotateX(-58deg); opacity: 0.92;
+  transition: transform 0.25s var(--crafter-ease), opacity 0.2s, max-width 0.2s, left 0.12s;
 }
-.cb-file__tab i { font-size: 9px; opacity: 0.6; }
-.cb-file__tab b { overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
-.cb-file.is-hot .cb-file__tab { opacity: 1; max-width: 80%; transform: scale(1.22); box-shadow: 0 -2px 6px rgb(0 0 0 / 30%); }
+/* 탭에 끼운 종이 이름표 (투명 홀더 아래) */
+.cb-file__slip {
+  display: flex; align-items: center; gap: 4px; min-width: 0; padding: 0 6px; border-radius: 1px;
+  background: var(--crafter-board-paper); color: var(--crafter-board-ink);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 55%), inset 0 3px 3px -2px rgb(0 0 0 / 30%), inset 0 -4px 4px -3px rgb(255 255 255 / 70%);
+  font: 700 12px/1 "Courier New", "Noto Serif KR", monospace; letter-spacing: 0.02em; white-space: nowrap; overflow: hidden;
+}
+.cb-file__slip i { font-size: 9px; opacity: 0.55; }
+.cb-file__slip b { overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
+.cb-file.is-hot .cb-file__tab { opacity: 1; max-width: 80%; transform: perspective(140px) rotateX(-18deg) translateY(-3px) scale(1.12); box-shadow: inset 0 -1px 0 rgb(0 0 0 / 25%), 0 -3px 8px rgb(0 0 0 / 35%); }
+.cb-file__tab { cursor: grab; }
+.cb-file.is-tabgrab .cb-file__tab { cursor: grabbing; transition: transform 0.2s var(--crafter-ease); transform: perspective(140px) rotateX(-8deg) translateY(-6px) scale(1.18); box-shadow: 0 0 0 2px var(--crafter-accent), 0 -4px 10px rgb(0 0 0 / 40%); }
+.cb-tray__files.is-tabmoving .cb-file:not(.is-tabgrab) { opacity: 0.75; }
 /* 투명 폴대 파일: 비치는 겉장, 색 막대 */
 .cb-file.style-clear .cb-file__body {
   background: linear-gradient(to bottom, rgb(255 255 255 / 55%) 0 2px, rgb(220 235 255 / 30%) 2px 5px, var(--crafter-board-paper) 5px 8px, rgb(220 235 255 / 30%) 8px 12px, rgb(255 255 255 / 40%) 12px);
   box-shadow: 0 2px 3px rgb(0 0 0 / 35%), inset 0 0 0 1px rgb(255 255 255 / 45%);
 }
 .cb-file.style-clear .cb-file__body::before { content: ""; position: absolute; left: 0; top: -2px; width: 22%; height: 19px; border-radius: 3px; background: linear-gradient(to bottom, color-mix(in srgb, var(--fc) 60%, #fff), var(--fc), color-mix(in srgb, var(--fc) 60%, #000)); }
-.cb-file.style-clear .cb-file__tab { background: rgb(235 245 255 / 75%); border: 1px solid rgb(255 255 255 / 70%); border-bottom: 0; }
+.cb-file.style-clear .cb-file__tab { background: linear-gradient(to bottom, rgb(255 255 255 / 85%) 0 3px, rgb(225 238 255 / 60%) 3px); border: 1px solid rgb(255 255 255 / 70%); border-bottom: 0; }
 /* 마분지 종이 파일: 거친 결 */
 .cb-file.style-kraft .cb-file__body { background:
   repeating-linear-gradient(90deg, transparent 0 5px, rgb(0 0 0 / 7%) 5px 6px, transparent 6px 13px, rgb(255 255 255 / 7%) 13px 14px),
@@ -388,8 +400,10 @@
 .cb-file.style-bundle { height: 26px; }
 .cb-file.style-bundle .cb-file__body { height: 7px; left: 4%; right: 10%; background: var(--fc); box-shadow: 1px 2px 0 color-mix(in srgb, var(--crafter-board-paper) 85%, #000), 2px 4px 0 color-mix(in srgb, var(--crafter-board-paper) 92%, #000), 0 5px 5px rgb(0 0 0 / 35%); }
 .cb-file.style-bundle .cb-file__body::after { content: ""; position: absolute; left: 12%; top: -4px; width: 10px; height: 14px; border: 2px solid #9aa2ac; border-radius: 5px; }
-.cb-file.style-bundle .cb-file__tab { bottom: 9px; background: none; font: 18px/1 "Nanum Pen Script", var(--crafter-font); color: var(--crafter-board-paper); text-shadow: 0 1px 2px rgb(0 0 0 / 70%); }
-.cb-file.style-bundle .cb-file__tab i { display: none; }
+/* 종이 묶음은 탭 대신 맨 윗장에 쓴 글씨가 위에서 보인다 */
+.cb-file.style-bundle .cb-file__tab { bottom: 7px; height: 22px; padding: 0; background: none; box-shadow: none; transform: perspective(140px) rotateX(-40deg); }
+.cb-file.style-bundle .cb-file__slip { background: none; box-shadow: none; font: 19px/1 "Nanum Pen Script", var(--crafter-font); color: var(--crafter-board-paper); text-shadow: 0 1px 2px rgb(0 0 0 / 70%); }
+.cb-file.style-bundle .cb-file__slip i { display: none; }
 .cb-file.is-pulled { pointer-events: none; z-index: 5; }
 .cb-file.is-pulled .cb-file__in { animation: cb-pull 0.4s cubic-bezier(.4, 0, .6, 1) forwards; }
 @keyframes cb-pull { to { transform: translateY(-70px) scale(1.06); opacity: 0; filter: blur(1px); } }
