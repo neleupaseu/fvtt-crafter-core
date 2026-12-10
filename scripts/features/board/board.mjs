@@ -1,6 +1,6 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { isEnabled } from "../registry.mjs";
-import { esc, whenReady, dockSlot, cleanupDock } from "../../ui/overlay.mjs";
+import { esc, whenReady, dockSlot, cleanupDock, playSound } from "../../ui/overlay.mjs";
 import { floatingWindow, byId } from "../../ui/window.mjs";
 import { registerStore, getItems, getItem, upsertItem, removeItem, storeHook, newId } from "../../net/world-store.mjs";
 import { onSocket, emitSocket } from "../../net/socket.mjs";
@@ -25,7 +25,7 @@ import { FORMS, formOf } from "./board-forms.mjs";
 const FEATURE = "board";
 const STORE = "board";
 export const W = 2400, H = 1500;
-export const CORK = { x: 60, y: 40, w: 2280, h: 1000 };
+export const CORK = { x: 60, y: 40, w: 2280, h: 930 };
 const WIN_ID = "crafter-board";
 const LAST_STRING = "boardStringColor";
 export const PAPER_COLORS = ["#FFF3A3", "#FFD6E0", "#CDEFC8", "#CFE6FF", "#F4EBDD", "#FFE0B8"];
@@ -42,6 +42,8 @@ const sway = new Sway();
 let geo = new Map();
 const overrides = new Map();   // id → {x, y, t}: 끄는 중이거나 저장을 기다리는 위치
 const remoteDraw = new Map();  // userId → {from, p, color}
+const lifted = new Set();      // 들고 있어서 압정이 뽑힌 카드 (나 또는 다른 사람)
+const LIFT = 16;
 const viewers = new Map();     // userId → 마지막 신호 시각
 let drawing = null;            // 내가 긋는 실
 let frame = 0;
@@ -60,8 +62,9 @@ export const board = {
   toStage, cardEl: id => root?.querySelector(`.cb-card[data-id="${id}"]`),
   menu: (...a) => popMenu(...a), modal: (...a) => modal(...a), render: () => scheduleRender(),
   doc: () => root?.ownerDocument ?? document, win: () => root?.ownerDocument?.defaultView ?? window,
-  canDelete
+  canDelete, cardHTML: c => cardHTML(c), live: (p, f) => live(p, f), onLive: fn => liveHandlers.push(fn), save
 };
+const liveHandlers = [];
 
 /**
  * 부품 등록. part = { id, render(stageEl, board), dropTest(p, card) → 대상|null, drop(target, card, p), highlight(target|null) }
@@ -151,7 +154,7 @@ function cardHTML(c) {
 const PIN_W = 44, PIN_H = 50;
 function pinBox(c) {
   const p = pos(c);
-  return { x: p.x + (c.w || SIZE[c.type] || 220) / 2 - PIN_W / 2, y: p.y - PIN_H * 0.55 };
+  return { x: p.x + (c.w || SIZE[c.type] || 220) / 2 - PIN_W / 2, y: p.y - PIN_H * 0.55 - (lifted.has(c.id) ? LIFT : 0) };
 }
 function pinPoint(c) {
   const b = pinBox(c);
@@ -192,7 +195,9 @@ function render() {
       el.className = `cb-card type-${c.type}`;
       el.dataset.id = c.id;
       layer.append(el);
-      if (c.fresh !== false && now - (c.createdAt ?? 0) < 4000) el.classList.add("is-sticking");
+      // 처음 만들거나 가져온 카드: 쫙 붙고 압정이 탁 박힌다. 서랍에서 꺼낸 카드는 조용히 놓인다
+      if (now - (c.createdAt ?? 0) < 4000) el.dataset.slam = "1";
+      else if (now - (c.outAt ?? 0) < 4000) el.classList.add("is-placing");
     }
     if (el.dataset.stamp !== stamp) { el.innerHTML = cardHTML(c); el.dataset.stamp = stamp; }
     const p = pos(c);
@@ -214,16 +219,85 @@ function render() {
       pins.append(pin);
     }
     if (pin.dataset.style !== style) { pin.dataset.style = style; pin.innerHTML = pinSVG(style); }
+    pin.classList.toggle("is-lifted", lifted.has(c.id));
+    el.classList.toggle("is-held", lifted.has(c.id));
+    if (el.dataset.slam) { delete el.dataset.slam; slam(el, pin, c); }
     pin.style.setProperty("--pin", c.pin?.color || PIN_COLORS[0]);
     const b = pinBox(c);
     pin.style.left = `${b.x}px`;
     pin.style.top = `${b.y}px`;
   }
-  layer.querySelectorAll(".cb-card").forEach(el => { if (!seen.has(el.dataset.id)) el.remove(); });
-  pins.querySelectorAll(".cb-pin").forEach(el => { if (!seen.has(el.dataset.id)) el.remove(); });
+  // 보드에서 사라진 카드: 서랍·서류 더미에 들어갔으면 들어가는 연출 뒤에 지운다
+  layer.querySelectorAll(".cb-card:not(.is-stowing)").forEach(el => {
+    if (seen.has(el.dataset.id)) return;
+    const c = all.find(k => k.id === el.dataset.id);
+    const slot = c?.in && parts.map(p => p.slotPoint?.(c.in)).find(Boolean);
+    if (!slot) return el.remove();
+    stowAnim(el, slot, c.in);
+  });
+  pins.querySelectorAll(".cb-pin").forEach(el => {
+    if (seen.has(el.dataset.id)) return;
+    if (el.classList.contains("is-leaving")) return;
+    el.classList.add("is-leaving");
+    setTimeout(() => el.remove(), 260);
+  });
   for (const part of parts) { try { part.render?.(stage, board); } catch (err) { console.error("crafter-core | 보드 부품", err); } }
   drawStrings();
   renderViewers();
+}
+
+/** 처음 붙는 카드: 종이가 쫙 붙고(보드가 살짝 울림), 이어서 압정이 탁 박힌다 */
+function slam(el, pin, c) {
+  el.classList.add("is-slam");
+  pin.classList.add("is-driving");
+  const stage = root.querySelector(".cb-stage");
+  const p = pos(c);
+  const w = c.w || SIZE[c.type] || 220;
+  const ring = (x, y, cls, delay) => setTimeout(() => {
+    const r = root?.ownerDocument.createElement("i");
+    if (!r || !stage.isConnected) return;
+    r.className = `cb-impact ${cls}`;
+    r.style.left = `${x}px`;
+    r.style.top = `${y}px`;
+    stage.append(r);
+    setTimeout(() => r.remove(), 700);
+  }, delay);
+  ring(p.x + w / 2, p.y + 60, "is-paper", 230);
+  const pp = pinPoint(c);
+  ring(pp.x, pp.y, "is-pin", 560);
+  setTimeout(() => {
+    const cork = root?.querySelector(".cb-cork");
+    if (!cork) return;
+    cork.classList.remove("is-thud");
+    void cork.offsetWidth;
+    cork.classList.add("is-thud");
+  }, 230);
+  setTimeout(() => { if (root) playSound("sounds/lock.wav", 0.35); }, 560);
+}
+
+/** 내려놓으면 압정이 다시 박힌다 */
+function press(id) {
+  const pin = root?.querySelector(`.cb-pin[data-id="${id}"]`);
+  const el = root?.querySelector(`.cb-card[data-id="${id}"]`);
+  for (const x of [pin, el]) {
+    if (!x) continue;
+    x.classList.remove("is-pressing");
+    void x.offsetWidth;
+    x.classList.add("is-pressing");
+  }
+}
+
+/** 카드가 서랍·서류 더미로 쏙 들어가는 연출 */
+function stowAnim(el, slot, into) {
+  const x = parseFloat(el.style.left) || 0, y = parseFloat(el.style.top) || 0;
+  const w = el.offsetWidth || 220;
+  el.classList.add("is-stowing");
+  el.style.setProperty("--dx", `${slot.x - (x + w / 2)}px`);
+  el.style.setProperty("--dy", `${slot.y - y}px`);
+  for (const p of parts) p.pulse?.(into);
+  const done = () => el.remove();
+  el.addEventListener("animationend", done, { once: true });
+  setTimeout(done, 900);
 }
 
 function drawStrings() {
@@ -285,6 +359,13 @@ function onLive(p, { senderId }) {
   else if (p.op === "draw") remoteDraw.set(senderId, { from: p.from, p: p.p, color: p.color });
   else if (p.op === "drawEnd") remoteDraw.delete(senderId);
   else if (p.op === "pluck") sway.pluck(p.id, p.power ?? 7);
+  else if (p.op === "grab") lifted.add(p.id);
+  else if (p.op === "release") {
+    lifted.delete(p.id);
+    if (p.x != null) overrides.set(p.id, { x: p.x, y: p.y, t: Date.now(), remote: true });
+    setTimeout(() => press(p.id), 0);
+  }
+  for (const h of liveHandlers) h(p, senderId);
   scheduleRender();
 }
 
@@ -324,7 +405,7 @@ function modal({ title, icon = "fa-solid fa-pen", fields = [], submit = "저장"
         `<option value="${esc(k)}" ${k === f.value ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
       if (f.type === "swatch") return `<label>${esc(f.label)}</label><div class="cb-swatches">${f.choices.map(c =>
         `<label style="--sw:${c}"><input type="radio" name="${f.name}" value="${c}" ${c === f.value ? "checked" : ""}><span></span></label>`).join("")}</div>`;
-      if (f.type === "file") return `<label for="${id}">${esc(f.label)}</label><div class="cb-file"><input id="${id}" type="text" name="${f.name}" value="${v}" placeholder="그림 주소">
+      if (f.type === "file") return `<label for="${id}">${esc(f.label)}</label><div class="cb-filepick"><input id="${id}" type="text" name="${f.name}" value="${v}" placeholder="그림 주소">
         <button type="button" data-pick="${f.name}" title="파일 고르기"><i class="fa-solid fa-folder-open"></i></button></div>`;
       return `<label for="${id}">${esc(f.label)}</label><input id="${id}" type="text" name="${f.name}" value="${v}" ${f.placeholder ? `placeholder="${esc(f.placeholder)}"` : ""}>`;
     };
@@ -534,6 +615,7 @@ function startMove(ev, id) {
     const x = Math.round(Math.max(-40, Math.min(W - 60, p0.x + p.x - start.x)));
     const y = Math.round(Math.max(10, Math.min(H - 60, p0.y + p.y - start.y)));
     overrides.set(id, { x, y, t: Date.now(), dragging: true });
+    if (!lifted.has(id)) { lifted.add(id); live({ op: "grab", id }, true); }
     live({ op: "move", id, x, y });
     const next = dropTarget(p, c);
     if (next?.key !== target?.key) { target?.part.highlight?.(null, board); next?.part.highlight?.(next, board); target = next; }
@@ -541,17 +623,19 @@ function startMove(ev, id) {
   }, async e => {
     if (!moved) return;
     const o = overrides.get(id);
+    lifted.delete(id);
+    live({ op: "release", id, x: o.x, y: o.y }, true);
     target?.part.highlight?.(null, board);
     if (target) {
-      overrides.delete(id);
-      live({ op: "move", id, x: p0.x, y: p0.y }, true);
+      // 놓은 자리에서 들어가는 연출이 시작되도록 위치를 잠깐 붙잡아 둔다
+      overrides.set(id, { x: o.x, y: o.y, t: Date.now() });
       scheduleRender();
       return target.part.drop(target, c, toStage(e.clientX, e.clientY), board);
     }
     overrides.set(id, { x: o.x, y: o.y, t: Date.now() });
-    live({ op: "move", id, x: o.x, y: o.y }, true);
     save({ id, x: o.x, y: o.y, z: topZ() });
     scheduleRender();
+    press(id);
   });
 }
 
@@ -713,7 +797,7 @@ export function openBoard() {
   });
   vp.addEventListener("dragover", ev => ev.preventDefault());
   vp.addEventListener("drop", onDrop);
-  vp.addEventListener("animationend", ev => ev.target.classList?.remove("is-sticking"));
+  vp.addEventListener("animationend", ev => ev.target.classList?.remove("is-slam", "is-placing", "is-driving", "is-pressing"));
   root.querySelector(".cb-toolbar").addEventListener("click", ev => {
     const b = ev.target.closest("button");
     if (!b) return;

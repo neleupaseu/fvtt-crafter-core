@@ -3,7 +3,6 @@ import { isEnabled, getFeatureState } from "./registry.mjs";
 import { esc, whenReady, formModal, toast } from "../ui/overlay.mjs";
 import { floatingWindow, byId, allOf } from "../ui/window.mjs";
 import { registerRecordEntry, refreshRecordsButton } from "./records.mjs";
-import { attachPin, PIN_COLORS } from "./note-pins.mjs";
 import { newId, registerStore, getItems, upsertItem, removeItem, storeHook } from "../net/world-store.mjs";
 
 /**
@@ -79,7 +78,7 @@ async function mirror() {
     const copy = publicCopy(n);
     const r = remote.get(n.id);
     remote.delete(n.id);
-    const same = r && ["title", "text", "style", "color", "pinColor", "pinStyle", "share"].every(k => r[k] === copy[k])
+    const same = r && ["title", "text", "style", "color", "share"].every(k => r[k] === copy[k])
       && JSON.stringify(r.users ?? []) === JSON.stringify(copy.users);
     if (!same) await upsertItem(STORE, copy);
   }
@@ -92,7 +91,7 @@ export function createNote(style) {
   const n = {
     id: newId(), owner: me(), title: "메모", text: "", share: "private", users: [],
     style: style ?? getFeatureState(FEATURE).options.defaultStyle ?? "postit",
-    color: POSTIT_COLORS[notes.length % POSTIT_COLORS.length], pinColor: PIN_COLORS[0],
+    color: POSTIT_COLORS[notes.length % POSTIT_COLORS.length],
     x: 120 + (notes.length % 6) * 28, y: 100 + (notes.length % 6) * 28, w: 260, h: 240, open: true
   };
   notes.push(n);
@@ -132,15 +131,6 @@ function mountNote(n) {
   });
   w.el.style.setProperty("--note", n.color);
   w.el.querySelector(".crafter-window__head h3").remove();
-  const pinSave = patch => {
-    if (mine) { const cur = find(n.id); if (cur) { Object.assign(cur, patch); save(); } }
-    else { views[n.id] = { ...(views[n.id] ?? {}), ...patch }; saveViews(); }
-  };
-  attachPin(w.el, mine ? n.pinColor : views[n.id]?.pin, {
-    style: mine ? n.pinStyle : views[n.id]?.pinStyle,
-    onColor: c => pinSave(mine ? { pinColor: c } : { pin: c }),
-    onStyle: st => pinSave({ pinStyle: st })
-  });
   w.body.innerHTML = `<textarea class="crafter-note__text" placeholder="${mine ? "여기에 적어 두세요…" : ""}" spellcheck="false" ${mine ? "" : "readonly"}>${esc(n.text)}</textarea>`;
   if (!mine) return w;
   w.body.querySelector("textarea").addEventListener("input", ev => { find(n.id).text = ev.target.value; save(); });
