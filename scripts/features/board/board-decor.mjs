@@ -230,7 +230,7 @@ function setMode(next) {
       }
       else if (b.dataset.width) { pen.w = b.dataset.width; setMode("pen"); }
       else if (b.hasAttribute("data-eraser")) setMode(mode === "eraser" ? "pen" : "eraser");
-      else if (b.hasAttribute("data-clear-mine")) clearMine();
+      else if (b.hasAttribute("data-clear-mine")) clearMine(ev.shiftKey);
       else if (b.hasAttribute("data-done")) setMode(null);
     });
     // 내 팔레트 색: 오른쪽 클릭으로 빼기
@@ -272,15 +272,15 @@ function setMode(next) {
       `<button type="button" data-width="${k}" class="${pen.w === k && mode === "pen" ? "is-on" : ""}" title="${l}"><i style="--bw:${WIDTHS[k] / 2 + 2}px"></i></button>`).join("")}
     <span class="cb-inkbar__sep"></span>
     <button type="button" data-eraser class="${mode === "eraser" ? "is-on" : ""}" title="지우개: 선을 문지르면 지워요"><i class="fa-solid fa-eraser"></i></button>
-    <button type="button" data-clear-mine title="내가 그린 선 모두 지우기"><i class="fa-solid fa-broom"></i></button>
+    <button type="button" data-clear-mine title="내가 그린 선 모두 지우기 (Shift를 누른 채 누르면 묻지 않고 바로)"><i class="fa-solid fa-broom"></i> 내 그림 청소</button>
     <button type="button" data-done class="is-primary"><i class="fa-solid fa-xmark"></i> 닫기</button>`;
 }
 
-async function clearMine() {
-  const mine = board.items().filter(i => i.kind === "stroke" && (i.owner === game.user.id || game.user.isGM));
-  if (!mine.length) return;
-  const ok = await board.modal({ title: "그린 선 지우기", icon: "fa-solid fa-broom", submit: "지우기",
-    extra: `<p class="cb-modal__hint">${game.user.isGM ? "보드의 그린 선을 모두" : "내가 그린 선을 모두"} 지울까요? (${mine.length}개)</p>` });
+async function clearMine(quick = false) {
+  const mine = board.items().filter(i => i.kind === "stroke" && i.owner === game.user.id);
+  if (!mine.length) return ui.notifications.info("지울 내 그림이 없어요.");
+  const ok = quick || await board.modal({ title: "그린 선 지우기", icon: "fa-solid fa-broom", submit: "지우기",
+    extra: `<p class="cb-modal__hint">내가 그린 선을 모두 지울까요? (${mine.length}개) 다른 사람이 그린 선은 그대로 둬요. Ctrl+Z로 되돌릴 수 있어요.</p>` });
   if (ok) await board.batch(mine.map(s => ({ op: "remove", id: s.id })));
 }
 

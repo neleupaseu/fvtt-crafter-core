@@ -1232,3 +1232,9 @@ html.crafter-reduce-motion .crafter-recap__para { animation: crafter-credit-fade
 .crafter-tip.is-shown { opacity: 1; transform: none; visibility: visible; }
 html.crafter-reduce-motion .crafter-tip { transition: none; }
 @media (prefers-reduced-motion: reduce) { .crafter-tip { transition: none; } }
+
+/* 채팅 글자 색: 메시지 안 문단까지 칠한다. 주사위 결과·링크·인라인 굴림은 제 색을 둔다 */
+.chat-message .message-content.crafter-text-tint,
+.chat-message .message-content.crafter-text-tint :is(p, li, blockquote, em, strong, b, i, u, s, h1, h2, h3, h4, h5, h6, span:not([class]), div:not([class])):not(:is(.dice-roll, .dice-tooltip, a, .inline-roll) *) {
+  color: var(--crafter-msg-text) !important;
+}

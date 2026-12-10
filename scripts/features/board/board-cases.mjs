@@ -25,8 +25,8 @@ function switchCase(to) {
 }
 
 async function newCase() {
-  const v = await board.modal({ title: "새 사건", icon: "fa-solid fa-folder-plus", submit: "만들기",
-    fields: [{ name: "name", label: "사건 이름 (이름판에도 달려요)", value: "" }] });
+  const v = await board.modal({ title: "새 보드", icon: "fa-solid fa-folder-plus", submit: "만들기",
+    fields: [{ name: "name", label: "보드 이름 (이름판에도 달려요)", value: "" }] });
   if (!v?.name?.trim()) return;
   const c = cfg(), list = casesOf(c).map(k => ({ ...k }));
   const cur = list.find(k => k.id === (c.activeCase ?? "main"));
@@ -40,7 +40,7 @@ async function newCase() {
 async function renameCase(id) {
   const c = cfg(), list = casesOf(c).map(k => ({ ...k }));
   const k = list.find(x => x.id === id);
-  const v = await board.modal({ title: "사건 이름 바꾸기", icon: "fa-solid fa-pen", fields: [{ name: "name", label: "사건 이름", value: k?.name ?? "" }] });
+  const v = await board.modal({ title: "보드 이름 바꾸기", icon: "fa-solid fa-pen", fields: [{ name: "name", label: "보드 이름", value: k?.name ?? "" }] });
   if (!v?.name?.trim() || !k) return;
   k.name = v.name.trim().slice(0, 40);
   return saveCfg({ cases: list });
@@ -51,8 +51,8 @@ async function deleteCase(id) {
   const k = list.find(x => x.id === id);
   if (!k || id === (c.activeCase ?? "main")) return;
   const items = itemsOf(id);
-  const ok = await board.modal({ title: "사건 지우기", icon: "fa-solid fa-trash", submit: "지우기",
-    extra: `<p class="cb-modal__hint">'${esc(k.name)}' 사건을 지울까요? 카드 ${items.filter(i => i.kind === "card").length}장과 실·그림이 함께 지워져요. 카드는 7일 동안 휴지통에 남지만, 휴지통은 지금 사건 것만 보여 주니 먼저 내보내기를 해 두면 안전해요.</p>` });
+  const ok = await board.modal({ title: "보드 지우기", icon: "fa-solid fa-trash", submit: "지우기",
+    extra: `<p class="cb-modal__hint">'${esc(k.name)}' 보드를 지울까요? 카드 ${items.filter(i => i.kind === "card").length}장과 실·그림이 함께 지워져요. 카드는 7일 동안 휴지통에 남지만, 휴지통은 지금 보드 것만 보여 주니 먼저 내보내기를 해 두면 안전해요.</p>` });
   if (!ok) return;
   await board.batch(items.map(i => ({ op: "remove", id: i.id })));
   return saveCfg({ cases: list.filter(x => x.id !== id) });
@@ -76,7 +76,7 @@ const safe = s => String(s || "board").replace(/[\\/:*?"<>|\s]+/g, "_").slice(0,
 function exportCase() {
   const c = cfg(), id = c.activeCase ?? "main";
   const k = casesOf(c).find(x => x.id === id);
-  download({ format: "crafter-board", scope: "case", version: 1, name: k?.name ?? "사건", title: c.title ?? "", items: itemsOf(id) },
+  download({ format: "crafter-board", scope: "case", version: 1, name: k?.name ?? "보드", title: c.title ?? "", items: itemsOf(id) },
     `board-${safe(k?.name)}-${stampName()}.json`);
 }
 function exportAll() {
@@ -120,7 +120,7 @@ async function importFile() {
   if (data.format !== "crafter-board" || !Array.isArray(data.items)) return ui.notifications.error("수사 보드에서 내보낸 파일이 아니에요.");
   if (data.scope === "all") {
     const ok = await board.modal({ title: "보드 전체 바꾸기", icon: "fa-solid fa-file-import", submit: "바꾸기",
-      extra: `<p class="cb-modal__hint">백업 파일로 보드 전체(모든 사건과 방)를 바꿀까요? 지금 보드는 사라져요. 먼저 '보드 전체 백업'을 받아 두세요.</p>` });
+      extra: `<p class="cb-modal__hint">백업 파일로 보드 전체(모든 보드와 방)를 바꿀까요? 지금 보드는 사라져요. 먼저 '보드 전체 백업'을 받아 두세요.</p>` });
     if (!ok) return;
     const keep = new Set(data.items.map(i => i.id));
     await board.batch([
@@ -134,12 +134,12 @@ async function importFile() {
   const cur = list.find(k => k.id === (c.activeCase ?? "main"));
   if (cur) cur.title = c.title ?? "";
   const id = newId();
-  const name = String(data.name || "가져온 사건").slice(0, 40);
+  const name = String(data.name || "가져온 보드").slice(0, 40);
   const items = remap(data.items.filter(i => i?.id && SCOPED.has(i.kind)), id);
   await board.batch(items.map(i => ({ op: "put", item: i })));
   list.push({ id, name, title: data.title ?? name });
   await saveCfg({ cases: list, activeCase: id, title: data.title ?? name });
-  ui.notifications.info(`'${name}' 사건을 가져왔어요 (카드 ${items.filter(i => i.kind === "card").length}장).`);
+  ui.notifications.info(`'${name}' 보드를 가져왔어요 (카드 ${items.filter(i => i.kind === "card").length}장).`);
 }
 
 /* ───────── 메뉴 ───────── */
@@ -148,15 +148,15 @@ function casesMenu(b) {
   const r = b.getBoundingClientRect();
   const c = cfg(), cur = c.activeCase ?? "main";
   const count = id => itemsOf(id).filter(i => i.kind === "card").length;
-  const { m, close } = board.menu(`<div class="crafter-note-menu__label">사건 고르기 · 모두의 보드가 바뀌어요</div>
+  const { m, close } = board.menu(`<div class="crafter-note-menu__label">보드 고르기 · 모두의 화면이 바뀌어요</div>
     ${casesOf(c).map(k => `<div class="cb-menu__case ${k.id === cur ? "is-on" : ""}">
       <button type="button" data-case="${k.id}"><i class="fa-solid ${k.id === cur ? "fa-folder-open" : "fa-folder"}"></i> ${esc(k.name)} <small>${count(k.id)}장</small></button>
       <button type="button" data-case-rename="${k.id}" title="이름 바꾸기" aria-label="이름 바꾸기"><i class="fa-solid fa-pen"></i></button>
-      ${k.id !== cur ? `<button type="button" data-case-del="${k.id}" title="사건 지우기" aria-label="사건 지우기"><i class="fa-solid fa-trash"></i></button>` : ""}
+      ${k.id !== cur ? `<button type="button" data-case-del="${k.id}" title="보드 지우기" aria-label="보드 지우기"><i class="fa-solid fa-trash"></i></button>` : ""}
     </div>`).join("")}
-    <button type="button" data-case-new><i class="fa-solid fa-folder-plus"></i> 새 사건</button>
+    <button type="button" data-case-new><i class="fa-solid fa-folder-plus"></i> 새 보드</button>
     <div class="crafter-note-menu__label">파일</div>
-    <button type="button" data-export="case"><i class="fa-solid fa-file-export"></i> 이 사건 내보내기</button>
+    <button type="button" data-export="case"><i class="fa-solid fa-file-export"></i> 현재 보드 내보내기</button>
     <button type="button" data-export="all"><i class="fa-solid fa-box-archive"></i> 보드 전체 백업</button>
     <button type="button" data-import><i class="fa-solid fa-file-import"></i> 가져오기</button>`, r.left, r.bottom + 6);
   m.addEventListener("click", ev => {
@@ -175,7 +175,7 @@ function casesMenu(b) {
 
 registerBoardPart({
   id: "cases",
-  toolbar: () => game.user.isGM ? `<button type="button" data-cases><i class="fa-solid fa-folder-tree"></i> 사건</button>` : "",
+  toolbar: () => game.user.isGM ? `<button type="button" data-cases><i class="fa-solid fa-folder-tree"></i> 보드</button>` : "",
   onToolbar: b => { if (b.hasAttribute("data-cases")) casesMenu(b); }
 });
 

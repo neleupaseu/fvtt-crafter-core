@@ -45,7 +45,7 @@ const STEPS = [
   },
   {
     key: "typewriter", title: "타자기로 서류 만들기", target: [".cb-typewriter"], live: ".cb-typewriter",
-    text: "타자기를 누르면 인물·사건·장소 같은 양식을 골라 빈칸을 채워요. <b>타자 치기</b>를 누르면 종이가 올라와 보드에 붙어요. 메모를 타자기에 끌어 놓으면 그 내용으로 서류가 만들어져요.",
+    text: "타자기를 누르면 인물·사건·장소 같은 양식을 골라 빈칸을 채워요. <b>출력</b>을 누르면 종이가 올라와 보드에 붙어요. 메모를 타자기에 끌어 놓으면 그 내용으로 서류가 만들어져요.",
     demo: `<div class="cb-tut__board is-desk"><i class="cb-tut__paper"></i><i class="cb-tut__tw"></i></div>${CUR}`
   },
   {

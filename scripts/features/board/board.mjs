@@ -87,7 +87,8 @@ let cache = null;
 const SCOPED = new Set(["card", "link", "stroke", "stamp"]);
 const caseOf = i => i.case ?? "main";
 const activeCase = cfg => cfg?.activeCase ?? "main";
-export const casesOf = cfg => cfg?.cases?.length ? cfg.cases : [{ id: "main", name: "첫 사건" }];
+/** 예전 기본 이름 '첫 사건'은 '기본 보드'로 보여 준다 */
+export const casesOf = cfg => (cfg?.cases?.length ? cfg.cases : [{ id: "main", name: "기본 보드" }]).map(k => k.name === "첫 사건" ? { ...k, name: "기본 보드" } : k);
 function cached() {
   if (!cache) {
     const sec = secrets();
@@ -888,7 +889,15 @@ async function importNotes() {
   if (!mine.length) return ui.notifications.info("가져올 내 메모가 없어요. 기록 > 새 메모로 먼저 적어 보세요.");
   const v = await modal({ title: "내 메모 가져오기", icon: "fa-solid fa-file-import", submit: "보드에 붙이기",
     extra: `<p class="cb-modal__hint">고른 메모를 보드에 복사해 붙여요. 붙인 카드는 모두가 볼 수 있어요.</p>
-      <div class="cb-checks">${mine.map(n => `<label><input type="checkbox" name="n_${n.id}"> ${esc(n.title || "메모")} <small>${esc((n.text ?? "").slice(0, 30))}</small></label>`).join("")}</div>` });
+      <div class="cb-checks__all"><button type="button" data-check-all><i class="fa-solid fa-check-double"></i> 모두 선택</button></div>
+      <div class="cb-checks">${mine.map(n => `<label><input type="checkbox" name="n_${n.id}"> ${esc(n.title || "메모")} <small>${esc((n.text ?? "").slice(0, 30))}</small></label>`).join("")}</div>`,
+    onRender: box => {
+      const btn = box.querySelector("[data-check-all]");
+      const boxes = () => [...box.querySelectorAll(".cb-checks input[type=checkbox]")];
+      const sync = () => { const all = boxes().every(x => x.checked); btn.innerHTML = all ? `<i class="fa-solid fa-xmark"></i> 모두 해제` : `<i class="fa-solid fa-check-double"></i> 모두 선택`; };
+      btn.addEventListener("click", () => { const all = boxes().every(x => x.checked); boxes().forEach(x => { x.checked = !all; }); sync(); });
+      box.querySelector(".cb-checks").addEventListener("change", sync);
+    } });
   if (!v) return;
   for (const n of mine) if (v[`n_${n.id}`] === "on") await createCard({ type: "note", title: n.title, body: n.text, color: n.color && PAPER_COLORS.includes(n.color) ? n.color : PAPER_COLORS[0] });
 }

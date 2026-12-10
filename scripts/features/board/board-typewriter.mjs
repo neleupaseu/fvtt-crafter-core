@@ -5,7 +5,7 @@ import { DESK } from "./board-furniture.mjs";
 
 /**
  * 책상 위 타자기: 인물·세력·사건·물건·장소·보고서 양식으로 서류를 만든다.
- *  - 타자기를 누르면 양식을 골라 빈칸을 채운다. '타자 치기'를 누르면 종이가 타자기에서 올라오고 보드에 붙는다.
+ *  - 타자기를 누르면 양식을 골라 빈칸을 채운다. '출력'을 누르면 종이가 타자기에서 올라오고 보드에 붙는다.
  *  - 간단 메모를 타자기에 끌어 놓으면 메모의 제목·내용이 양식에 그대로 들어간 서류로 뽑힌다(원래 메모는 고르면 남긴다).
  *    원래 메모에 걸려 있던 실은 새 서류로 옮겨진다.
  *  - 보드의 서류를 두 번 누르면 같은 창에서 고친다.
@@ -116,7 +116,7 @@ export function openTypewriter({ from = null, edit = null } = {}) {
         <div class="cb-typer__fields">${fieldHTML()}</div>
       </div>
       ${from ? `<label class="cb-typer__keep"><input type="checkbox" name="__keep"> 원래 메모도 보드에 남기기</label>` : ""}
-      <footer><button type="button" data-cancel>취소</button><button type="submit" class="is-primary"><i class="fa-solid fa-keyboard"></i> ${edit ? "고치기" : "타자 치기"}</button></footer>
+      <footer><button type="button" data-cancel>취소</button><button type="submit" class="is-primary"><i class="fa-solid fa-print"></i> ${edit ? "고치기" : "출력"}</button></footer>
     </form>`;
     const formEl = box.querySelector("form");
     formEl.querySelectorAll("[data-form]").forEach(b => b.addEventListener("click", () => {

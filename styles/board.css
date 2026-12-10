@@ -222,6 +222,8 @@
 .cb-swatches input { position: absolute; opacity: 0; pointer-events: none; }
 .cb-swatches span { display: block; width: 26px; height: 26px; border-radius: 4px; background: var(--sw); border: 2px solid transparent; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 20%); }
 .cb-swatches input:checked + span { border-color: var(--crafter-accent); }
+.cb-checks__all { display: flex; justify-content: flex-end; }
+.crafter-board .cb-checks__all button { height: 28px; padding: 0 10px; font-size: 12px; }
 .cb-checks { display: flex; flex-direction: column; gap: 4px; max-height: 260px; overflow: auto; }
 .cb-checks label { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .cb-checks small { color: var(--crafter-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -304,7 +306,13 @@
 /* 파일 수: 이름표 바로 오른쪽 위에 동그란 딱지 */
 .cb-drawer__label small { position: absolute; left: 100%; top: -12px; margin-left: 2px; min-width: 26px; height: 26px; padding: 0 7px; box-sizing: border-box;
   display: grid; place-items: center; border-radius: 13px; font: 700 14px/1 var(--crafter-font); text-shadow: none;
-  background: var(--crafter-accent); color: var(--crafter-accent-text); box-shadow: 0 2px 4px rgb(0 0 0 / 45%); pointer-events: none; }
+  background: color-mix(in srgb, var(--crafter-accent) 50%, transparent); color: #fff; text-shadow: 0 1px 2px rgb(0 0 0 / 70%); box-shadow: 0 2px 4px rgb(0 0 0 / 25%); pointer-events: none; }
+/* 서류 더미 파일 수: 서류함과 같은 딱지를 이름표 오른쪽 위에 */
+.cb-pile__count { position: absolute; left: 100%; top: -14px; margin-left: 2px; min-width: 26px; height: 26px; padding: 0 7px; box-sizing: border-box; z-index: 2;
+  display: grid; place-items: center; border-radius: 13px; font: 700 14px/1 var(--crafter-font); pointer-events: none;
+  background: color-mix(in srgb, var(--crafter-accent) 50%, transparent); color: #fff; text-shadow: 0 1px 2px rgb(0 0 0 / 70%); box-shadow: 0 2px 4px rgb(0 0 0 / 25%); }
+.cb-pile__count:empty { display: none; }
+.crafter-board-window[data-zoom=far] .cb-pile__count { min-width: 38px; height: 38px; border-radius: 19px; font-size: 21px; }
 .cb-drawer__label small:empty { display: none; }
 .cb-drawer__pull {
   position: absolute; left: 50%; top: max(74px, calc(var(--dh, 132px) * 0.52)); width: 150px; height: 18px; margin-left: -75px; border-radius: 9px;
@@ -1279,14 +1287,19 @@
 .cb-propbox__head { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; }
 .cb-propbox__head span { flex: 1; font-size: 12px; font-weight: 400; color: var(--crafter-text-muted); }
 .crafter-board .cb-propbox__head button { width: 26px; height: 26px; padding: 0; }
-.cb-propbox__items { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+/* 소품 목록: 한 줄에 하나씩, 아래로 길게 */
+.cb-propbox__items { display: flex; flex-direction: column; gap: 4px; max-height: min(52vh, 420px); overflow: auto; }
 .cb-propbox__all { display: flex; gap: 6px; }
 .crafter-board .cb-propbox__all button { flex: 1; height: 30px; font-size: 12px; white-space: nowrap; }
-.cb-propbox__slot { height: 86px; display: grid; grid-template-rows: 1fr auto; place-items: center; gap: 2px; padding: 6px 4px 4px; cursor: grab; user-select: none;
-  background: var(--crafter-surface-2); border: 1px dashed var(--crafter-border); border-radius: var(--crafter-radius-sm); font-size: 11px; }
+.cb-propbox__slot { min-height: 56px; display: grid; grid-template-columns: 64px 1fr auto; align-items: center; gap: 10px; padding: 4px 8px; cursor: grab; user-select: none;
+  background: var(--crafter-surface-2); border: 1px dashed var(--crafter-border); border-radius: var(--crafter-radius-sm); font-size: 13px; }
+.cb-propbox__slot > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-weight: 600; }
+.cb-propbox__slot small { font-size: 12px; font-weight: 400; color: var(--crafter-text-muted); }
+.crafter-board .cb-propbox__slot button { height: 28px; padding: 0 10px; font-size: 12px; white-space: nowrap; }
+.cb-propbox__slot .cb-propitem.is-thumb { width: 64px; height: 48px; }
 .cb-propbox__slot:hover:not(.is-empty) { border-color: var(--crafter-accent); }
-.cb-propbox__slot.is-empty { cursor: default; color: var(--crafter-text-muted); opacity: 0.55; }
-.cb-propbox__slot.is-empty > i { font-size: 22px; }
+.cb-propbox__slot.is-empty { cursor: default; border-style: solid; }
+.cb-propbox__slot.is-empty .cb-propitem.is-thumb { opacity: 0.45; }
 .cb-propitem.is-thumb { position: relative; width: 78px; height: 54px; pointer-events: none; background-size: contain; }
 .cb-propitem.is-thumb > i { font-size: 22px; }
 

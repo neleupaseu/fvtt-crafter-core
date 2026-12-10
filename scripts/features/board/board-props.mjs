@@ -100,9 +100,11 @@ function renderBox() {
       <button type="button" data-props-out ${out.size >= Object.keys(PROPS).length ? "disabled" : ""}><i class="fa-solid fa-boxes-packing"></i> 모두 꺼내기</button>
       <button type="button" data-props-in ${out.size ? "" : "disabled"}><i class="fa-solid fa-box-archive"></i> 모두 넣기</button>
     </div>
-    <div class="cb-propbox__items">${Object.entries(PROPS).map(([k, d]) => out.has(k)
-      ? `<div class="cb-propbox__slot is-empty" title="${d.label}: 보드에 나와 있어요"><i class="fa-solid ${d.icon}"></i><span>${d.label}</span></div>`
-      : `<div class="cb-propbox__slot" data-prop="${k}" title="${d.label}: 끌어서 꺼내기"><i class="cb-propitem is-${k} is-thumb"><i class="fa-solid ${d.icon}"></i></i><span>${d.label}</span></div>`).join("")}</div>`;
+    <div class="cb-propbox__items" role="list">${Object.entries(PROPS).map(([k, d]) => out.has(k)
+      ? `<div class="cb-propbox__slot is-empty" role="listitem"><i class="cb-propitem is-${k} is-thumb"><i class="fa-solid ${d.icon}"></i></i><span>${d.label}<small>보드에 나와 있어요</small></span>
+          <button type="button" data-props-stow="${k}" title="${d.label} 상자에 넣기"><i class="fa-solid fa-box-archive"></i> 넣기</button></div>`
+      : `<div class="cb-propbox__slot" role="listitem" data-prop="${k}" title="${d.label}: 끌어서 보드에 놓기"><i class="cb-propitem is-${k} is-thumb"><i class="fa-solid ${d.icon}"></i></i><span>${d.label}<small>끌어서 꺼내요</small></span>
+          <button type="button" data-props-place="${k}" title="${d.label} 제자리에 꺼내기"><i class="fa-solid fa-arrow-up-from-bracket"></i> 꺼내기</button></div>`).join("")}</div>`;
   if (box.dataset.html !== html) { box.innerHTML = html; box.dataset.html = html; }
 }
 
@@ -176,6 +178,13 @@ function onBoxDown(ev) {
   if (ev.target.closest("[data-props-close]")) { open = false; renderBox(); return; }
   if (ev.target.closest("[data-props-out]:not(:disabled)")) { ev.preventDefault(); takeAllOut(); return; }
   if (ev.target.closest("[data-props-in]:not(:disabled)")) { ev.preventDefault(); putAllBack(); return; }
+  const one = ev.target.closest("[data-props-stow], [data-props-place]");
+  if (one) {
+    ev.preventDefault();
+    if (one.dataset.propsPlace) place(one.dataset.propsPlace, { ...PROPS[one.dataset.propsPlace].home });
+    else { const p = placed().find(q => q.prop === one.dataset.propsStow); if (p) stow(p); }
+    return;
+  }
   const slot = ev.target.closest(".cb-propbox__slot[data-prop]");
   if (slot && ev.button === 0) drag(ev, { prop: slot.dataset.prop, src: slot });
 }

@@ -265,13 +265,13 @@ export async function editShare(id) {
   if (!hasGM() && n.share !== "private") ui.notifications.info("GM이 접속하면 공개돼요.");
 }
 
-/** 영구 삭제 (확인 창을 띄운다) */
-export async function deleteNote(id) {
+/** 영구 삭제 (확인 창을 띄운다. quick이면 묻지 않고 바로: 목록에서 Shift+휴지통) */
+export async function deleteNote(id, quick = false) {
   const mine = find(id);
   const n = mine ?? sharedNote(id);
   if (!n) return;
   if (!mine && !game.user.isGM) return;
-  const ok = await formModal({
+  const ok = quick || await formModal({
     title: "메모 지우기", icon: "fa-solid fa-trash", tone: "x", submitLabel: "영구 삭제", fields: [],
     intro: `'${n.title || "메모"}'${mine ? "" : ` (${ownerName(n)}님의 메모)`}를 지울까요? 되돌릴 수 없어요.`
   });
@@ -302,7 +302,7 @@ function row(n, mine) {
     <span class="crafter-noteslist__share">${shareBadge(n)}</span>
     ${mine ? `<button type="button" class="crafter-icon-btn" data-share="${n.id}" title="공개 범위"><i class="fa-solid fa-share-nodes"></i></button>` : ""}
     <button type="button" class="crafter-icon-btn" data-toggle="${n.id}" title="${open ? "숨기기" : "보이기"}"><i class="fa-solid ${open ? "fa-eye" : "fa-eye-slash"}"></i></button>
-    ${canDelete ? `<button type="button" class="crafter-icon-btn is-danger" data-del="${n.id}" title="영구 삭제"><i class="fa-solid fa-trash"></i></button>` : ""}</li>`;
+    ${canDelete ? `<button type="button" class="crafter-icon-btn is-danger" data-del="${n.id}" title="영구 삭제 (Shift를 누른 채 누르면 묻지 않고 바로)"><i class="fa-solid fa-trash"></i></button>` : ""}</li>`;
 }
 
 function openList() {
@@ -331,7 +331,7 @@ function openList() {
     if (b.dataset.new) createNote(b.dataset.new);
     else if (b.dataset.toggle) setOpen(b.dataset.toggle, !isOpen(b.dataset.toggle));
     else if (b.dataset.share) editShare(b.dataset.share);
-    else if (b.dataset.del) deleteNote(b.dataset.del);
+    else if (b.dataset.del) deleteNote(b.dataset.del, ev.shiftKey);
     else if (b.dataset.all) notes.forEach(n => setOpen(n.id, b.dataset.all === "1"));
     w.render();
   });

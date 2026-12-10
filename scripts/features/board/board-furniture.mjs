@@ -108,7 +108,9 @@ function renderFurniture(stage) {
   } else {
     [...stack.children].forEach((el, i) => { el.style.bottom = `${h - 6 - i * 7}px`; });
   }
-  pile.querySelector(".cb-pile__tag").textContent = n ? `서류 더미 · ${n}` : "서류 더미 (여기에 놓기)";
+  const tag = pile.querySelector(".cb-pile__tag");
+  const tagText = n ? "서류 더미" : "서류 더미 (여기에 놓기)";
+  if (tag.dataset.n !== String(n)) { tag.dataset.n = String(n); tag.innerHTML = `${tagText}<small class="cb-pile__count">${n || ""}</small>`; }
   pile.title = n ? `책상 위 서류 ${n}개 · 누르면 보기` : "카드를 끌어 여기에 놓으면 책상 위에 쌓여요";
 }
 

@@ -120,12 +120,17 @@ function applyStyleTo(message, html) {
   const sender = html.querySelector(".message-sender");
   const content = html.querySelector(".message-content");
   if (sender) sender.style.color = "";
-  if (content) content.style.color = "";
+  if (content) { content.style.color = ""; content.classList.remove("crafter-text-tint"); content.style.removeProperty("--crafter-msg-text"); }
   if (!isEnabled(F_STYLE)) return;
   const st = getUserData(message.author, "chatStyle") ?? {};
   const o = getFeatureState(F_STYLE).options;
   if (st.nameColor && sender && o.applyName) sender.style.color = st.nameColor;
-  if (st.textColor && content && o.applyText) content.style.color = st.textColor;
+  // 안쪽 문단(p 등)에 Foundry·시스템이 따로 정한 색이 있어도 덮도록 변수 + 클래스로 칠한다 (주사위·링크는 그대로)
+  if (st.textColor && content && o.applyText) {
+    content.style.color = st.textColor;
+    content.style.setProperty("--crafter-msg-text", st.textColor);
+    content.classList.add("crafter-text-tint");
+  }
 }
 
 /** 이미 표시된 메시지에도 다시 적용 */
