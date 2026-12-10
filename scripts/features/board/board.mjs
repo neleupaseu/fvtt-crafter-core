@@ -739,6 +739,7 @@ function onLive(p, { senderId }) {
 function popMenu(html, clientX, clientY) {
   const doc = root.ownerDocument;
   root.querySelector(".cb-menu")?.remove();
+  clearTimeout(peekTimer); peek(null);   // 미리보기가 메뉴(지우기 단추 등)를 가리지 않게
   const m = doc.createElement("div");
   m.className = "cb-menu crafter-note-menu";
   m.innerHTML = html;
@@ -1319,6 +1320,8 @@ let peekTimer = 0;
 function peek(el, focus = false) {
   root?.querySelector(".cb-peek")?.remove();
   if (!el || !root || (view.s >= 0.7 && !focus)) return;
+  // 메뉴·확인 창·서랍이 떠 있을 때는 미리보기를 띄우지 않는다(지우기 단추를 가려서)
+  if (root.querySelector(".cb-menu, .cb-modal, .cb-overlay")) return;
   const c = board.item(el.dataset.id);
   if (!c) return;
   const host = root.querySelector(".crafter-board");
@@ -1570,7 +1573,7 @@ export function openBoard() {
   vp.addEventListener("pointerover", ev => {
     const el = ev.target.closest?.(".cb-card");
     clearTimeout(peekTimer);
-    if (!el) return peek(null);
+    if (!el || ev.target.closest("button, .cb-pin, .cb-edge")) return peek(null);
     if (view.s < 0.7 && !overrides.get(el.dataset.id)?.dragging) peekTimer = setTimeout(() => peek(el), 600);
   });
   vp.addEventListener("pointerdown", () => { clearTimeout(peekTimer); peek(null); }, true);

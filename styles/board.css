@@ -1351,7 +1351,7 @@
 }
 .cb-drawer:focus-visible { outline-offset: -3px; }
 .cb-peek {
-  position: absolute; z-index: 65; pointer-events: none; transform-origin: 0 0;
+  position: absolute; z-index: 55; pointer-events: none; transform-origin: 0 0;
   filter: drop-shadow(0 10px 24px rgb(0 0 0 / 55%)); animation: crafter-fade 0.15s ease-out both;
 }
 .cb-peek .cb-card { position: relative !important; left: 0 !important; top: 0 !important; }
