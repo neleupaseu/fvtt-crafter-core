@@ -112,15 +112,49 @@ function applyView() {
   root?.style.setProperty("--cb-scale", String(view.s));
   // 멀리서 볼 때는 실의 꼬임 무늬처럼 안 보이는 잔무늬를 빼서 가볍게 그린다
   if (root) root.dataset.zoom = view.s < 0.7 ? "far" : "near";
+  const pct = root?.querySelector(".cb-zoom__pct");
+  if (pct) pct.textContent = `${Math.round(view.s * 100)}%`;
 }
 
 function fitView() {
   const vp = root?.querySelector(".cb-viewport");
   if (!vp) return;
   const r = vp.getBoundingClientRect();
-  const s = Math.min(r.width / W, r.height / H) || 0.5;
-  view = { s, px: (r.width - W * s) / 2, py: (r.height - H * s) / 2 };
+  // 위쪽 도구 줄에 가리지 않게 그 아래 공간에 맞춘다
+  const tb = root.querySelector(".cb-toolbar")?.getBoundingClientRect();
+  const top = tb ? Math.max(0, tb.bottom - r.top + 6) : 0;
+  const s = Math.min(r.width / W, (r.height - top) / H) || 0.5;
+  view = { s, px: (r.width - W * s) / 2, py: top + (r.height - top - H * s) / 2 };
   applyView();
+}
+
+/** 화면 가운데를 기준으로 확대·축소 */
+function zoomStep(factor) {
+  const r = root.querySelector(".cb-viewport").getBoundingClientRect();
+  zoomAt(r.left + r.width / 2, r.top + r.height / 2, factor);
+}
+
+/* 도구 줄: 붙이기 · 도구 · 방 꾸미기 세 묶음. 창이 좁으면 글자를 숨기고 아이콘만 (CSS) */
+const TOOL_GROUP = { "data-typewriter": "add", "data-ink-toggle": "tool", "data-stamp-toggle": "tool", "data-pointer-toggle": "tool",
+  "data-decor": "room", "data-mood-menu": "room", "data-props-toggle": "room" };
+function buildToolbar(bar) {
+  const tmp = root.ownerDocument.createElement("div");
+  tmp.innerHTML = parts.map(p => p.toolbar?.() ?? "").join("");
+  for (const b of [...tmp.querySelectorAll("button")]) {
+    const g = Object.entries(TOOL_GROUP).find(([attr]) => b.hasAttribute(attr))?.[1] ?? "room";
+    bar.querySelector(`[data-group="${g}"]`).append(b);
+  }
+  for (const b of bar.querySelectorAll("[data-group] button")) {
+    const label = b.textContent.trim();
+    [...b.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim()).forEach(n => {
+      const s = root.ownerDocument.createElement("span");
+      s.className = "cb-tb-label";
+      s.textContent = n.textContent.trim();
+      n.replaceWith(s);
+    });
+    if (!b.title) b.title = label;
+    b.setAttribute("aria-label", b.title);
+  }
 }
 
 function zoomAt(clientX, clientY, factor) {
@@ -899,12 +933,18 @@ export function openBoard() {
   setTimeout(() => root?.classList.remove("is-entering"), 600);
   win.body.innerHTML = `<div class="crafter-board">
     <div class="cb-toolbar">
-      <button type="button" data-add="note"><i class="fa-solid fa-note-sticky"></i> 메모</button>
-      <button type="button" data-add="image"><i class="fa-solid fa-image"></i> 사진·지도</button>
-      <button type="button" data-add="import"><i class="fa-solid fa-file-import"></i> 내 메모 가져오기</button>
-      ${parts.map(p => p.toolbar?.() ?? "").join("")}
-      <span class="cb-toolbar__sep"></span>
-      <button type="button" data-view="fit" title="보드 전체 보기"><i class="fa-solid fa-expand"></i></button>
+      <div class="cb-toolgroup" data-group="add" role="group" aria-label="붙이기">
+        <button type="button" data-add="note"><i class="fa-solid fa-note-sticky"></i> 메모</button>
+        <button type="button" data-add="image"><i class="fa-solid fa-image"></i> 사진·지도</button>
+        <button type="button" data-add="import"><i class="fa-solid fa-file-import"></i> 내 메모 가져오기</button>
+      </div>
+      <div class="cb-toolgroup" data-group="tool" role="group" aria-label="도구"></div>
+      <div class="cb-toolgroup" data-group="room" role="group" aria-label="방 꾸미기"></div>
+    </div>
+    <div class="cb-zoom" role="group" aria-label="확대·축소">
+      <button type="button" data-zoom="out" title="축소 (휠을 아래로)" aria-label="축소"><i class="fa-solid fa-minus"></i></button>
+      <button type="button" data-view="fit" class="cb-zoom__pct" title="보드 전체 보기" aria-label="보드 전체 보기">100%</button>
+      <button type="button" data-zoom="in" title="확대 (휠을 위로)" aria-label="확대"><i class="fa-solid fa-plus"></i></button>
     </div>
     <div class="cb-viewers" aria-label="지금 보드를 보는 사람"></div>
     <div class="cb-viewport">
@@ -925,6 +965,14 @@ export function openBoard() {
     <button type="button" class="cb-help" data-help title="사용법 보기" aria-label="사용법 보기">?</button>
     ${hasGM() ? "" : `<div class="cb-banner"><i class="fa-solid fa-circle-info"></i> GM이 접속해 있지 않아 지금은 보기만 할 수 있어요.</div>`}
   </div>`;
+  buildToolbar(root.querySelector(".cb-toolbar"));
+  root.querySelector(".cb-zoom").addEventListener("click", ev => {
+    const b = ev.target.closest("button");
+    if (!b) return;
+    if (b.dataset.zoom === "in") zoomStep(1.25);
+    else if (b.dataset.zoom === "out") zoomStep(1 / 1.25);
+    else fitView();
+  });
   const vp = root.querySelector(".cb-viewport");
   root.querySelector("[data-help]").addEventListener("click", () => openTutorial(root.querySelector(".crafter-board"), { fit: fitView }));
   vp.addEventListener("pointerdown", onPointerDown);

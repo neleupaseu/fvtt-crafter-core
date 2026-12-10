@@ -13,7 +13,7 @@ const FOLDERS = `<i style="--c:#E6C46E"></i><i style="--c:#3478D4"></i><i style=
 const STEPS = [
   {
     key: "view", title: "보드 둘러보기", target: [".cb-viewport"],
-    text: "마우스 휠로 확대·축소하고, 빈 곳을 끌어 보드를 옮겨요. 오른쪽 위 <i class=\"fa-solid fa-expand\"></i> 버튼을 누르면 보드 전체가 한눈에 들어와요.",
+    text: "마우스 휠이나 오른쪽 아래 <b>+ −</b> 버튼으로 확대·축소하고, 빈 곳을 끌어 보드를 옮겨요. 가운데 <b>%</b> 버튼을 누르면 보드 전체가 한눈에 들어와요.",
     demo: `<div class="cb-tut__mini is-view"><div class="cb-tut__board">${NOTE("is-a")}${NOTE("is-b")}</div></div>${CUR}`
   },
   {
