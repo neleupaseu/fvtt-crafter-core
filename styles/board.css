@@ -715,3 +715,44 @@
 .cb-swatches label.is-custom { position: relative; }
 .cb-swatches label.is-custom span { background: var(--swc, conic-gradient(#e44, #ee4, #4e4, #4ee, #44e, #e4e, #e44)); }
 .cb-swatches label.is-custom input[type=color] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; padding: 0; border: 0; }
+
+/* ═════════════ 도장 ═════════════ */
+.cb-flip__front { position: relative; }
+.cb-stamplayer { inset: 0; z-index: 1; pointer-events: none; }
+.cb-stamps { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.cb-stamp { position: absolute; pointer-events: none; transform: rotate(var(--srot, 0deg)); opacity: 0.92; mix-blend-mode: multiply; }
+.cb-stamplayer .cb-stamp { mix-blend-mode: normal; opacity: 0.9; }
+.cb-stamp__art { display: block; overflow: visible; }
+.cb-stamp.is-new { animation: cb-stamp-in 0.42s cubic-bezier(.2, 0, .3, 1) both; }
+@keyframes cb-stamp-in {
+  0% { transform: rotate(var(--srot, 0deg)) scale(1.5); opacity: 0; filter: blur(2px); }
+  55% { transform: rotate(var(--srot, 0deg)) scale(0.96); opacity: 0.95; filter: none; }
+  100% { transform: rotate(var(--srot, 0deg)) scale(1); }
+}
+.is-unstamping .cb-stamp { pointer-events: auto; cursor: cell; }
+.is-unstamping .cb-stamp:hover { opacity: 0.35; outline: 2px dashed var(--crafter-danger, var(--crafter-accent)); }
+.crafter-board-window.is-stamping .cb-viewport { cursor: none; }
+.cb-stamp-ghost {
+  position: absolute; z-index: 29; pointer-events: none; opacity: 0.45; transform-origin: 0 0;
+}
+.cb-stamp-ghost .cb-stamp__art { transform: translate(-50%, -50%); transform-origin: 0 0; }
+.cb-stamp-ghost { transform: scale(var(--gk, 1)); }
+.cb-stamp-defs { position: absolute; width: 0; height: 0; }
+
+.cb-stampbar {
+  position: absolute; left: 50%; bottom: 16px; z-index: 30; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; width: min(860px, calc(100% - 32px));
+  padding: 10px 12px; border-radius: var(--crafter-radius); border: 1px solid var(--crafter-border);
+  background: color-mix(in srgb, var(--crafter-surface) 94%, transparent); backdrop-filter: blur(8px); box-shadow: var(--crafter-shadow);
+  animation: crafter-fade 0.2s ease-out both; --stamp-paper: var(--crafter-surface);
+}
+.cb-stampbar__kinds { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+.crafter-board .cb-stampbar__kinds button { flex: 0 0 auto; width: 74px; height: 52px; padding: 4px; display: grid; place-items: center; background: var(--crafter-board-paper); border-radius: var(--crafter-radius-sm); }
+.cb-stampbar__kinds .cb-stamp__art.is-mini { max-width: 64px; max-height: 42px; width: auto; height: auto; }
+.crafter-board .cb-stampbar button.is-on { border-color: var(--crafter-accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--crafter-accent) 40%, transparent); }
+.cb-stampbar__row { display: flex; align-items: center; gap: 6px; }
+.cb-stampbar__row input[type=text] { flex: 1; min-width: 120px; height: 30px; }
+.crafter-board .cb-stampbar__row button { height: 30px; padding: 0 10px; }
+.crafter-board .cb-stampbar .cb-stampbar__color { width: 26px; min-width: 26px; height: 26px; padding: 0; border-radius: 50%; background: var(--sw); border: 2px solid var(--crafter-border); }
+.cb-stampbar__color.is-custom { position: relative; display: inline-block; box-sizing: border-box; cursor: pointer; background: var(--swc, conic-gradient(#e44, #ee4, #4e4, #4ee, #44e, #e4e, #e44)) !important; }
+.cb-stampbar__color.is-custom.is-on { border-color: var(--crafter-accent); }
+.cb-stampbar__color.is-custom input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; padding: 0; border: 0; cursor: pointer; }

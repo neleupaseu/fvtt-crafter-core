@@ -928,7 +928,7 @@ export const boardFeature = {
     registerStore(STORE, {
       canWrite: (user, op, item, prev) => {
         if (user.isGM) return true;
-        if (op === "remove") return prev?.kind === "link" || prev?.kind === "stroke" || prev?.createdBy === user.id || prev?.owner === user.id;
+        if (op === "remove") return prev?.kind === "link" || prev?.kind === "stroke" || prev?.kind === "stamp" || prev?.createdBy === user.id || prev?.owner === user.id;
         return true;
       }
     });
