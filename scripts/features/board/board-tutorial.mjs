@@ -55,7 +55,7 @@ const STEPS = [
   },
   {
     key: "tools", title: "꾸미기와 도구", target: [".cb-toolbar button:not([data-add], [data-view])"],
-    text: "<b>꾸미기</b>·<b>분위기</b>로 보드 재질과 방 분위기를 바꾸고, <b>그리기</b>로 동그라미·화살표를 그려요. <b>소품</b> 상자에서 전화기·머그컵·재떨이를 끌어 꺼내 놓고, <b>도장</b>은 카드에 쾅 찍고, <b>포인터</b>(또는 Q 키)는 모두에게 한 곳을 가리켜요.",
+    text: "<b>꾸미기</b>·<b>분위기</b>로 보드 재질과 방 분위기를 바꾸고, <b>그리기</b>로 동그라미·화살표를 그려요. <b>소품</b> 상자에서 전화기·머그컵·재떨이를 끌어 꺼내 놓고, <b>도장</b>은 카드에 쾅 찍고, <b>포인터</b>(또는 Q 키)는 모두에게 한 곳을 가리켜요. <b>찾기</b>로 카드를 검색하고, <b>Shift</b>+클릭·끌기로 여러 장을 골라 한꺼번에 옮기거나 떼요. 실수했으면 <b>Ctrl+Z</b>.",
     demo: `<div class="cb-tut__board is-full">${NOTE("is-b")}<i class="cb-tut__stamp">기밀</i><svg viewBox="0 0 300 170" class="cb-tut__ink"><ellipse cx="96" cy="78" rx="62" ry="44"/></svg><i class="cb-tut__ping"></i></div>`
   },
   {

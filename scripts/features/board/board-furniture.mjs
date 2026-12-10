@@ -47,6 +47,8 @@ const pileHeight = n => n ? Math.min(250, 10 + n * 9) : 0;
 /* ───────── 정면 모습 ───────── */
 
 function renderFurniture(stage) {
+  const off = board.item("board-config")?.lampOff ? "off" : "on";
+  if (board.root && board.root.dataset.lamp !== off) board.root.dataset.lamp = off;
   const box = stage.querySelector(".cb-furniture");
   if (!box.dataset.built) {
     box.dataset.built = "1";
@@ -55,7 +57,7 @@ function renderFurniture(stage) {
         <div class="cb-desk__top"></div><div class="cb-desk__apron"><span></span><span></span></div>
         <div class="cb-desk__leg is-l"></div><div class="cb-desk__leg is-r"></div>
       </div>
-      <div class="cb-deco" aria-hidden="true"><i class="cb-lamp"></i></div>
+      <div class="cb-deco"><i class="cb-lamp" tabindex="0" role="button" aria-label="스탠드 켜고 끄기" title="스탠드 켜고 끄기"></i></div>
       <div class="cb-pile" data-container="desk" tabindex="0" role="button" aria-label="책상 위 서류 더미 열기" style="left:${PILE.x}px;top:${DESK.y}px;width:${PILE.w}px">
         <div class="cb-pile__stack"></div>
         <div class="cb-pile__tray"></div>
@@ -155,7 +157,11 @@ function pulse(container) {
 
 /* ───────── 누르기: 서랍 열기·이름표 ───────── */
 
+/** 스탠드: 눌러서 켜고 끈다 (모두에게 같이) */
+const toggleLamp = () => saveConfig({ lampOff: !board.item("board-config")?.lampOff });
+
 function pointerDown(ev) {
+  if (ev.target.closest(".cb-lamp")) { ev.preventDefault(); toggleLamp(); return true; }
   const tool = ev.target.closest(".cb-cabinet__tools button");
   if (tool) {
     ev.preventDefault();
@@ -532,6 +538,7 @@ registerBoardPart({
   render: stage => { renderFurniture(stage); fillContainer(); },
   dropTest, highlight, drop, slotPoint, pulse, pointerDown, cardMenu, onCardMenu,
   activate: t => {
+    if (t.closest?.(".cb-lamp")) { toggleLamp(); return true; }
     const el = t.closest?.(".cb-drawer, .cb-pile");
     if (!el || t.closest(".cb-drawer__label")) return false;
     openContainer(el.dataset.container);

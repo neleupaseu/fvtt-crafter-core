@@ -1289,3 +1289,35 @@
 .crafter-board-window .cb-menu button small { margin-left: auto; padding-left: 8px; font-size: 11px; opacity: 0.65; }
 .crafter-board-window .cb-menu button.is-danger { color: var(--crafter-danger); }
 .crafter-board-window .cb-menu > button.is-on { color: var(--crafter-accent); }
+
+/* ═════════════ 숨긴 카드·여러 장 고르기·찾기·스탠드 ═════════════ */
+.cb-card.is-secret { opacity: 0.55; outline: 2px dashed var(--crafter-text-muted); outline-offset: 3px; }
+.cb-card.is-secret::after { content: "\f070  숨김"; position: absolute; right: 6px; top: -22px; padding: 1px 7px; font: 900 11px/1.6 "Font Awesome 6 Free", var(--crafter-font); border-radius: var(--crafter-radius-sm); background: var(--crafter-surface); color: var(--crafter-text-muted); pointer-events: none; }
+.cb-card.is-selected { outline: 3px solid var(--crafter-accent); outline-offset: 5px; }
+.cb-band { position: absolute; z-index: 60; pointer-events: none; border: 1.5px dashed var(--crafter-accent); background: color-mix(in srgb, var(--crafter-accent) 12%, transparent); border-radius: var(--crafter-radius-sm); }
+.crafter-board.is-searching .cb-cards > .cb-card:not(.is-found) { opacity: 0.22; filter: grayscale(0.6) !important; }
+.crafter-board.is-searching .cb-cards > .cb-card.is-found { filter: none !important; }
+.cb-card.is-found-now { outline: 3px solid var(--crafter-accent); outline-offset: 5px; }
+.cb-search {
+  position: absolute; left: 12px; top: 54px; z-index: 62; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: min(380px, calc(100% - 24px));
+  padding: 6px 8px 6px 12px; border-radius: var(--crafter-radius); background: var(--crafter-surface); border: 1px solid var(--crafter-border); box-shadow: var(--crafter-shadow); color: var(--crafter-text);
+}
+.cb-search input { flex: 1; min-width: 120px; }
+.cb-search__count { font-size: 12px; color: var(--crafter-text-muted); white-space: nowrap; }
+.cb-search__inside { display: flex; flex-wrap: wrap; gap: 4px; width: 100%; }
+.cb-search__inside:empty { display: none; }
+.crafter-board-window .cb-search__inside button { height: 26px; padding: 0 8px; font-size: 12px; }
+.crafter-board-window .cb-search > button { width: 28px; min-width: 28px; height: 28px; padding: 0; }
+.has-art-lamp .cb-deco > .cb-lamp { pointer-events: auto; cursor: pointer; }
+.cb-lamp::after { pointer-events: none; }
+.crafter-board-window[data-lamp=off] .cb-lamp::after { display: none; }
+.crafter-board-window[data-lamp=off] .cb-lamp { filter: brightness(0.8); }
+.cb-lamp:focus-visible { outline: 3px solid var(--crafter-accent); outline-offset: 4px; }
+.cb-menu__case { display: flex; gap: 2px; }
+.cb-menu__case > button:first-child { flex: 1; }
+.crafter-board-window .cb-menu__case > button:not(:first-child) { width: 30px; min-width: 30px; padding: 0; justify-content: center !important; opacity: 0.7; }
+.cb-menu__case.is-on > button:first-child { color: var(--crafter-accent); }
+/* GM 묶음(잠금·휴지통·사건)은 늘 아이콘만, 버튼 글자는 줄바꿈하지 않는다 */
+.crafter-board .cb-toolgroup button { white-space: nowrap; }
+.crafter-board .cb-toolgroup[data-group="gm"] .cb-tb-label { display: none; }
+.crafter-board .cb-toolgroup[data-group="gm"] button { width: 34px; padding: 0; justify-content: center; }

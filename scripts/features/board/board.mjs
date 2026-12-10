@@ -49,6 +49,7 @@ const lifted = new Set();      // 들고 있어서 압정이 뽑힌 카드 (나 
 const LIFT = 16;
 const viewers = new Map();     // userId → 마지막 신호 시각
 let drawing = null;            // 내가 긋는 실
+const selected = new Set();    // Shift로 고른 카드들
 let frame = 0;
 const parts = [];              // 가구 등 덧붙는 부품
 
@@ -64,6 +65,7 @@ export const board = {
   remove: id => drop(id),
   batch: ops => saveMany(ops),
   lock: () => lockLevel(),
+  centerOn: c => centerOn(c), raw: () => cached().raw, caseId: () => cached().cur, clearSelection: () => { selected.clear(); scheduleRender(); },
   mayEdit: (item, op) => mayEdit(item, op),
   toStage, cardEl: id => root?.querySelector(`.cb-card[data-id="${id}"]`),
   menu: (...a) => popMenu(...a), modal: (...a) => modal(...a), render: () => scheduleRender(),
@@ -75,10 +77,19 @@ const liveHandlers = [];
 
 /* 저장소 읽기는 바뀔 때까지 한 벌만 만든다 (그릴 때마다 보드 전체를 다시 읽지 않게) */
 let cache = null;
+/* 사건별 보드: 카드·실·그림·도장은 사건마다 따로, 방(가구·소품·이름표·설정)은 함께 쓴다 */
+const SCOPED = new Set(["card", "link", "stroke", "stamp"]);
+const caseOf = i => i.case ?? "main";
+const activeCase = cfg => cfg?.activeCase ?? "main";
+export const casesOf = cfg => cfg?.cases?.length ? cfg.cases : [{ id: "main", name: "첫 사건" }];
 function cached() {
   if (!cache) {
-    const list = getItems(STORE);
-    cache = { list, byId: new Map(list.map(i => [i.id, i])), cards: list.filter(i => i.kind === "card") };
+    const raw = getItems(STORE);
+    const cur = activeCase(raw.find(i => i.id === "board-config"));
+    const gm = game.user.isGM;
+    // 숨긴 카드는 GM만 본다 (플레이어 화면에선 카드와 거기 걸린 실이 없는 것처럼)
+    const list = raw.filter(i => (!SCOPED.has(i.kind) || caseOf(i) === cur) && (gm || !(i.kind === "card" && i.hidden)));
+    cache = { raw, cur, list, byId: new Map(list.map(i => [i.id, i])), cards: list.filter(i => i.kind === "card") };
   }
   return cache;
 }
@@ -136,8 +147,14 @@ async function undo() {
   ui.notifications.info("되돌렸어요.");
 }
 
+/** 새로 붙이는 카드·실·그림·도장은 지금 사건에 속한다 */
+function inCase(item) {
+  if (!item || !SCOPED.has(item.kind) || item.case || getItem(STORE, item.id)) return item;
+  return { ...item, case: cached().cur };
+}
 function save(item) {
   if (!hasGM()) return noGM();
+  item = inCase(item);
   if (!mayEdit(item)) { if (item?.id) { overrides.delete(item.id); scheduleRender(); } return warnLocked(); }
   if (item?.id) remember([item.id]);
   return upsertItem(STORE, item);
@@ -155,7 +172,7 @@ function saveMany(ops) {
   const ok = ops.filter(o => o.op === "remove" ? mayEdit({ id: o.id }, "remove") : mayEdit(o.item));
   if (ok.length < ops.length && !ok.length) return warnLocked();
   remember(ok.map(o => o.id ?? o.item.id));
-  return batchItems(STORE, ok);
+  return batchItems(STORE, ok.map(o => o.item ? { ...o, item: inCase(o.item) } : o));
 }
 function canDelete(item) {
   return item ? mayEdit(item, "remove") : false;
@@ -191,6 +208,17 @@ function fitView() {
 }
 
 /** 화면 가운데를 기준으로 확대·축소 */
+/** 카드 하나를 화면 가운데로 (너무 멀면 조금 당겨서) */
+function centerOn(c) {
+  const vp = root?.querySelector(".cb-viewport");
+  if (!vp || !c) return;
+  const r = vp.getBoundingClientRect();
+  const p = pos(c), w = c.w || SIZE[c.type] || 220;
+  view.s = Math.max(view.s, Math.min(0.9, r.width / W * 1.6));
+  view.px = r.width / 2 - (p.x + w / 2) * view.s;
+  view.py = r.height / 2 - (p.y + 120) * view.s;
+  applyView();
+}
 function zoomStep(factor) {
   const r = root.querySelector(".cb-viewport").getBoundingClientRect();
   zoomAt(r.left + r.width / 2, r.top + r.height / 2, factor);
@@ -198,13 +226,13 @@ function zoomStep(factor) {
 
 /* 도구 줄: 붙이기 · 도구 · 방 꾸미기 세 묶음. 창이 좁으면 글자를 숨기고 아이콘만 (CSS) */
 const TOOL_GROUP = { "data-typewriter": "add", "data-ink-toggle": "tool", "data-stamp-toggle": "tool", "data-pointer-toggle": "tool",
-  "data-decor": "room", "data-mood-menu": "room", "data-props-toggle": "room" };
+  "data-decor": "room", "data-mood-menu": "room", "data-props-toggle": "room", "data-search": "tool", "data-cases": "gm" };
 function buildToolbar(bar) {
   const tmp = root.ownerDocument.createElement("div");
   tmp.innerHTML = parts.map(p => p.toolbar?.() ?? "").join("");
   for (const b of [...tmp.querySelectorAll("button")]) {
     const g = Object.entries(TOOL_GROUP).find(([attr]) => b.hasAttribute(attr))?.[1] ?? "room";
-    bar.querySelector(`[data-group="${g}"]`).append(b);
+    (bar.querySelector(`[data-group="${g}"]`) ?? bar.querySelector('[data-group="room"]')).append(b);
   }
   for (const b of bar.querySelectorAll("[data-group] button")) {
     const label = b.textContent.trim();
@@ -333,7 +361,7 @@ function render() {
       el.setAttribute("role", "button");
       layer.append(el);
       // 처음 만들거나 가져온 카드: 쫙 붙고 압정이 탁 박힌다. 서랍에서 꺼낸 카드는 조용히 놓인다
-      if (now - (c.createdAt ?? 0) < 4000) el.dataset.slam = "1";
+      if (now - (c.createdAt ?? 0) < 4000 || now - (c.revealAt ?? 0) < 4000) el.dataset.slam = "1";
       else if (now - (c.outAt ?? 0) < 4000) el.classList.add("is-placing");
     }
     if (el.dataset.stamp !== stamp) {
@@ -352,6 +380,8 @@ function render() {
     }
     el.classList.toggle("is-dragging", !!overrides.get(c.id)?.dragging);
     el.classList.toggle("is-flipped", !!c.flipped && FLIPPABLE.has(c.type));
+    el.classList.toggle("is-secret", !!c.hidden);
+    el.classList.toggle("is-selected", selected.has(c.id));
     // 압정
     let pin = pinEls.get(c.id);
     const style = PIN_STYLES[c.pin?.style] ? c.pin.style : "pushpin";
@@ -724,6 +754,29 @@ function flipCard(c) {
   save({ id: c.id, flipped: !c.flipped });
 }
 
+/** 숨기기·공개: 공개하는 순간 플레이어 화면에 쾅 붙는다 */
+function setSecret(ids, hide) {
+  const now = Date.now();
+  saveMany(ids.map(id => ({ op: "upsert", item: { id, hidden: hide, ...(hide ? {} : { revealAt: now }) } })));
+  if (!hide) ui.notifications.info(`카드 ${ids.length}장을 플레이어에게 공개했어요.`);
+}
+/** 여러 장 한꺼번에 떼기 (걸린 실도 함께) */
+async function deleteCards(ids) {
+  const list = ids.map(id => board.item(id)).filter(c => c && canDelete(c));
+  if (!list.length) return;
+  const ok = await modal({ title: "카드 떼기", icon: "fa-solid fa-trash", submit: "떼어 내기",
+    extra: `<p class="cb-modal__hint">고른 카드 ${list.length}장을 떼어 낼까요? 걸린 실도 함께 걷혀요. Ctrl+Z로 되돌릴 수 있어요.</p>` });
+  if (!ok) return;
+  const links = board.items().filter(i => i.kind === "link");
+  const ids2 = new Set(list.map(c => c.id));
+  const gone = new Set();
+  const hits = end => { const e = parseEnd(end); return ids2.has(e.card) || gone.has(e.link); };
+  let grew = true;
+  while (grew) { grew = false; for (const l of links) if (!gone.has(l.id) && (hits(l.a) || hits(l.b))) { gone.add(l.id); grew = true; } }
+  selected.clear();
+  return saveMany([...[...gone].map(id => ({ op: "remove", id })), ...list.map(c => ({ op: "remove", id: c.id }))]);
+}
+
 async function deleteCard(c) {
   const ok = await modal({ title: "카드 떼기", icon: "fa-solid fa-trash", submit: "떼어 내기",
     extra: `<p class="cb-modal__hint">'${esc(c.title || TYPE_LABEL[c.type])}' 카드를 보드에서 떼어 낼까요? 이 카드에 걸린 실도 함께 걷혀요. Ctrl+Z로 바로 되돌릴 수 있고, GM은 7일 안에 휴지통에서 꺼낼 수 있어요.</p>` });
@@ -749,6 +802,8 @@ function cardMenu(c, ev) {
     <div class="crafter-note-menu__label">압정 모양</div>${pinStylePicker(c.pin?.style ?? "pushpin", c.pin?.color ?? PIN_COLORS[0])}
     <div class="crafter-note-menu__label">압정 색</div>${pinColorPicker(c.pin?.color)}
     ${parts.map(p => p.cardMenu?.(c) ?? "").join("")}
+    ${game.user.isGM ? `<button type="button" data-act="secret"><i class="fa-solid ${c.hidden ? "fa-eye" : "fa-eye-slash"}"></i> ${c.hidden ? "플레이어에게 공개하기" : "플레이어에게 숨기기"}</button>` : ""}
+    ${selected.size > 1 && selected.has(c.id) ? `<button type="button" data-act="delsel" class="is-danger"><i class="fa-solid fa-trash"></i> 고른 카드 ${selected.size}장 떼어 내기</button>` : ""}
     ${canDelete(c) ? `<button type="button" data-act="delete" class="is-danger"><i class="fa-solid fa-trash"></i> 떼어 내기</button>` : ""}`, ev.clientX, ev.clientY);
   m.addEventListener("click", e => {
     const b = e.target.closest("button");
@@ -762,6 +817,8 @@ function cardMenu(c, ev) {
     else if (b.dataset.act === "flip") flipCard(c);
     else if (b.dataset.act === "back") editBack(c);
     else if (b.dataset.act === "delete") deleteCard(c);
+    else if (b.dataset.act === "delsel") deleteCards([...selected]);
+    else if (b.dataset.act === "secret") setSecret([...(selected.has(c.id) ? selected : [c.id])], !c.hidden);
     else for (const p of parts) p.onCardMenu?.(b, c);
   });
 }
@@ -851,6 +908,8 @@ function onPointerDown(ev) {
   const cardEl = t.closest(".cb-card");
   if (cardEl && ev.button === 0) return startMove(ev, cardEl.dataset.id);
   for (const p of parts) if (p.pointerDown?.(ev, board)) return;
+  if (ev.shiftKey && ev.button === 0) return startBand(ev);
+  if (selected.size) { selected.clear(); scheduleRender(); }
   startPan(ev);
 }
 
@@ -873,6 +932,10 @@ function startMove(ev, id) {
   const c = board.item(id);
   if (!c) return;
   ev.preventDefault();
+  // Shift+클릭: 고르기에 넣고 빼기
+  if (ev.shiftKey) { if (selected.has(id)) selected.delete(id); else selected.add(id); scheduleRender(); return; }
+  if (selected.size > 1 && selected.has(id)) return startGroupMove(ev, [...selected]);
+  if (selected.size) { selected.clear(); scheduleRender(); }
   const start = toStage(ev.clientX, ev.clientY);
   const p0 = pos(c);
   let moved = false;
@@ -917,6 +980,68 @@ function startMove(ev, id) {
   });
 }
 
+/** 고른 카드를 한꺼번에 옮긴다 (서랍·타자기에 넣기는 한 장씩) */
+function startGroupMove(ev, ids) {
+  const cards = ids.map(i => board.item(i)).filter(Boolean);
+  const start = toStage(ev.clientX, ev.clientY);
+  const p0 = new Map(cards.map(c => [c.id, pos(c)]));
+  let moved = false, stuck = false;
+  track(ev, e => {
+    if (stuck) return;
+    const p = toStage(e.clientX, e.clientY);
+    if (!moved && Math.hypot(p.x - start.x, p.y - start.y) * view.s < 4) return;
+    if (!moved && cards.some(c => !mayEdit(c))) { stuck = true; warnLocked(); return; }
+    moved = true;
+    for (const c of cards) {
+      const o = p0.get(c.id);
+      const x = Math.round(Math.max(-40, Math.min(W - 60, o.x + p.x - start.x)));
+      const y = Math.round(Math.max(10, Math.min(H - 60, o.y + p.y - start.y)));
+      overrides.set(c.id, { x, y, t: Date.now(), dragging: true });
+      if (!lifted.has(c.id)) { lifted.add(c.id); live({ op: "grab", id: c.id }, true); }
+      live({ op: "move", id: c.id, x, y });
+    }
+    scheduleRender();
+  }, () => {
+    if (!moved) return;
+    const ops = [];
+    let z = topZ();
+    for (const c of cards) {
+      const o = overrides.get(c.id);
+      lifted.delete(c.id);
+      if (!o) continue;
+      live({ op: "release", id: c.id, x: o.x, y: o.y }, true);
+      overrides.set(c.id, { x: o.x, y: o.y, t: Date.now() });
+      ops.push({ op: "upsert", item: { id: c.id, x: o.x, y: o.y, z: z++ } });
+    }
+    saveMany(ops);
+    scheduleRender();
+  });
+}
+
+/** Shift+빈 곳 끌기: 네모 안의 카드를 고른다 */
+function startBand(ev) {
+  const host = root.querySelector(".crafter-board");
+  const hr = host.getBoundingClientRect();
+  const sx = ev.clientX, sy = ev.clientY;
+  const band = root.ownerDocument.createElement("div");
+  band.className = "cb-band";
+  host.append(band);
+  const rect = e => ({ l: Math.min(sx, e.clientX), t: Math.min(sy, e.clientY), r: Math.max(sx, e.clientX), b: Math.max(sy, e.clientY) });
+  track(ev, e => {
+    const q = rect(e);
+    Object.assign(band.style, { left: `${q.l - hr.left}px`, top: `${q.t - hr.top}px`, width: `${q.r - q.l}px`, height: `${q.b - q.t}px` });
+  }, e => {
+    band.remove();
+    const q = rect(e);
+    if (q.r - q.l < 4 && q.b - q.t < 4) return;
+    for (const el of root.querySelectorAll(".cb-cards > .cb-card:not(.is-stowing)")) {
+      const r = el.getBoundingClientRect();
+      if (r.left < q.r && r.right > q.l && r.top < q.b && r.bottom > q.t) selected.add(el.dataset.id);
+    }
+    scheduleRender();
+  });
+}
+
 /* ───────── 키보드 ───────── */
 
 const moveSave = new Map();   // 화살표로 옮긴 카드: 멈추면 저장
@@ -930,6 +1055,7 @@ function onKeyDown(ev) {
     const fake = { clientX: r.left + r.width / 2, clientY: r.top + 20 };
     if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); editCard(c); }
     else if (ev.key === "ContextMenu" || (ev.key === "F10" && ev.shiftKey)) { ev.preventDefault(); cardMenu(c, fake); }
+    else if ((ev.key === "Delete" || ev.key === "Backspace") && selected.size > 1 && selected.has(c.id)) { ev.preventDefault(); deleteCards([...selected]); }
     else if ((ev.key === "Delete" || ev.key === "Backspace") && canDelete(c)) { ev.preventDefault(); deleteCard(c); }
     else if (ev.key.startsWith("Arrow")) {
       ev.preventDefault();
@@ -945,6 +1071,8 @@ function onKeyDown(ev) {
     }
     return;
   }
+  if (ev.key === "Escape" && selected.size) { ev.preventDefault(); selected.clear(); scheduleRender(); return; }
+  if ((ev.key === "Delete" || ev.key === "Backspace") && selected.size) { ev.preventDefault(); deleteCards([...selected]); return; }
   // 서랍·서류 더미·타자기·이름판: Enter/Space로 연다
   if (ev.key !== "Enter" && ev.key !== " ") return;
   for (const p of parts) if (p.activate?.(ev.target, board)) { ev.preventDefault(); return; }
@@ -1125,7 +1253,7 @@ export function openBoard() {
   win = floatingWindow({
     id: WIN_ID, title: "수사 보드", icon: "fa-solid fa-thumbtack", className: "crafter-board-window",
     x: 10, y: 10, w: Math.max(640, right - 20), h: Math.max(420, window.innerHeight - 20),
-    onClose: () => { closeTutorial(); live({ op: "bye" }, true); parts.forEach(p => p.onClose?.()); root = null; win = null; }
+    onClose: () => { closeTutorial(); selected.clear(); live({ op: "bye" }, true); parts.forEach(p => p.onClose?.()); root = null; win = null; }
   });
   root = win.el;
   root.classList.add("is-entering");
