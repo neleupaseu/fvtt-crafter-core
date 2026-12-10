@@ -893,29 +893,6 @@
 .has-art-polaroid .cb-photo img { display: block; width: 100%; }
 .has-art-polaroid .cb-photo figcaption { position: absolute; left: 0; right: 0; bottom: -48px; }
 
-/* ── 열린 서랍: 그림 테두리 하나만, 앞면을 아래에 ── */
-.has-art-drawer-inside .cb-overlay.is-drawer .cb-tray__box { position: relative; padding: 0 0 64px; background: none; box-shadow: none; }
-.has-art-drawer-inside .cb-overlay.is-drawer .cb-tray__inner {
-  border-radius: 0; box-shadow: inset 0 0 0 3px #15130f, inset 0 14px 22px rgb(0 0 0 / 45%);
-  background: var(--cb-art-drawer-inside) center top / 100% auto repeat-y local;
-}
-.has-art-drawer-inside .cb-overlay.is-drawer .cb-tray__files { padding: 26px 56px 30px; }
-.has-art-drawer-inside .cb-overlay.is-drawer .cb-tray__follower { margin: 10px -26px 0; border-radius: 0; border: 2px solid #15130f; background: linear-gradient(to bottom, #8f9878 0 6px, #6d7559 6px, #4f5640); box-shadow: 0 -5px 0 rgb(0 0 0 / 30%); }
-.has-art-drawer.has-art-drawer-inside .cb-overlay.is-drawer .cb-tray__box::before {
-  content: ""; position: absolute; left: -10px; right: -10px; bottom: 0; height: 74px; box-sizing: border-box; z-index: 2;
-  border: 20px solid transparent; border-image: var(--cb-art-drawer) 40 fill / 20px stretch; filter: drop-shadow(0 10px 12px rgb(0 0 0 / 55%));
-}
-.has-art-drawer-pull.has-art-drawer-inside .cb-overlay.is-drawer .cb-tray__box::after {
-  content: ""; position: absolute; left: 50%; bottom: 18px; width: 120px; height: 42px; margin-left: -60px; z-index: 3;
-  background: var(--cb-art-drawer-pull) center / 100% 100% no-repeat;
-}
-
-/* ── 서류 더미: 차분한 상판, 스탠드 빛, 가운데 쌓기 ── */
-.has-art-desk-top .cb-overlay.is-pile .cb-tray__box { background: var(--cb-art-desk-top) left top / 512px 512px repeat; box-shadow: inset 0 0 0 3px #15130f, inset 0 0 60px rgb(0 0 0 / 55%), var(--crafter-shadow-lg); }
-.has-art-desk-top .cb-overlay.is-pile .cb-tray__inner { background: radial-gradient(ellipse 70% 60% at 32% 28%, rgb(255 214 140 / 22%), transparent 70%); }
-.has-art-desk-top .cb-overlay.is-pile .cb-tray__files { min-height: 100%; box-sizing: border-box; justify-content: center; padding: 30px 40px; }
-.has-art-desk-top .cb-overlay.is-pile .cb-file { margin-left: calc(((var(--i) * 37) % 7 - 3) * 6px); }
-
 /* ── 두 화면 공통: 잉크 외곽선과 그림자, 종이 꼬리표 머리줄 ── */
 :is(.has-art-drawer-inside, .has-art-desk-top) .cb-overlay .cb-file__body { box-shadow: 0 0 0 1.5px #15130f, 2px 4px 0 rgb(0 0 0 / 35%); }
 :is(.has-art-drawer-inside, .has-art-desk-top) .cb-overlay .cb-file__tab { box-shadow: 0 0 0 1.5px #15130f; }
@@ -930,3 +907,75 @@
 .has-art-paper .cb-doc { background: repeating-linear-gradient(to bottom, transparent 0 25px, color-mix(in srgb, var(--crafter-board-paper) 85%, #5b7fa8) 25px 26px), var(--cb-art-paper) left top / 256px 256px, var(--crafter-board-paper); background-blend-mode: normal, multiply, normal; }
 .has-art-paper .cb-handout, .has-art-paper .cb-open__page { background: var(--cb-art-paper) left top / 256px 256px, var(--crafter-board-paper); background-blend-mode: multiply; }
 .has-art-paper .cb-paper:not(.cb-doc, .cb-handout) { background-image: var(--cb-art-paper); background-size: 256px 256px; background-blend-mode: multiply; }
+
+/* ═════════════ 열린 서랍 (위에서 본 캐비닛, 휠로 끌어내기) ═════════════
+ * --pull: 끌어낸 길이, --off: 윗면이 화면 위에 걸린 뒤 더 빼면 서랍 속이 아래로 내려오는 양 */
+.cb-overlay.is-drawer .cb-tray__box { position: relative; overflow: hidden; padding: 0; background: #0e0d0b; border-radius: 0 0 4px 4px; box-shadow: var(--crafter-shadow-lg), inset 0 0 0 2px #15130f; }
+.cb-overlay.is-drawer .cb-tray__inner {
+  position: absolute; left: 22px; right: 22px; bottom: 34px; height: auto; min-height: 340px; overflow: visible; z-index: 1; display: flex; flex-direction: column; justify-content: flex-end;
+  clip-path: none; transform: translateY(var(--off, 0px)); transition: none; border-radius: 0;
+  background: linear-gradient(90deg, #3d4232 0 10px, transparent 10px calc(100% - 10px), #3d4232 calc(100% - 10px)), linear-gradient(to bottom, #59604a, #6b7358);
+  box-shadow: inset 0 0 0 2px #15130f, inset 0 0 24px rgb(0 0 0 / 45%);
+}
+.has-art-drawer-inside .cb-overlay.is-drawer .cb-tray__inner { background: var(--cb-art-drawer-inside) center bottom / 100% auto repeat-y; }
+.cb-overlay.is-drawer .cb-tray__inner::before, .cb-overlay.is-drawer .cb-tray__inner::after { display: none; }
+.cb-overlay.is-drawer .cb-tray__files { flex-direction: column-reverse; padding: 30px 46px 26px; }
+/* 캐비닛 윗면: 서랍을 덮고 있다가 끌어낸 만큼 위로 비켜난다 */
+.cb-cabtop {
+  position: absolute; left: 0; right: 0; top: 0; bottom: 34px; z-index: 2; pointer-events: none;
+  transform: translateY(calc(var(--off, 0px) - var(--pull, 0px)));
+  background:
+    linear-gradient(to bottom, transparent calc(100% - 14px), rgb(0 0 0 / 55%) calc(100% - 14px) calc(100% - 11px), #8c9476 calc(100% - 11px) calc(100% - 4px), #15130f calc(100% - 4px)),
+    repeating-linear-gradient(90deg, transparent 0 140px, rgb(0 0 0 / 4%) 140px 142px),
+    linear-gradient(90deg, #5b624a, #7a8264 12%, #7f8769 50%, #737b5e 88%, #555c45);
+  box-shadow: 0 14px 18px rgb(0 0 0 / 55%), inset 0 0 0 2px #15130f;
+}
+.has-art-cab-top .cb-cabtop { background: var(--cb-art-cab-top) center bottom / 100% auto no-repeat, #6f775b; }
+/* 서랍 앞판 윗면: 맨 앞(화면 아래)에 얇은 띠와 손잡이 끝 */
+.cb-lip {
+  position: absolute; left: 14px; right: 14px; bottom: 0; height: 34px; z-index: 3; cursor: ns-resize;
+  transform: translateY(var(--off, 0px));
+  background: linear-gradient(to bottom, #9aa284 0 5px, #7d8568 5px 26px, #5a614a 26px); box-shadow: inset 0 0 0 2px #15130f, 0 -6px 10px rgb(0 0 0 / 40%);
+}
+.cb-lip i { position: absolute; left: 50%; bottom: -1px; width: 120px; height: 16px; margin-left: -60px; border-radius: 8px 8px 0 0; border: 2px solid #15130f; border-bottom: 0;
+  background: linear-gradient(to bottom, #e8dcb4, #a8925c 60%, #6d5a30); }
+.has-art-cab-top .cb-lip { background: var(--cb-art-cab-lip) center / 100% 100% no-repeat; box-shadow: 0 -6px 10px rgb(0 0 0 / 40%); }
+.has-art-cab-top .cb-lip i { display: none; }
+.cb-tray__box.is-smooth :is(.cb-cabtop, .cb-tray__inner, .cb-lip) { transition: transform 0.7s cubic-bezier(.2, .7, .2, 1); }
+.cb-overlay.is-drawer .cb-tray__box.is-shut .cb-tray__files { visibility: hidden; }
+
+/* ═════════════ 서류 더미: 책상에 눕혀 겹쳐 쌓은 서류철 (위에서 본 모습) ═════════════ */
+.cb-overlay.is-pile .cb-tray__inner { overflow: auto; }
+.cb-overlay.is-pile .cb-tray__files { min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 20px 60px; gap: 0; }
+.cb-overlay.is-pile .cb-file { width: min(360px, 80%); height: 220px; flex: 0 0 auto; margin: -172px 0 0 var(--dx, 0px); }
+.cb-overlay.is-pile .cb-file:first-child { margin-top: 0; }
+.cb-overlay.is-pile .cb-file__in { transform: translateY(calc(var(--lift, 0) * -10px)) rotate(var(--tilt, 0deg)); filter: drop-shadow(0 4px 3px rgb(0 0 0 / 45%)); }
+.cb-overlay.is-pile .cb-file.is-hot .cb-file__in { filter: brightness(1.06) drop-shadow(0 12px 10px rgb(0 0 0 / 50%)); }
+/* 겉표지 */
+.cb-overlay.is-pile .cb-file__body {
+  inset: 22px 0 0 0; height: auto; border-radius: 3px 6px 4px 4px;
+  background: linear-gradient(to bottom, rgb(255 255 255 / 14%), transparent 30%, rgb(0 0 0 / 10%)), var(--fc);
+  box-shadow: 0 0 0 2px #15130f, inset 0 0 0 1px rgb(255 255 255 / 18%);
+}
+.has-art-paper .cb-overlay.is-pile .cb-file__body { background: linear-gradient(to bottom, rgb(255 255 255 / 14%), transparent 30%, rgb(0 0 0 / 10%)), var(--cb-art-paper) left top / 256px 256px, var(--fc); background-blend-mode: normal, multiply, normal; }
+/* 안에 든 종이가 오른쪽으로 삐져나온다 */
+.cb-overlay.is-pile .cb-file__body::before { content: ""; position: absolute; top: 10px; bottom: 8px; right: -7px; width: 14px; z-index: -1; background: var(--crafter-board-paper); box-shadow: 0 0 0 1.5px #15130f; border-radius: 1px; }
+.cb-overlay.is-pile .cb-file__body::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(90deg, transparent 0 calc(100% - 3px), rgb(0 0 0 / 18%) calc(100% - 3px)); }
+/* 탭: 윗변에 튀어나온 이름표 */
+.cb-overlay.is-pile .cb-file__tab {
+  bottom: auto; top: 0; height: 26px; max-width: 60%; padding: 3px 8px 2px; transform: none; opacity: 1;
+  border-radius: 6px 6px 0 0; background: var(--fc); box-shadow: 0 0 0 2px #15130f;
+}
+.cb-overlay.is-pile .cb-file.is-hot .cb-file__tab { transform: none; max-width: 80%; }
+.cb-overlay.is-pile .cb-file.is-tabgrab .cb-file__tab { transform: translateY(-3px); box-shadow: 0 0 0 2px var(--crafter-accent); }
+.cb-overlay.is-pile .cb-file__slip { font-size: 13px; }
+/* 투명 파일·마분지·종이 묶음도 눕힌 모양으로 */
+.cb-overlay.is-pile .cb-file.style-clear .cb-file__body { background: linear-gradient(135deg, rgb(255 255 255 / 45%), rgb(220 235 255 / 25%)), var(--crafter-board-paper); }
+.cb-overlay.is-pile .cb-file.style-clear .cb-file__body::before { display: none; }
+.cb-overlay.is-pile .cb-file.style-bundle { height: 220px; }
+.cb-overlay.is-pile .cb-file.style-bundle .cb-file__body { inset: 22px 4% 0 2%; height: auto; background: var(--fc); box-shadow: 0 0 0 2px #15130f, 3px 3px 0 var(--crafter-board-paper), 3px 3px 0 2px #15130f; }
+.cb-overlay.is-pile .cb-file.style-bundle .cb-file__body::after { left: 10%; top: -8px; right: auto; width: 14px; height: 30px; border: 3px solid #9aa2ac; border-radius: 7px; background: none; inset: auto; }
+.cb-overlay.is-pile .cb-file.style-bundle .cb-file__tab { top: 40px; left: 10%; background: none; box-shadow: none; }
+.cb-overlay.is-pile .cb-file.style-bundle .cb-file__slip { font-size: 26px; color: var(--crafter-board-ink); text-shadow: none; }
+.cb-overlay.is-pile .cb-file.is-pulled .cb-file__in { animation: cb-pull-flat 0.4s cubic-bezier(.4, 0, .6, 1) forwards; }
+@keyframes cb-pull-flat { to { transform: translateY(-40px) scale(1.08) rotate(0deg); opacity: 0; } }

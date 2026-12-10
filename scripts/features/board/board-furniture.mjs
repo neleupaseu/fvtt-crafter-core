@@ -229,7 +229,7 @@ function folderStrip(c, i, n, isPile) {
   const title = esc(c.title || (c.type === "doc" ? formOf(c).label : TYPE_LABEL[c.type]));
   const tabAt = f.tab ?? 8 + ((i * 23) % 60);   // 탭 자리: 옮긴 자리가 있으면 그 자리, 없으면 파일마다 조금씩 엇갈리게
   const tilt = isPile ? (((i * 47) % 9) - 4) * 0.6 : (((i * 31) % 5) - 2) * 0.25;
-  return `<button type="button" class="cb-file style-${f.style}" data-card="${c.id}" style="--fc:${esc(f.color)};--tab:${tabAt}%;--tilt:${tilt}deg;--i:${i}">
+  return `<button type="button" class="cb-file style-${f.style}" data-card="${c.id}" style="--fc:${esc(f.color)};--tab:${tabAt}%;--tilt:${tilt}deg;--i:${i};--dx:${(((i * 37) % 7) - 3) * 8}px">
     <span class="cb-file__in"><span class="cb-file__body"></span>
     <span class="cb-file__tab"><span class="cb-file__slip"><i class="${STYLE_ICON[c.type] ?? STYLE_ICON.note}"></i><b>${title}</b></span></span></span>
   </button>`;
@@ -250,8 +250,10 @@ function openContainer(id) {
         ${isPile ? "" : `<button type="button" data-rename title="이름표 바꾸기"><i class="fa-solid fa-tag"></i></button>`}
         <button type="button" data-close title="닫기"><i class="fa-solid fa-xmark"></i></button>
       </header>
-      <div class="cb-tray__box"><div class="cb-tray__inner"><div class="cb-tray__files"></div></div></div>
-      <p class="cb-tray__hint">파일에 마우스를 올리면 이름표가 일어서요. 누르면 꺼내서 펼치고, 이름표를 꾹 누르면 자리를 옮길 수 있어요.</p>
+      <div class="cb-tray__box">${isPile ? "" : `<div class="cb-cabtop" aria-hidden="true"></div>`}<div class="cb-tray__inner"><div class="cb-tray__files"></div></div>${isPile ? "" : `<div class="cb-lip" aria-hidden="true"><i></i></div>`}</div>
+      <p class="cb-tray__hint">${isPile
+        ? "책상에 눕혀 쌓은 서류철이에요. 마우스를 올리면 살짝 들리고, 누르면 펼쳐요."
+        : "휠을 아래로 굴리면 서랍이 끌려 나오고, 위로 굴리면 들어가요. 파일을 누르면 꺼내서 펼치고, 이름표를 꾹 누르면 자리를 옮길 수 있어요."}</p>
     </div>`;
   root.append(el);
   fillContainer();
@@ -270,6 +272,37 @@ function openContainer(id) {
     pullOut(b);
   });
   el.addEventListener("keydown", ev => { if (ev.key === "Escape") closeContainer(); });
+  if (!isPile) setupPull(el);
+}
+
+/* ───────── 서랍 끌어내기: 캐비닛 윗면을 위에서 보고, 휠로 서랍을 앞(화면 아래)으로 뺀다 ───────── */
+const LIP = 34, EDGE = 26;
+function setupPull(el) {
+  const box = el.querySelector(".cb-tray__box");
+  let pull = 0;
+  const len = () => el.querySelector(".cb-tray__inner").offsetHeight;
+  const apply = (v, smooth) => {
+    const L = len(), vis = box.clientHeight - LIP - EDGE;
+    pull = Math.max(0, Math.min(L, v));
+    const off = Math.max(0, pull - vis);
+    box.classList.toggle("is-smooth", !!smooth);
+    box.style.setProperty("--pull", `${pull}px`);
+    box.style.setProperty("--off", `${off}px`);
+    box.classList.toggle("is-shut", pull < 2);
+  };
+  el._pull = apply;
+  box.addEventListener("wheel", ev => { ev.preventDefault(); apply(pull + ev.deltaY * 0.8); }, { passive: false });
+  // 손잡이를 잡고 끌어도 열고 닫힌다
+  el.querySelector(".cb-lip").addEventListener("pointerdown", ev => {
+    if (ev.button !== 0) return;
+    const w = board.win(), y0 = ev.clientY, p0 = pull;
+    const move = e => apply(p0 + (e.clientY - y0) * 1.4);
+    const up = () => { w.removeEventListener("pointermove", move); w.removeEventListener("pointerup", up); };
+    w.addEventListener("pointermove", move); w.addEventListener("pointerup", up);
+  });
+  apply(0);
+  // 열자마자 앞쪽 파일 몇 개가 보이게 반쯤 끌어낸다
+  setTimeout(() => apply(Math.min(len(), (box.clientHeight - LIP - EDGE) * 0.6), true), 120);
 }
 
 function fillContainer() {
@@ -284,8 +317,9 @@ function fillContainer() {
   if (files.dataset.stamp === stamp) return;
   files.dataset.stamp = stamp;
   files.innerHTML = list.length
-    ? list.map((c, i) => folderStrip(c, i, list.length, isPile)).join("") + (isPile ? "" : `<div class="cb-tray__follower" aria-hidden="true"></div>`)
+    ? list.map((c, i) => folderStrip(c, i, list.length, isPile)).join("")
     : `<div class="cb-tray__empty">${isPile ? "카드를 책상 위 서류 더미로 끌어 놓으면 여기에 쌓여요." : "카드를 이 서랍으로 끌어 놓으면 파일철로 보관돼요."}</div>`;
+  if (el._pull) requestAnimationFrame(() => el._pull(parseFloat(el.querySelector(".cb-tray__box").style.getPropertyValue("--pull")) || 0));
 }
 
 /** 이름표를 꾹 누르고 있으면(0.45초) 잡혀서 좌우로 옮길 수 있다. 놓으면 그 자리에 저장. */
@@ -332,6 +366,12 @@ function holdTab(files, ev) {
 function wave(files, ev) {
   const items = [...files.querySelectorAll(".cb-file:not(.is-pulled)")];
   if (!ev) { items.forEach(b => { b.style.removeProperty("--lift"); b.style.removeProperty("--push"); b.classList.remove("is-hot"); }); return; }
+  if (files.closest(".is-pile")) {
+    let hot = -1;
+    items.forEach((b, i) => { const r = b.getBoundingClientRect(); if (ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom) hot = i; });
+    items.forEach((b, i) => { b.style.setProperty("--lift", i === hot ? "1" : "0"); b.classList.toggle("is-hot", i === hot); });
+    return;
+  }
   const rects = items.map(b => b.getBoundingClientRect());
   let hot = -1, best = Infinity;
   rects.forEach((r, i) => { const d = Math.abs(ev.clientY - (r.top + r.height / 2)); if (d < best) { best = d; hot = i; } });
