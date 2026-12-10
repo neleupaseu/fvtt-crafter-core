@@ -13,6 +13,7 @@
   /* 수사 보드 재질 */
   --crafter-board-wall: #3a3129; --crafter-board-floor: #1d1916; --crafter-board-cork: #b8895a; --crafter-board-frame: #5b3c22;
   --crafter-board-wood: #6e4729; --crafter-board-metal: #5d6658; --crafter-board-paper: #f3eee2; --crafter-board-ink: #2a2622;
+  --crafter-board-white: #f7f8f6; --crafter-board-slate: #26332c; --crafter-board-felt: #2d3b4a; --crafter-board-ribbon: #b23a3a; --crafter-board-plaster: #cdbfa8;
   /* 파생 값 */
   --crafter-radius-sm: calc(var(--crafter-radius) * 0.75);
   --crafter-radius-lg: calc(var(--crafter-radius) * 1.5);

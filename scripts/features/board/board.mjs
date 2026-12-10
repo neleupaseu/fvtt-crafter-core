@@ -24,8 +24,8 @@ import { FORMS, formOf } from "./board-forms.mjs";
  */
 const FEATURE = "board";
 const STORE = "board";
-export const W = 2400, H = 1500;
-export const CORK = { x: 60, y: 40, w: 2280, h: 930 };
+export const W = 2400, H = 1440;
+export const CORK = { x: 60, y: 40, w: 1820, h: 900 };
 const WIN_ID = "crafter-board";
 const LAST_STRING = "boardStringColor";
 export const PAPER_COLORS = ["#FFF3A3", "#FFD6E0", "#CDEFC8", "#CFE6FF", "#F4EBDD", "#FFE0B8"];
@@ -575,6 +575,7 @@ function onPointerDown(ev) {
   if (ev.button !== 0 && ev.button !== 1) return;
   const t = ev.target;
   if (t.closest(".cb-menu, .cb-modal, .cb-toolbar, .cb-viewers, .cb-overlay")) return;
+  for (const p of parts) if (p.capturePointer?.(ev, board)) return;
   if (t.closest("[data-open-doc]")) return openDoc(t.closest(".cb-card")?.dataset.id);
   const pin = t.closest(".cb-pin");
   if (pin && ev.button === 0) return startString(ev, { card: pin.dataset.id });
@@ -755,7 +756,7 @@ export function openBoard() {
   win = floatingWindow({
     id: WIN_ID, title: "수사 보드", icon: "fa-solid fa-thumbtack", className: "crafter-board-window",
     x: 10, y: 10, w: Math.max(640, right - 20), h: Math.max(420, window.innerHeight - 20),
-    onClose: () => { live({ op: "bye" }, true); root = null; win = null; }
+    onClose: () => { live({ op: "bye" }, true); parts.forEach(p => p.onClose?.()); root = null; win = null; }
   });
   root = win.el;
   root.classList.add("is-entering");
@@ -774,8 +775,10 @@ export function openBoard() {
     <div class="cb-viewport">
       <div class="cb-stage" style="width:${W}px;height:${H}px">
         <div class="cb-wall"></div>
-        <div class="cb-cork" style="left:${CORK.x}px;top:${CORK.y}px;width:${CORK.w}px;height:${CORK.h}px"></div>
+        <div class="cb-cork" style="left:${CORK.x}px;top:${CORK.y}px;width:${CORK.w}px;height:${CORK.h}px"><div class="cb-plaque" hidden></div></div>
+        <svg class="cb-ink" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"></svg>
         <div class="cb-furniture"></div>
+        <div class="cb-fade" aria-hidden="true"></div>
         <div class="cb-cards"></div>
         <svg class="cb-strings" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"></svg>
         <div class="cb-pins"></div>
@@ -840,7 +843,7 @@ export const boardFeature = {
     registerStore(STORE, {
       canWrite: (user, op, item, prev) => {
         if (user.isGM) return true;
-        if (op === "remove") return prev?.kind === "link" || prev?.createdBy === user.id || prev?.owner === user.id;
+        if (op === "remove") return prev?.kind === "link" || prev?.kind === "stroke" || prev?.createdBy === user.id || prev?.owner === user.id;
         return true;
       }
     });

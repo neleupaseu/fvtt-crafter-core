@@ -12,16 +12,17 @@ import { formOf } from "./board-forms.mjs";
  *  - 파일철 종류: 투명 폴대 파일, 노란 클래식 파일철, 마분지 종이 파일, 얇은 종이 묶음(메모 기본). 색도 바꾼다.
  */
 
-export const DESK = { x: 520, y: 1220, w: 1260 };
-export const PILE = { x: 1290, w: 380 };
-export const CAB = { x: 1930, y: 1000, w: 360, h: 460 };
-const DRAWERS = [
-  { id: "cab-1", label: "인물" },
-  { id: "cab-2", label: "사건" },
-  { id: "cab-3", label: "증거" }
-];
-const DRAWER_TOP = 22, DRAWER_H = 132, DRAWER_GAP = 8;
-const drawerY = i => CAB.y + DRAWER_TOP + i * (DRAWER_H + DRAWER_GAP);
+export const DESK = { x: 250, y: 1130, w: 1440 };
+export const PILE = { x: 1150, w: 400 };
+/** 서류함: 보드판 오른쪽에 세운 키 큰 캐비닛. 서랍 칸 수는 보드 설정(board-config)의 drawers */
+export const CAB = { x: 1930, y: 40, w: 420, h: 1400 };
+const CAB_TOP = 34, CAB_USE = 1150, DRAWER_GAP = 10;
+const DEFAULT_LABELS = ["인물", "사건", "증거", "장소", "세력", "물건", "기타", "보관"];
+export const MIN_DRAWERS = 1, MAX_DRAWERS = 8;
+export const drawerCount = () => Math.min(MAX_DRAWERS, Math.max(MIN_DRAWERS, Number(board.item("board-config")?.drawers) || 4));
+const drawers = () => Array.from({ length: drawerCount() }, (_, i) => ({ id: `cab-${i + 1}`, label: DEFAULT_LABELS[i] ?? `서랍 ${i + 1}` }));
+const drawerH = () => Math.min(300, Math.floor((CAB_USE - DRAWER_GAP * (drawerCount() - 1)) / drawerCount()));
+const drawerY = i => CAB.y + CAB_TOP + i * (drawerH() + DRAWER_GAP);
 
 export const FOLDER_STYLES = {
   manila: { label: "클래식 파일철 (노란 마닐라)", colors: ["#E6C46E", "#D9A94E", "#E8D9A8", "#C9B27A"] },
@@ -35,7 +36,7 @@ export const folderOf = c => {
   return { style, color: c.folder?.color || FOLDER_STYLES[style].colors[0] };
 };
 
-const containerName = id => id === "desk" ? "책상 위 서류 더미" : (board.item(`label-${id}`)?.text ?? DRAWERS.find(d => d.id === id)?.label ?? "서랍");
+const containerName = id => id === "desk" ? "책상 위 서류 더미" : (board.item(`label-${id}`)?.text ?? drawers().find(d => d.id === id)?.label ?? DEFAULT_LABELS[Number(id.split("-")[1]) - 1] ?? "서랍");
 const inside = id => board.cards().filter(c => c.in === id).sort((a, b) => (a.inAt ?? 0) - (b.inAt ?? 0));
 const pileHeight = n => n ? Math.min(250, 10 + n * 9) : 0;
 
@@ -57,20 +58,35 @@ function renderFurniture(stage) {
       </div>
       <div class="cb-cabinet" style="left:${CAB.x}px;top:${CAB.y}px;width:${CAB.w}px;height:${CAB.h}px">
         <div class="cb-cabinet__cap"></div>
-        ${DRAWERS.map((d, i) => `<div class="cb-drawer" data-container="${d.id}" style="top:${drawerY(i) - CAB.y}px;height:${DRAWER_H}px">
-          <button type="button" class="cb-drawer__label" data-rename="${d.id}" title="이름표 바꾸기"><span></span><small></small></button>
-          <div class="cb-drawer__pull"></div>
-        </div>`).join("")}
-        <div class="cb-cabinet__plinth"></div>
+        <div class="cb-cabinet__drawers"></div>
+        <div class="cb-cabinet__corner" aria-hidden="true"></div>
+        <div class="cb-cabinet__tools">
+          <button type="button" data-drawer-add title="서랍 칸 추가"><i class="fa-solid fa-arrow-up"></i><sup>+</sup></button>
+          <button type="button" data-drawer-remove title="맨 아래 서랍 칸 빼기"><i class="fa-solid fa-arrow-down"></i><sup>−</sup></button>
+        </div>
       </div>`;
+    setupCorner(box.querySelector(".cb-cabinet"));
   }
-  for (const d of DRAWERS) {
-    const el = box.querySelector(`.cb-drawer[data-container="${d.id}"]`);
+  const holder = box.querySelector(".cb-cabinet__drawers");
+  const list = drawers();
+  const stampD = `${list.length}`;
+  if (holder.dataset.n !== stampD) {
+    holder.dataset.n = stampD;
+    const h = drawerH();
+    holder.innerHTML = list.map((d, i) => `<div class="cb-drawer" data-container="${d.id}" style="top:${drawerY(i) - CAB.y}px;height:${h}px;--dh:${h}px">
+        <button type="button" class="cb-drawer__label" data-rename="${d.id}" title="이름표 바꾸기"><span></span><small></small></button>
+        <div class="cb-drawer__pull"></div>
+      </div>`).join("");
+  }
+  for (const d of list) {
+    const el = holder.querySelector(`.cb-drawer[data-container="${d.id}"]`);
     const n = inside(d.id).length;
     el.querySelector(".cb-drawer__label span").textContent = containerName(d.id);
     el.querySelector(".cb-drawer__label small").textContent = n ? `${n}` : "";
     el.title = `${containerName(d.id)} 서랍 · 파일 ${n}개 · 누르면 열기`;
   }
+  box.querySelector("[data-drawer-add]").disabled = list.length >= MAX_DRAWERS;
+  box.querySelector("[data-drawer-remove]").disabled = list.length <= MIN_DRAWERS;
   const n = inside("desk").length;
   const pile = box.querySelector(".cb-pile");
   const h = pileHeight(n);
@@ -94,9 +110,10 @@ function renderFurniture(stage) {
 function dropTest(p, card) {
   if (card.kind !== "card") return null;
   if (p.x >= CAB.x && p.x <= CAB.x + CAB.w) {
-    for (let i = 0; i < DRAWERS.length; i++) {
+    const list = drawers();
+    for (let i = 0; i < list.length; i++) {
       const y = drawerY(i);
-      if (p.y >= y && p.y <= y + DRAWER_H) return { key: DRAWERS[i].id, container: DRAWERS[i].id };
+      if (p.y >= y && p.y <= y + drawerH()) return { key: list[i].id, container: list[i].id };
     }
   }
   const h = pileHeight(inside("desk").length);
@@ -116,7 +133,7 @@ async function drop(target, card) {
 /** 들어가는 연출이 향할 곳 (무대 좌표) */
 function slotPoint(container) {
   if (container === "desk") return { x: PILE.x + PILE.w / 2, y: DESK.y - pileHeight(inside("desk").length) - 20 };
-  const i = DRAWERS.findIndex(d => d.id === container);
+  const i = drawers().findIndex(d => d.id === container);
   return i < 0 ? null : { x: CAB.x + CAB.w / 2, y: drawerY(i) + 10 };
 }
 
@@ -133,6 +150,13 @@ function pulse(container) {
 /* ───────── 누르기: 서랍 열기·이름표 ───────── */
 
 function pointerDown(ev) {
+  const tool = ev.target.closest(".cb-cabinet__tools button");
+  if (tool) {
+    ev.preventDefault();
+    if (!tool.disabled) (tool.hasAttribute("data-drawer-add") ? addDrawer : removeDrawer)();
+    return true;
+  }
+  if (ev.target.closest(".cb-cabinet__corner, .cb-cabinet__tools")) return true;
   const label = ev.target.closest(".cb-drawer__label");
   const holder = ev.target.closest(".cb-furniture [data-container]");
   if (!holder) return false;
@@ -152,6 +176,41 @@ function pointerDown(ev) {
 async function rename(id) {
   const v = await board.modal({ title: "서랍 이름표", icon: "fa-solid fa-tag", fields: [{ name: "text", label: "이름", value: containerName(id) }] });
   if (v && v.text.trim()) board.save({ id: `label-${id}`, kind: "label", text: v.text.trim().slice(0, 16) });
+}
+
+/* ───────── 서랍 칸 늘리기·줄이기 ───────── */
+
+/** 오른쪽 위 귀퉁이에 1초 머무르면 칸 버튼이 나타난다 */
+function setupCorner(cab) {
+  const corner = cab.querySelector(".cb-cabinet__corner");
+  const tools = cab.querySelector(".cb-cabinet__tools");
+  let timer = null, hide = null;
+  const show = () => { clearTimeout(hide); cab.classList.add("is-tools"); };
+  corner.addEventListener("pointerenter", () => { clearTimeout(hide); clearTimeout(timer); timer = setTimeout(show, 1000); });
+  corner.addEventListener("pointerleave", () => { clearTimeout(timer); hide = setTimeout(() => cab.classList.remove("is-tools"), 700); });
+  tools.addEventListener("pointerenter", () => clearTimeout(hide));
+  tools.addEventListener("pointerleave", () => { hide = setTimeout(() => cab.classList.remove("is-tools"), 700); });
+}
+
+const saveConfig = patch => board.save({ id: "board-config", kind: "config", ...(board.item("board-config") ?? {}), ...patch });
+
+function addDrawer() {
+  const n = drawerCount();
+  if (n < MAX_DRAWERS) saveConfig({ drawers: n + 1 });
+}
+
+async function removeDrawer() {
+  const n = drawerCount();
+  if (n <= MIN_DRAWERS) return;
+  const id = `cab-${n}`;
+  const files = inside(id);
+  if (files.length) {
+    const ok = await board.modal({ title: "서랍 칸 빼기", icon: "fa-solid fa-box-archive", submit: "빼기",
+      extra: `<p class="cb-modal__hint">'${esc(containerName(id))}' 서랍에 파일이 ${files.length}개 있어요. 칸을 빼면 이 파일들은 책상 위 서류 더미로 옮겨져요.</p>` });
+    if (!ok) return;
+    for (const c of files) await board.save({ id: c.id, in: "desk", inAt: Date.now() });
+  }
+  saveConfig({ drawers: n - 1 });
 }
 
 /* ───────── 위에서 본 서랍·서류 더미 ───────── */
@@ -332,7 +391,7 @@ function styleMenu(c, ev) {
 /* ───────── 카드 메뉴: 바로 넣기 ───────── */
 
 const cardMenu = () => `<div class="crafter-note-menu__label">보관하기</div>
-  <div class="cb-menu__row">${[...DRAWERS.map(d => [d.id, containerName(d.id)]), ["desk", "서류 더미"]].map(([id, l]) =>
+  <div class="cb-menu__row">${[...drawers().map(d => [d.id, containerName(d.id)]), ["desk", "서류 더미"]].map(([id, l]) =>
     `<button type="button" data-stow="${id}" title="${esc(l)}에 넣기">${esc(l.slice(0, 4))}</button>`).join("")}</div>`;
 function onCardMenu(b, c) {
   if (b.dataset.stow) board.save({ id: c.id, in: b.dataset.stow, inAt: Date.now() });

@@ -8,14 +8,14 @@
  *  - 실 끝은 메모(카드) id 이거나, 다른 실의 한 점("L:<실 id>:<0~1>")일 수 있다.
  */
 
-export const PIN_STYLES = { pushpin: "압정", knife: "칼", staple: "스테이플러", seal: "편지 봉인", tape: "테이프", clip: "클립" };
+export const PIN_STYLES = { pushpin: "압정", knife: "칼", staple: "스테이플러", seal: "편지 봉인", tape: "테이프", clip: "클립", magnet: "자석" };
 export const PIN_COLORS = ["#D63A3A", "#F28C28", "#F2C230", "#3BAA5C", "#3478D4", "#8E5BD0", "#3A3A3A", "#FAFAFA"];
 export const STRING_COLORS = ["#C0392B", "#E67E22", "#E6B800", "#2E8B57", "#2F6FB5", "#7D3C98", "#2B2B2B", "#F2F2F2"];
 
 /** 실이 감기는 자리 (32×36 그림 안의 비율) */
 export const PIN_ANCHOR = {
   pushpin: { x: 0.47, y: 0.66 }, knife: { x: 0.74, y: 0.72 }, staple: { x: 0.5, y: 0.47 },
-  seal: { x: 0.5, y: 0.5 }, tape: { x: 0.5, y: 0.48 }, clip: { x: 0.5, y: 0.3 }
+  seal: { x: 0.5, y: 0.5 }, tape: { x: 0.5, y: 0.48 }, clip: { x: 0.5, y: 0.3 }, magnet: { x: 0.5, y: 0.52 }
 };
 
 const mix = (pct, other) => `color-mix(in srgb, var(--pin, #D63A3A) ${pct}%, ${other})`;
@@ -66,6 +66,13 @@ const ART = {
       <path d="M3,12 L5,13 L3,14.5 L5,16 L3,17.5 L5,19 L3,21.5 L29,21.5 L27,19.5 L29,18 L27,16.5 L29,15 L27,13.5 L29,12 Z" ${f(mix(22, "rgb(250 244 215)"), ";opacity:.78")}/>
       <path d="M4,12.6 L28,12.6" style="stroke:#fff;stroke-width:.8;opacity:.6"/>
     </g>`,
+  // 자석: 화이트보드용 둥글고 납작한 자석 (살짝 비스듬히 본 원기둥)
+  magnet: () => `
+    <ellipse cx="18" cy="25" rx="11" ry="4.6" ${f("rgb(0 0 0 / 30%)")}/>
+    <path d="M5,17 L5,21 A11,4.6 0 0 0 27,21 L27,17 Z" ${f(mix(65, "#000"))}/>
+    <ellipse cx="16" cy="17" rx="11" ry="4.6" ${f("var(--pin, #D63A3A)")}/>
+    <ellipse cx="16" cy="16.4" rx="8.6" ry="3.2" ${f(mix(55, "#fff"))}/>
+    <ellipse cx="13" cy="15.6" rx="3.4" ry="1.1" ${f("#fff", ";opacity:.7")}/>`,
   // 클립: 종이 위쪽을 문 철사 클립
   clip: () => `
     <path d="M12,30 L12,6 A4,4 0 0 1 20,6 L20,26 A2.6,2.6 0 0 1 14.8,26 L14.8,9" style="fill:none;stroke:rgb(0 0 0 / 30%);stroke-width:2.2;transform:translate(1.4px,1.6px)"/>

@@ -18,7 +18,6 @@
 .cb-wall {
   inset: 0;
   background:
-    linear-gradient(to bottom, transparent 0 1380px, color-mix(in srgb, var(--crafter-board-floor) 70%, #000) 1380px 1384px, var(--crafter-board-floor) 1384px),
     repeating-linear-gradient(90deg, transparent 0 58px, rgb(0 0 0 / 6%) 58px 60px),
     linear-gradient(to bottom, color-mix(in srgb, var(--crafter-board-wall) 85%, #fff), var(--crafter-board-wall) 60%);
 }
@@ -210,7 +209,7 @@
 
 /* ═════════════ 가구 (정면) ═════════════ */
 /* 책상: 상판은 앞에서 본 얇은 두께, 다리와 앞판이 보인다 */
-.cb-desk { height: 240px; pointer-events: none !important; }
+.cb-desk { height: 310px; pointer-events: none !important; }
 .cb-desk::after { content: ""; position: absolute; left: 2%; right: 2%; bottom: -10px; height: 22px; border-radius: 50%; background: radial-gradient(closest-side, rgb(0 0 0 / 45%), transparent); z-index: -1; }
 .cb-desk__top {
   position: absolute; left: 0; right: 0; top: 0; height: 26px; border-radius: 3px;
@@ -260,7 +259,6 @@
 }
 .cb-cabinet::after { content: ""; position: absolute; left: 4%; right: 4%; bottom: -12px; height: 24px; border-radius: 50%; background: radial-gradient(closest-side, rgb(0 0 0 / 50%), transparent); z-index: -1; }
 .cb-cabinet__cap { position: absolute; left: -6px; right: -6px; top: 0; height: 16px; border-radius: 4px; background: linear-gradient(to bottom, color-mix(in srgb, var(--crafter-board-metal) 55%, #fff), color-mix(in srgb, var(--crafter-board-metal) 85%, #000)); box-shadow: 0 3px 5px rgb(0 0 0 / 35%); }
-.cb-cabinet__plinth { position: absolute; left: 8px; right: 8px; bottom: 0; height: 20px; background: color-mix(in srgb, var(--crafter-board-metal) 55%, #000); }
 .cb-drawer {
   position: absolute; left: 16px; right: 16px; box-sizing: border-box; cursor: pointer; border-radius: 3px;
   background: linear-gradient(to bottom, color-mix(in srgb, var(--crafter-board-metal) 85%, #fff), var(--crafter-board-metal) 45%, color-mix(in srgb, var(--crafter-board-metal) 82%, #000));
@@ -272,7 +270,7 @@
 .cb-drawer.is-taking { animation: cb-drawer-take 0.8s var(--crafter-ease); z-index: 2; }
 @keyframes cb-drawer-take { 0% { transform: none; } 25%, 55% { transform: translateY(6px) scale(1.06); box-shadow: 0 16px 20px rgb(0 0 0 / 55%); } 100% { transform: none; } }
 .cb-drawer__label {
-  position: absolute; left: 50%; top: 20px; display: flex; align-items: center; justify-content: center; gap: 6px; width: 168px; height: 42px; margin: 0 0 0 -84px; padding: 0 8px;
+  position: absolute; left: 50%; top: max(14px, calc(var(--dh, 132px) * 0.16)); display: flex; align-items: center; justify-content: center; gap: 6px; width: 196px; height: 46px; margin: 0 0 0 -98px; padding: 0 8px;
   border: 4px solid color-mix(in srgb, var(--crafter-gold) 70%, #5a4520); border-radius: 3px; cursor: text;
   background: var(--crafter-board-paper); color: var(--crafter-board-ink); box-shadow: inset 0 2px 3px rgb(0 0 0 / 25%), 0 1px 0 rgb(255 255 255 / 25%);
   font: 700 17px/1 "Courier New", "Noto Serif KR", monospace;
@@ -281,7 +279,7 @@
 .cb-drawer__label small { min-width: 18px; padding: 1px 4px; font: 700 11px/1.3 var(--crafter-font); border-radius: 8px; background: rgb(0 0 0 / 12%); }
 .cb-drawer__label small:empty { display: none; }
 .cb-drawer__pull {
-  position: absolute; left: 50%; top: 80px; width: 126px; height: 18px; margin-left: -63px; border-radius: 9px;
+  position: absolute; left: 50%; top: max(74px, calc(var(--dh, 132px) * 0.52)); width: 150px; height: 18px; margin-left: -75px; border-radius: 9px;
   background: linear-gradient(to bottom, color-mix(in srgb, var(--crafter-board-metal) 30%, #fff), color-mix(in srgb, var(--crafter-board-metal) 70%, #000));
   box-shadow: 0 4px 4px rgb(0 0 0 / 45%), inset 0 1px 0 rgb(255 255 255 / 60%);
 }
@@ -483,3 +481,136 @@
 .crafter-board-window .cb-typer__field :where(input, textarea):focus { border-bottom-color: var(--crafter-accent); box-shadow: none; background: rgb(255 255 255 / 40%); }
 .crafter-board-window .cb-typer__field .cb-filepick button { height: 26px; }
 .cb-typer__keep { display: flex; align-items: center; gap: 8px; margin: 6px 18px 0; font-size: 12.5px; color: var(--crafter-text-muted); }
+
+/* ═════════════ 허리 위만 보이게: 아래쪽은 흐리게 사라진다 ═════════════ */
+.cb-fade {
+  left: -400px; top: 1090px; width: 3200px; height: 1400px; z-index: 7100; pointer-events: none;
+  backdrop-filter: blur(3px); -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14%); mask-image: linear-gradient(to bottom, transparent, #000 14%);
+  background: linear-gradient(to bottom, transparent 0, color-mix(in srgb, var(--crafter-board-floor) 55%, transparent) 11%, var(--crafter-board-floor) 23%);
+}
+.cb-cabinet__drawers { position: absolute; inset: 0; }
+
+/* 서류함 귀퉁이: 1초 머무르면 칸 추가·빼기 버튼 */
+.cb-cabinet__corner { position: absolute; right: 0; top: 0; z-index: 4; width: 90px; height: 90px; cursor: help; }
+.cb-cabinet__tools {
+  position: absolute; right: -26px; top: -22px; z-index: 5; display: flex; flex-direction: column; gap: 8px; opacity: 0; transform: translateY(6px) scale(0.9);
+  pointer-events: none; transition: opacity 0.2s, transform 0.2s var(--crafter-ease);
+}
+.cb-cabinet.is-tools .cb-cabinet__tools { opacity: 1; transform: none; pointer-events: auto; }
+.crafter-board-window .cb-cabinet__tools button {
+  position: relative; width: 58px; height: 58px; padding: 0; border-radius: 50%; font-size: 24px;
+  background: var(--crafter-surface); color: var(--crafter-text); border: 2px solid var(--crafter-border); box-shadow: var(--crafter-shadow);
+}
+.crafter-board-window .cb-cabinet__tools button:hover:not(:disabled) { border-color: var(--crafter-accent); color: var(--crafter-accent); }
+.crafter-board-window .cb-cabinet__tools button:disabled { opacity: 0.35; cursor: not-allowed; }
+.cb-cabinet__tools sup { position: absolute; right: 9px; top: 7px; font: 800 17px/1 var(--crafter-font); color: var(--crafter-accent); }
+
+/* ═════════════ 보드 재질 ═════════════ */
+.cb-cork.surface-whiteboard {
+  border-color: color-mix(in srgb, var(--crafter-board-metal) 45%, #d8dcdc); border-width: 14px;
+  background-color: var(--crafter-board-white);
+  background-image:
+    linear-gradient(115deg, transparent 0 22%, rgb(255 255 255 / 55%) 26%, transparent 34% 58%, rgb(255 255 255 / 30%) 62%, transparent 70%),
+    radial-gradient(ellipse at 30% 60%, rgb(0 0 0 / 4%), transparent 40%),
+    radial-gradient(ellipse at 50% 45%, transparent 60%, rgb(0 0 0 / 10%));
+  background-size: 100% 100%;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 15%), inset 0 4px 10px rgb(0 0 0 / 12%), 0 14px 30px rgb(0 0 0 / 45%);
+}
+.cb-cork.surface-whiteboard::before { inset: -14px; box-shadow: inset 0 2px 0 rgb(255 255 255 / 70%), inset 0 -3px 0 rgb(0 0 0 / 25%); }
+/* 화이트보드 아래 마커 받침 */
+.cb-cork.surface-whiteboard::after {
+  content: ""; position: absolute; left: 8%; right: 8%; bottom: -34px; height: 18px; border-radius: 0 0 4px 4px;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--crafter-board-metal) 40%, #e4e7e7), color-mix(in srgb, var(--crafter-board-metal) 70%, #000));
+  box-shadow: 0 4px 6px rgb(0 0 0 / 35%);
+}
+.cb-cork.surface-chalk {
+  border-color: var(--crafter-board-frame);
+  background-color: var(--crafter-board-slate);
+  background-image:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='11'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .5 -.2'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='.25'/></svg>"),
+    radial-gradient(ellipse 40% 30% at 30% 40%, rgb(255 255 255 / 7%), transparent),
+    radial-gradient(ellipse 35% 25% at 72% 62%, rgb(255 255 255 / 6%), transparent),
+    radial-gradient(ellipse at 50% 45%, transparent 55%, rgb(0 0 0 / 30%));
+  background-size: 260px 260px, 100% 100%, 100% 100%, 100% 100%;
+}
+.cb-cork.surface-felt {
+  border-color: var(--crafter-board-frame);
+  background-color: var(--crafter-board-felt);
+  background-image:
+    repeating-linear-gradient(45deg, transparent 0 170px, var(--crafter-board-ribbon) 170px 178px, transparent 178px 340px),
+    repeating-linear-gradient(-45deg, transparent 0 170px, var(--crafter-board-ribbon) 170px 178px, transparent 178px 340px),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='1.4' numOctaves='2' seed='5'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .6 -.25'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='.18'/></svg>"),
+    radial-gradient(ellipse at 50% 45%, transparent 55%, rgb(0 0 0 / 30%));
+  background-size: 100% 100%, 100% 100%, 200px 200px, 100% 100%;
+}
+.cb-cork.surface-wall {
+  border: 0; border-radius: 0; box-shadow: none;
+  background-color: transparent;
+  background-image: radial-gradient(ellipse 60% 55% at 50% 45%, color-mix(in srgb, var(--crafter-board-plaster) 22%, transparent), transparent 75%);
+  background-size: 100% 100%;
+}
+.cb-cork.surface-wall::before { display: none; }
+
+/* ───────── 사건 이름판 ───────── */
+.cb-plaque {
+  position: absolute; left: 50%; top: -6px; z-index: 1; transform: translateX(-50%); max-width: 70%; padding: 8px 34px;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis; cursor: pointer; pointer-events: auto;
+  font: 700 30px/1.15 "Noto Serif KR", serif; letter-spacing: 0.08em;
+  color: color-mix(in srgb, var(--crafter-gold) 35%, #2a1e0c);
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--crafter-gold) 70%, #fff), var(--crafter-gold) 45%, color-mix(in srgb, var(--crafter-gold) 70%, #000));
+  border-radius: 3px; box-shadow: inset 0 0 0 2px rgb(0 0 0 / 25%), inset 0 2px 0 rgb(255 255 255 / 50%), 0 4px 8px rgb(0 0 0 / 45%);
+  text-shadow: 0 1px 0 rgb(255 255 255 / 40%);
+}
+.cb-plaque[hidden] { display: none; }
+.cb-plaque:hover { filter: brightness(1.08); }
+.surface-whiteboard .cb-plaque { top: 14px; padding: 4px 20px; background: none; box-shadow: none; text-shadow: none; color: var(--crafter-board-ink); font: 46px/1 "Nanum Pen Script", var(--crafter-font); letter-spacing: 0; border-bottom: 4px solid color-mix(in srgb, #d03030 80%, transparent); border-radius: 0; }
+.surface-chalk .cb-plaque { top: 14px; padding: 4px 20px; background: none; box-shadow: none; color: var(--crafter-board-white); opacity: 0.88; font: 48px/1 "Nanum Pen Script", var(--crafter-font); letter-spacing: 0.02em; text-shadow: 0 0 2px rgb(255 255 255 / 45%); filter: url(#cb-chalk-fx); }
+.surface-felt .cb-plaque { top: 18px; background: var(--crafter-board-ribbon); color: var(--crafter-board-white); text-shadow: none; font-size: 26px; clip-path: polygon(0 0, 100% 0, 96% 50%, 100% 100%, 0 100%, 4% 50%); box-shadow: none; }
+.surface-wall .cb-plaque { top: 10px; transform: translateX(-50%) rotate(-1.2deg); background: var(--crafter-board-paper); color: var(--crafter-board-ink); text-shadow: none; font: 700 26px "Courier New", "Noto Serif KR", monospace; box-shadow: 0 3px 5px rgb(0 0 0 / 40%); }
+.surface-wall .cb-plaque::before, .surface-wall .cb-plaque::after { content: ""; position: absolute; top: -8px; width: 64px; height: 22px; background: color-mix(in srgb, var(--crafter-board-paper) 70%, transparent); opacity: 0.85; }
+.surface-wall .cb-plaque::before { left: -14px; transform: rotate(-12deg); }
+.surface-wall .cb-plaque::after { right: -14px; transform: rotate(10deg); }
+
+/* ───────── 그린 선 ───────── */
+.cb-ink { left: 0; top: 0; z-index: 1; overflow: visible; pointer-events: none; }
+.cb-stroke { fill: none; stroke-linecap: round; stroke-linejoin: round; opacity: 0.92; pointer-events: none; }
+.cb-stroke.is-chalk { filter: url(#cb-chalk-fx); opacity: 0.85; }
+.cb-stroke[data-live] { opacity: 0.6; }
+.is-erasing .cb-stroke[data-stroke] { pointer-events: stroke; cursor: cell; }
+.is-erasing .cb-stroke[data-stroke]:hover { opacity: 0.4; }
+.crafter-board-window.is-inking .cb-viewport { cursor: crosshair; }
+.crafter-board-window.is-erasing .cb-viewport { cursor: cell; }
+
+.cb-inkbar {
+  position: absolute; left: 50%; bottom: 16px; z-index: 30; transform: translateX(-50%); display: flex; align-items: center; gap: 6px;
+  padding: 6px 10px; border-radius: 999px; border: 1px solid var(--crafter-border);
+  background: color-mix(in srgb, var(--crafter-surface) 92%, transparent); backdrop-filter: blur(8px); box-shadow: var(--crafter-shadow);
+  animation: crafter-fade 0.2s ease-out both;
+}
+.cb-inkbar__label { padding: 0 6px; font-size: 12px; font-weight: 700; color: var(--crafter-text-muted); white-space: nowrap; }
+.cb-inkbar__sep { width: 1px; height: 22px; margin: 0 2px; background: var(--crafter-border); }
+.crafter-board .cb-inkbar button { min-width: 30px; height: 30px; padding: 0 8px; border-radius: 999px; }
+.crafter-board .cb-inkbar button.is-on { border-color: var(--crafter-accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--crafter-accent) 35%, transparent); }
+.crafter-board .cb-inkbar .cb-inkbar__color { width: 26px; min-width: 26px; height: 26px; padding: 0; background: var(--sw); border: 2px solid var(--crafter-border); }
+.cb-inkbar button i[style] { display: block; width: var(--bw); height: var(--bw); border-radius: 50%; background: currentColor; }
+
+/* ═════════════ 그림 에셋이 있으면 그림으로 ═════════════
+ * modules/crafter-core/assets/board/<이름>.webp 가 있으면 그 그림을 쓰고, 벡터 부품은 숨긴다. */
+.has-art-desk .cb-desk { background: var(--cb-art-desk) center top / 100% 100% no-repeat; }
+.has-art-desk .cb-desk > * { display: none; }
+.has-art-cabinet .cb-cabinet { background: var(--cb-art-cabinet) center / 100% 100% no-repeat; box-shadow: none; }
+.has-art-cabinet .cb-cabinet__cap { display: none; }
+.has-art-drawer .cb-drawer { background: var(--cb-art-drawer) center / 100% 100% no-repeat; box-shadow: none; }
+.has-art-drawer .cb-drawer__pull { display: none; }
+.has-art-typewriter .cb-typewriter { background: var(--cb-art-typewriter) center bottom / contain no-repeat; }
+.has-art-typewriter .cb-typewriter__art { visibility: hidden; }
+.has-art-tray .cb-pile__tray { border: 0; background: var(--cb-art-tray) center bottom / 100% 100% no-repeat; box-shadow: none; }
+.has-art-paper-stack .cb-pile__stack { background: var(--cb-art-paper-stack) center bottom / 100% auto repeat-y; }
+.has-art-wallpaper .cb-wall { background: var(--cb-art-wallpaper) left top / 1024px 1024px repeat; }
+.has-art-cork .cb-cork.surface-cork { background: var(--cb-art-cork) left top / 1024px 1024px repeat; }
+.has-art-whiteboard .cb-cork.surface-whiteboard { background: var(--cb-art-whiteboard) center / 100% 100% no-repeat; border-color: transparent; }
+.has-art-chalk .cb-cork.surface-chalk { background: var(--cb-art-chalk) center / 100% 100% no-repeat; }
+.has-art-felt .cb-cork.surface-felt { background: var(--cb-art-felt) center / 100% 100% no-repeat; }
+.has-art-wall .cb-cork.surface-wall { background: var(--cb-art-wall) left top / 1024px 1024px repeat; }
+.has-art-drawer-inside .cb-overlay.is-drawer .cb-tray__inner { background: var(--cb-art-drawer-inside) center top / 100% auto repeat-y; }
+.has-art-desk-top .cb-overlay.is-pile .cb-tray__box { background: var(--cb-art-desk-top) center / cover no-repeat; }

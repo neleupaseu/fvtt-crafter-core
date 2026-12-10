@@ -1,0 +1,233 @@
+import { MODULE_ID } from "../../constants.mjs";
+import { esc } from "../../ui/overlay.mjs";
+import { registerBoardPart, board } from "./board.mjs";
+import { newId } from "../../net/world-store.mjs";
+
+/**
+ * 수사 보드 꾸미기
+ *  - 보드 재질: 코르크 / 화이트보드 / 칠판 / 리본 펠트 보드 / 맨 벽(테이프로 붙임)
+ *  - 사건 이름판: 보드 위쪽 가운데 (재질마다 황동 명판·마커 글씨·분필 글씨·리본 이름표·테이프 라벨)
+ *  - 그리기: 보드 위에 마커·분필로 동그라미, 화살표, 글씨. 모두에게 보이고, 지우개로 지운다.
+ *  - 에셋: modules/crafter-core/assets/board/ 아래 그림 파일이 있으면 그 그림을 쓰고, 없으면 지금처럼 그린다.
+ * 설정은 보드 저장소의 "board-config" 항목 하나에 모은다(서류함 칸 수도 여기).
+ */
+
+export const SURFACES = {
+  cork: { label: "코르크 보드", icon: "fa-solid fa-border-all", ink: ["#1d1d1d", "#c0392b", "#1f5fae", "#1e7a45"] },
+  whiteboard: { label: "화이트보드", icon: "fa-solid fa-chalkboard", ink: ["#1d1d1d", "#d03030", "#2563c9", "#1f8a4c"] },
+  chalk: { label: "칠판", icon: "fa-solid fa-chalkboard-user", ink: ["#f1f1ea", "#f4d35e", "#f2a3b3", "#9fd3f0"] },
+  felt: { label: "리본 펠트 보드", icon: "fa-solid fa-table-cells", ink: ["#f1f1ea", "#f4d35e", "#e07a7a", "#a8d5a2"] },
+  wall: { label: "맨 벽 (테이프)", icon: "fa-solid fa-paint-roller", ink: ["#1d1d1d", "#c0392b", "#1f5fae", "#6b4a2a"] }
+};
+const WIDTHS = { thin: 4, mid: 8, bold: 14 };
+
+const config = () => board.item("board-config") ?? {};
+const saveConfig = patch => board.save({ id: "board-config", kind: "config", ...config(), ...patch });
+const surface = () => SURFACES[config().surface] ? config().surface : "cork";
+
+let mode = null;            // null | "pen" | "eraser"
+let pen = { color: null, w: "mid" };
+let current = null;         // 긋는 중인 선
+const remoteInk = new Map(); // userId → {pts, color, w, chalk}
+
+/* ───────── 에셋 ───────── */
+
+/** 있으면 쓰는 그림 파일 (나노바나나 등으로 만든 그림을 이 이름으로 넣으면 된다) */
+export const ASSETS = ["desk", "cabinet", "drawer", "typewriter", "tray", "paper-stack", "cork", "whiteboard", "chalk", "felt", "wall", "wallpaper", "drawer-inside", "desk-top"];
+let assetList = null;   // assets/board/assets.json 에 적힌 이름만 읽는다(없는 그림을 찾다가 콘솔에 404가 쌓이지 않게)
+async function probeAssets(root) {
+  const base = (foundry.utils?.getRoute?.(`modules/${MODULE_ID}/assets/board/`) ?? `/modules/${MODULE_ID}/assets/board/`);
+  if (!assetList) {
+    try { assetList = (await (await fetch(`${base}assets.json`, { cache: "no-cache" })).json()).filter(n => ASSETS.includes(n)); }
+    catch { assetList = []; }
+  }
+  for (const name of assetList) {
+    root.classList.add(`has-art-${name}`);
+    root.style.setProperty(`--cb-art-${name}`, `url("${base}${name}.webp")`);
+  }
+}
+
+/* ───────── 그리기 ───────── */
+
+function render(stage) {
+  const root = board.root;
+  if (!root.dataset.assets) { root.dataset.assets = "1"; probeAssets(root); }
+  const cork = stage.querySelector(".cb-cork");
+  const sf = surface();
+  if (cork.dataset.surface !== sf) {
+    for (const k of Object.keys(SURFACES)) cork.classList.toggle(`surface-${k}`, k === sf);
+    cork.dataset.surface = sf;
+    root.dataset.surface = sf;
+  }
+  const plaque = cork.querySelector(".cb-plaque");
+  const title = config().title ?? "";
+  plaque.hidden = !title;
+  if (plaque.textContent !== title) plaque.textContent = title;
+  drawInk(stage);
+}
+
+const pathOf = pts => {
+  if (!pts.length) return "";
+  let d = `M${pts[0]},${pts[1]}`;
+  for (let i = 2; i < pts.length - 2; i += 2) {
+    const mx = (pts[i] + pts[i + 2]) / 2, my = (pts[i + 1] + pts[i + 3]) / 2;
+    d += ` Q${pts[i]},${pts[i + 1]} ${mx},${my}`;
+  }
+  if (pts.length > 2) d += ` L${pts[pts.length - 2]},${pts[pts.length - 1]}`;
+  else d += ` l0.1,0`;
+  return d;
+};
+
+function drawInk(stage) {
+  const svg = stage.querySelector(".cb-ink");
+  if (!svg) return;
+  const strokes = board.items().filter(i => i.kind === "stroke").sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0));
+  const chalky = s => s.tool === "chalk";
+  const line = (pts, color, w, chalk, attrs = "") =>
+    `<path ${attrs} d="${pathOf(pts)}" class="cb-stroke ${chalk ? "is-chalk" : ""}" style="stroke:${esc(color)};stroke-width:${WIDTHS[w] ?? 8}"/>`;
+  const parts = strokes.map(s => line(s.pts ?? [], s.color, s.w, chalky(s), `data-stroke="${s.id}"`));
+  for (const r of remoteInk.values()) parts.push(line(r.pts, r.color, r.w, r.chalk, `data-live="1"`));
+  if (current) parts.push(line(current.pts, current.color, current.w, current.chalk));
+  const html = `<defs><filter id="cb-chalk-fx" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="1.2" numOctaves="1" seed="4"/><feDisplacementMap in="SourceGraphic" scale="4"/></filter></defs>${parts.join("")}`;
+  if (svg.dataset.html !== html) { svg.innerHTML = html; svg.dataset.html = html; }
+}
+
+function capturePointer(ev) {
+  if (!mode || ev.button !== 0) return false;
+  if (ev.target.closest(".cb-inkbar")) return false;
+  ev.preventDefault();
+  const w = board.win();
+  const chalk = surface() === "chalk" || surface() === "felt";
+  if (mode === "eraser") {
+    const erase = e => {
+      const els = board.doc().elementsFromPoint?.(e.clientX, e.clientY) ?? [];
+      const hit = els.find(el => el.dataset?.stroke);
+      if (hit) { board.remove(hit.dataset.stroke); hit.remove(); }
+    };
+    erase(ev);
+    const end = () => { w.removeEventListener("pointermove", erase); w.removeEventListener("pointerup", end); };
+    w.addEventListener("pointermove", erase);
+    w.addEventListener("pointerup", end);
+    return true;
+  }
+  const p = board.toStage(ev.clientX, ev.clientY);
+  current = { pts: [Math.round(p.x), Math.round(p.y)], color: pen.color ?? SURFACES[surface()].ink[0], w: pen.w, chalk };
+  let last = 0;
+  const move = e => {
+    const q = board.toStage(e.clientX, e.clientY);
+    const n = current.pts.length;
+    if (Math.hypot(q.x - current.pts[n - 2], q.y - current.pts[n - 1]) < 3) return;
+    current.pts.push(Math.round(q.x), Math.round(q.y));
+    const now = Date.now();
+    if (now - last > 60) { last = now; board.live({ op: "ink", pts: current.pts.slice(-400), color: current.color, w: current.w, chalk }); }
+    board.render();
+  };
+  const end = () => {
+    w.removeEventListener("pointermove", move);
+    w.removeEventListener("pointerup", end);
+    const s = current;
+    current = null;
+    board.live({ op: "inkEnd" }, true);
+    if (s && s.pts.length >= 2) board.save({ id: newId(), kind: "stroke", pts: s.pts.slice(0, 1200), color: s.color, w: s.w, tool: s.chalk ? "chalk" : "marker", owner: game.user.id });
+    board.render();
+  };
+  w.addEventListener("pointermove", move);
+  w.addEventListener("pointerup", end);
+  return true;
+}
+
+function onLive(p, senderId) {
+  if (p.op === "ink") remoteInk.set(senderId, { pts: p.pts ?? [], color: p.color, w: p.w, chalk: p.chalk });
+  else if (p.op === "inkEnd" || p.op === "bye") remoteInk.delete(senderId);
+}
+
+/* ───────── 그리기 도구 줄 ───────── */
+
+function setMode(next) {
+  mode = next;
+  const root = board.root;
+  if (!root) return;
+  root.classList.toggle("is-inking", !!mode);
+  root.classList.toggle("is-erasing", mode === "eraser");
+  root.querySelector("[data-ink-toggle]")?.classList.toggle("is-on", !!mode);
+  let bar = root.querySelector(".cb-inkbar");
+  if (!mode) { bar?.remove(); return; }
+  if (!bar) {
+    bar = board.doc().createElement("div");
+    bar.className = "cb-inkbar";
+    root.querySelector(".crafter-board")?.append(bar);
+    bar.addEventListener("click", ev => {
+      const b = ev.target.closest("button");
+      if (!b) return;
+      if (b.dataset.ink) { pen.color = b.dataset.ink; setMode("pen"); }
+      else if (b.dataset.width) { pen.w = b.dataset.width; setMode("pen"); }
+      else if (b.hasAttribute("data-eraser")) setMode(mode === "eraser" ? "pen" : "eraser");
+      else if (b.hasAttribute("data-clear-mine")) clearMine();
+      else if (b.hasAttribute("data-done")) setMode(null);
+    });
+  }
+  const sf = SURFACES[surface()];
+  if (!sf.ink.includes(pen.color)) pen.color = sf.ink[0];
+  bar.innerHTML = `<span class="cb-inkbar__label"><i class="fa-solid fa-pen-nib"></i> ${surface() === "chalk" ? "분필" : "마커"}</span>
+    ${sf.ink.map(c => `<button type="button" data-ink="${c}" style="--sw:${c}" class="cb-inkbar__color ${mode === "pen" && pen.color === c ? "is-on" : ""}" aria-label="${c}"></button>`).join("")}
+    <span class="cb-inkbar__sep"></span>
+    ${Object.entries({ thin: "가늘게", mid: "보통", bold: "굵게" }).map(([k, l]) =>
+      `<button type="button" data-width="${k}" class="${pen.w === k && mode === "pen" ? "is-on" : ""}" title="${l}"><i style="--bw:${WIDTHS[k] / 2 + 2}px"></i></button>`).join("")}
+    <span class="cb-inkbar__sep"></span>
+    <button type="button" data-eraser class="${mode === "eraser" ? "is-on" : ""}" title="지우개: 선을 문지르면 지워요"><i class="fa-solid fa-eraser"></i></button>
+    <button type="button" data-clear-mine title="내가 그린 선 모두 지우기"><i class="fa-solid fa-broom"></i></button>
+    <button type="button" data-done class="is-primary">다 그렸어요</button>`;
+}
+
+async function clearMine() {
+  const mine = board.items().filter(i => i.kind === "stroke" && (i.owner === game.user.id || game.user.isGM));
+  if (!mine.length) return;
+  const ok = await board.modal({ title: "그린 선 지우기", icon: "fa-solid fa-broom", submit: "지우기",
+    extra: `<p class="cb-modal__hint">${game.user.isGM ? "보드의 그린 선을 모두" : "내가 그린 선을 모두"} 지울까요? (${mine.length}개)</p>` });
+  if (ok) for (const s of mine) await board.remove(s.id);
+}
+
+/* ───────── 꾸미기 메뉴 ───────── */
+
+function decorMenu(btn) {
+  const r = btn.getBoundingClientRect();
+  const cur = surface();
+  const { m, close } = board.menu(`<div class="crafter-note-menu__label">보드 재질</div>
+    ${Object.entries(SURFACES).map(([k, s]) => `<button type="button" data-surface="${k}" class="${k === cur ? "is-on" : ""}"><i class="${s.icon}"></i> ${s.label}</button>`).join("")}
+    <div class="crafter-note-menu__label">사건 이름판</div>
+    <button type="button" data-title><i class="fa-solid fa-signature"></i> ${config().title ? "이름판 고치기" : "이름판 달기"}</button>
+    ${config().title ? `<button type="button" data-title-off><i class="fa-solid fa-xmark"></i> 이름판 떼기</button>` : ""}`, r.left, r.bottom + 6);
+  m.addEventListener("click", async e => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    close();
+    if (b.dataset.surface) { saveConfig({ surface: b.dataset.surface }); if (mode) setTimeout(() => setMode(mode), 50); }
+    else if (b.hasAttribute("data-title")) editTitle();
+    else if (b.hasAttribute("data-title-off")) saveConfig({ title: "" });
+  });
+}
+
+async function editTitle() {
+  const v = await board.modal({ title: "사건 이름판", icon: "fa-solid fa-signature",
+    fields: [{ name: "title", label: "이름 (예: 인스머스 등대지기 실종 사건)", value: config().title ?? "" }] });
+  if (v) saveConfig({ title: v.title.trim().slice(0, 40) });
+}
+
+board.onLive(onLive);
+
+registerBoardPart({
+  id: "decor",
+  render, capturePointer,
+  toolbar: () => `<button type="button" data-decor><i class="fa-solid fa-palette"></i> 꾸미기</button>
+    <button type="button" data-ink-toggle><i class="fa-solid fa-marker"></i> 그리기</button>`,
+  onToolbar: b => {
+    if (b.hasAttribute("data-decor")) decorMenu(b);
+    else if (b.hasAttribute("data-ink-toggle")) setMode(mode ? null : "pen");
+  },
+  pointerDown: ev => {
+    if (!ev.target.closest(".cb-plaque")) return false;
+    editTitle();
+    return true;
+  },
+  onClose: () => { mode = null; current = null; remoteInk.clear(); }
+});

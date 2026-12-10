@@ -10,7 +10,7 @@ import { DESK } from "./board-furniture.mjs";
  *    원래 메모에 걸려 있던 실은 새 서류로 옮겨진다.
  *  - 보드의 서류를 두 번 누르면 같은 창에서 고친다.
  */
-export const TYPEWRITER = { x: 610, w: 300, h: 176 };
+export const TYPEWRITER = { x: 340, w: 300, h: 176 };
 const twTop = () => DESK.y - TYPEWRITER.h;
 
 const ART = `<svg viewBox="0 0 300 176" class="cb-typewriter__art" aria-hidden="true">
