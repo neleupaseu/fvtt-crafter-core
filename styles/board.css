@@ -625,7 +625,7 @@
 .has-art-drawer-pull .cb-drawer__pull { display: block; margin: -20px 0 0 -66px; width: 132px; height: 47px; border-radius: 0; background: var(--cb-art-drawer-pull) center / 100% 100% no-repeat; box-shadow: none; }
 .has-art-typewriter .cb-typewriter { background: var(--cb-art-typewriter) center bottom / contain no-repeat; }
 .has-art-typewriter .cb-typewriter__art { visibility: hidden; }
-.has-art-tray .cb-pile__tray { left: 4px; right: 4px; height: 70px; border: 0; border-radius: 0; background: var(--cb-art-tray) center bottom / 100% 100% no-repeat; box-shadow: none; }
+.has-art-tray .cb-pile__tray { left: 4px; right: 4px; height: 96px; border: 0; border-radius: 0; background: var(--cb-art-tray) center bottom / 100% 100% no-repeat; box-shadow: none; }
 .has-art-tray .cb-pile.is-hover .cb-pile__tray { box-shadow: none; filter: drop-shadow(0 0 6px var(--crafter-accent)); }
 .has-art-tray .cb-pile__stack { bottom: 10px; }
 .has-art-paper-stack .cb-pile__stack { background: var(--cb-art-paper-stack) center bottom / 100% auto repeat-y; box-shadow: none; }
@@ -868,15 +868,15 @@
   background: var(--crafter-board-paper) padding-box; box-shadow: inset 0 2px 3px rgb(0 0 0 / 30%);
 }
 
-/* 책상 위 소품과 벽시계 */
+/* 책상 위 소품 */
 .has-art-lamp .cb-lamp { display: block; left: 700px; top: 996px; width: 107px; height: 140px; background-image: var(--cb-art-lamp); }
 .has-art-lamp .cb-lamp::after {
   content: ""; position: absolute; left: -110px; top: 30px; width: 330px; height: 170px; border-radius: 50%; pointer-events: none;
   background: radial-gradient(closest-side, rgb(255 214 140 / 38%), rgb(255 200 120 / 12%) 60%, transparent); mix-blend-mode: screen;
 }
-.has-art-prop-mug .cb-prop.is-mug { display: block; left: 262px; top: 1068px; width: 75px; height: 70px; background-image: var(--cb-art-prop-mug); }
+.has-art-prop-mug .cb-prop.is-mug { display: block; left: 258px; top: 1074px; width: 85px; height: 64px; background-image: var(--cb-art-prop-mug); }
 .has-art-prop-phone .cb-prop.is-phone { display: block; left: 968px; top: 1050px; width: 131px; height: 88px; background-image: var(--cb-art-prop-phone); }
-.has-art-prop-ashtray .cb-prop.is-ashtray { display: block; left: 1588px; top: 1082px; width: 66px; height: 56px; background-image: var(--cb-art-prop-ashtray); }
+.has-art-prop-ashtray .cb-prop.is-ashtray { display: block; left: 1580px; top: 1094px; width: 80px; height: 44px; background-image: var(--cb-art-prop-ashtray); }
 .cb-deco > i { filter: drop-shadow(0 3px 2px rgb(0 0 0 / 45%)); }
 
 /* 블라인드 그림자: 느와르(기본) 분위기에서만 */
