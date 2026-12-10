@@ -859,6 +859,8 @@ export function openBoard() {
     <div class="cb-viewport">
       <div class="cb-stage" style="width:${W}px;height:${H}px">
         <div class="cb-wall"></div>
+        <div class="cb-floor" aria-hidden="true"></div>
+        <div class="cb-blinds" aria-hidden="true"></div>
         <div class="cb-cork" style="left:${CORK.x}px;top:${CORK.y}px;width:${CORK.w}px;height:${CORK.h}px"><div class="cb-plaque" hidden></div></div>
         <svg class="cb-ink" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"></svg>
         <div class="cb-furniture"></div>

@@ -55,6 +55,7 @@ function renderFurniture(stage) {
         <div class="cb-desk__top"></div><div class="cb-desk__apron"><span></span><span></span></div>
         <div class="cb-desk__leg is-l"></div><div class="cb-desk__leg is-r"></div>
       </div>
+      <div class="cb-deco" aria-hidden="true"><i class="cb-lamp"></i><i class="cb-prop is-mug"></i><i class="cb-prop is-phone"></i><i class="cb-prop is-ashtray"></i><i class="cb-clock"></i></div>
       <div class="cb-pile" data-container="desk" style="left:${PILE.x}px;top:${DESK.y}px;width:${PILE.w}px">
         <div class="cb-pile__stack"></div>
         <div class="cb-pile__tray"></div>
