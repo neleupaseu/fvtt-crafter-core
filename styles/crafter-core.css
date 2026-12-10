@@ -1238,3 +1238,40 @@ html.crafter-reduce-motion .crafter-tip { transition: none; }
 .chat-message .message-content.crafter-text-tint :is(p, li, blockquote, em, strong, b, i, u, s, h1, h2, h3, h4, h5, h6, span:not([class]), div:not([class])):not(:is(.dice-roll, .dice-tooltip, a, .inline-roll) *) {
   color: var(--crafter-msg-text) !important;
 }
+
+/* 테마 편집기: 저장한 테마 목록 */
+.cc-mythemes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.cc-mythemes li { display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 10px; border: 1px solid var(--crafter-border); border-radius: var(--crafter-radius-sm); background: var(--crafter-surface-2); }
+.cc-mythemes li.is-on { border-color: var(--crafter-accent); }
+.cc-mythemes__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.cc-mythemes small { color: var(--crafter-text-muted); font-size: 12px; }
+.cc-mythemes button { width: 30px; height: 30px; padding: 0; flex: none; }
+.cc-mythemes button.is-danger { color: var(--crafter-danger); }
+
+/* 메인 화면 그리기·포인터 (장면 위 덧그림, 수사 보드 그림과 따로) */
+.cc-cink { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.cc-cink__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.cc-cink__stroke { fill: none; stroke-linecap: round; stroke-linejoin: round; opacity: 0.92; }
+.cc-cink__stroke[data-live] { opacity: 0.6; }
+.cc-cink__stroke.is-erased { opacity: 0.15; }
+.cc-cink__pings { position: absolute; inset: 0; }
+body.cc-cink-on #board { cursor: crosshair; }
+body[data-cc-cink="eraser"] #board { cursor: cell; }
+.cc-cinkbar {
+  position: fixed; left: 50%; top: 60px; z-index: 100; transform: translateX(-50%); display: flex; align-items: center; gap: 6px;
+  padding: 6px 10px; border-radius: 999px; border: 1px solid var(--crafter-border);
+  background: color-mix(in srgb, var(--crafter-surface) 92%, transparent); backdrop-filter: blur(8px); box-shadow: var(--crafter-shadow);
+  animation: crafter-fade 0.2s ease-out both;
+}
+.cc-cinkbar__label { padding: 0 6px; font-size: 12px; font-weight: 700; color: var(--crafter-text-muted); white-space: nowrap; }
+.cc-cinkbar__sep { width: 1px; height: 22px; margin: 0 2px; background: var(--crafter-border); }
+.cc-cinkbar__hint { font-size: 11.5px; color: var(--crafter-text-muted); white-space: nowrap; }
+.cc-cinkbar__hint kbd { padding: 0 4px; border-radius: 3px; border: 1px solid var(--crafter-border); font: 600 11px var(--crafter-font); }
+.cc-cinkbar button { min-width: 30px; height: 30px; padding: 0 8px; border-radius: 999px; }
+.cc-cinkbar button.is-on { border-color: var(--crafter-accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--crafter-accent) 35%, transparent); }
+.cc-cinkbar button i[style] { display: block; width: var(--bw); height: var(--bw); border-radius: 50%; background: currentColor; }
+.cc-cinkbar .cc-cinkbar__color { position: relative; width: 26px; min-width: 26px; height: 26px; padding: 0; border-radius: 50%; background: var(--sw); border: 2px solid var(--crafter-border); cursor: pointer; }
+.cc-cinkbar .cc-cinkbar__color.is-on { border-color: var(--crafter-accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--crafter-accent) 35%, transparent); }
+.cc-cinkbar .cc-cinkbar__color.is-custom { background: conic-gradient(from 0deg, red, yellow, lime, cyan, blue, magenta, red); }
+.cc-cinkbar .cc-cinkbar__color.is-custom::after { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: var(--sw); }
+.cc-cinkbar .cc-cinkbar__color input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }

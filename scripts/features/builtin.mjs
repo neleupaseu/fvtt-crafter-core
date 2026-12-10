@@ -27,6 +27,7 @@ import "./board/board-search.mjs";
 import "./board/board-cases.mjs";
 import "./board/board-dropin.mjs";
 import { calculatorFeature } from "./calculator.mjs";
+import { canvasInkFeature } from "./canvas-ink.mjs";
 import { chatPaletteFeature } from "./chat-palette.mjs";
 import { sceneDefaultsFeature } from "./scene-defaults.mjs";
 import { diceStatsFeature } from "./dice-stats.mjs";
@@ -305,6 +306,13 @@ export function registerBuiltinFeatures() {
     title: "계산기",
     description: "도크 '도구' 버튼에서 여는 작은 계산기예요. 테마 색을 따르고, 키보드로도 입력할 수 있어요. 최근 계산 5개를 눌러 다시 쓸 수 있어요.",
     ...calculatorFeature
+  });
+
+  registerFeature({
+    id: "canvasInk", category: "session", scope: "world", default: true,
+    title: "메인 화면 그리기·포인터",
+    description: "도크 '도구' 메뉴의 '그리기'·'포인터'로 지금 장면 위에 마커로 긋거나 불빛·레이저로 가리켜요. 선은 장면마다 따로 저장되고 모두에게 보여요. 수사 보드의 그림과는 따로 저장돼서, 한쪽을 지워도 다른 쪽은 그대로예요.",
+    ...canvasInkFeature
   });
 
   registerFeature({

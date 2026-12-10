@@ -74,6 +74,7 @@ function render() {
         <label class="cc-row"><span>이름</span><input type="text" data-name value="${esc(draft.label)}"></label>
         ${draft.id ? `<p class="cc-hint"><i class="fa-solid fa-pen"></i> 저장된 ${draft.owner === "shared" ? "공유" : "내"} 테마를 고치는 중이에요.</p>` : `<p class="cc-hint">고치는 즉시 화면 전체에 미리 보여요. 저장하지 않고 닫으면 원래대로 돌아가요.</p>`}
       </section>
+      ${savedSection()}
       ${groups.map(g => `<section class="cc-section"><h4>${g}</h4><div class="cc-tokens">${TOKENS.filter(t => t.group === g).map(field).join("")}</div></section>`).join("")}
     </div>
     <aside class="cc-theme__preview" aria-label="미리보기">
@@ -102,6 +103,28 @@ function render() {
     <button type="button" data-save><i class="fa-solid fa-floppy-disk"></i> 저장</button>
     <button type="button" class="is-primary" data-apply><i class="fa-solid fa-check"></i> 저장하고 쓰기</button>
   </footer>`;
+}
+
+/** 저장해 둔 테마 목록: 고치기·지우기 (내 테마는 본인, 공유 테마는 GM만) */
+const savedThemes = () => listThemes().filter(t => t.raw && (t.owner === "mine" || (t.owner === "shared" && game.user.isGM)));
+function savedSection() {
+  const list = savedThemes();
+  if (!list.length) return "";
+  return `<section class="cc-section"><h4>저장한 테마</h4><ul class="cc-mythemes">${list.map(t => `<li class="${t.raw.id === draft.id ? "is-on" : ""}">
+      <span class="cc-mythemes__name">${esc(t.raw.label || "내 테마")}</span><small>${t.owner === "shared" ? "공유" : "내 테마"}</small>
+      <button type="button" data-edit-theme="${esc(t.id)}" title="이 테마 고치기" aria-label="이 테마 고치기"><i class="fa-solid fa-pen"></i></button>
+      <button type="button" data-del-theme="${esc(t.id)}" class="is-danger" title="이 테마 지우기 (Shift: 묻지 않고 바로)" aria-label="이 테마 지우기"><i class="fa-solid fa-trash"></i></button></li>`).join("")}</ul></section>`;
+}
+async function deleteTheme(id, quick = false) {
+  const t = getTheme(id);
+  if (!t?.raw) return;
+  const label = t.raw.label || "내 테마";
+  if (!quick && !await confirmBox({ title: "테마 삭제", icon: "fa-solid fa-trash", text: `'${label}' 테마를 지울까요?`, confirmLabel: "지우기", danger: true })) return false;
+  if (t.owner === "shared") await removeItem(STORE, id);
+  else { const mine = foundry.utils.deepClone(game.settings.get(MODULE_ID, MY_THEMES) ?? {}); delete mine[id]; await game.settings.set(MODULE_ID, MY_THEMES, mine); }
+  if (getFeatureState("theme").options.theme === id) await setFeatureOption("theme", "theme", "auto");
+  ui.notifications.info(`'${label}' 테마를 지웠어요.`);
+  return true;
 }
 
 function preview() {
@@ -143,13 +166,14 @@ async function onClick(ev) {
   else if (b.dataset.apply != null) await save(true);
   else if (b.dataset.export != null) download({ kind: "crafter-theme", version: game.modules.get(MODULE_ID)?.version, theme: { label: draft.label, vars: draft.vars } }, `crafter-테마-${draft.label}.json`);
   else if (b.dataset.import != null) importTheme();
-  else if (b.dataset.delete != null) {
-    const ok = await confirmBox({ title: "테마 삭제", icon: "fa-solid fa-trash", text: `'${draft.label}' 테마를 지울까요?`, confirmLabel: "지우기", danger: true });
-    if (!ok) return;
-    if (draft.owner === "shared") await removeItem(STORE, draft.id);
-    else { const mine = foundry.utils.deepClone(game.settings.get(MODULE_ID, MY_THEMES) ?? {}); delete mine[draft.id]; await game.settings.set(MODULE_ID, MY_THEMES, mine); }
-    if (getFeatureState("theme").options.theme === draft.id) await setFeatureOption("theme", "theme", "auto");
-    win?.close();
+  else if (b.dataset.delete != null) { if (await deleteTheme(draft.id, ev.shiftKey)) win?.close(); }
+  else if (b.dataset.editTheme) openThemeEditor(b.dataset.editTheme);
+  else if (b.dataset.delTheme) {
+    const id = b.dataset.delTheme;
+    if (!await deleteTheme(id, ev.shiftKey)) return;
+    if (draft.id === id) { draft.id = null; draft.owner = null; }
+    // 목록이 바뀌는 것을 잠깐 기다렸다 다시 그린다
+    setTimeout(() => { if (win?.el.isConnected) render(); }, 150);
   }
 }
 

@@ -226,6 +226,7 @@ function moveGhost(ev) {
 }
 
 function setMode(next) {
+  if (next && !mode) board.toolOn("stamp");
   mode = next;
   const root = board.root;
   if (!root) return;
@@ -299,6 +300,7 @@ function refreshGhost() {
 
 registerBoardPart({
   id: "stamp",
+  toolOff: () => { if (mode) setMode(null); },
   render, capturePointer,
   toolbar: () => `<button type="button" data-stamp-toggle><i class="fa-solid fa-stamp"></i> 도장</button>`,
   onToolbar: b => { if (b.hasAttribute("data-stamp-toggle")) setMode(mode ? null : "stamp"); },

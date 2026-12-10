@@ -148,7 +148,11 @@ export function registerThemeSettings() {
 }
 
 /** 저장된 사용자 테마를 테마 목록에 다시 올린다 (공유 테마는 world-store 'themes') */
-export function syncCustomThemes(shared = []) {
+let lastShared = [];
+export function syncCustomThemes(shared) {
+  // 내 테마만 바뀌어 다시 부를 때(shared 없음)는 지난번 공유 테마 목록을 그대로 쓴다
+  if (Array.isArray(shared)) lastShared = shared;
+  shared = lastShared;
   for (const id of customIds) themes.delete(id);
   customIds = new Set();
   const mine = Object.values(game.settings.get(MODULE_ID, MY_THEMES) ?? {});

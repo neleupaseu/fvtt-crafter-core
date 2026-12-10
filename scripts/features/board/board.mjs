@@ -58,6 +58,8 @@ const parts = [];              // 가구 등 덧붙는 부품
 
 export const board = {
   get root() { return root; },
+  /** 보드 도구(그리기·도장·포인터)는 한 번에 하나만 켜진다. 켜는 쪽이 부르면 나머지는 꺼진다. */
+  toolOn: id => { for (const p of parts) if (p.id !== id) p.toolOff?.(); },
   get stage() { return root?.querySelector(".cb-stage"); },
   items: () => cached().list,
   item: id => cached().byId.get(id),

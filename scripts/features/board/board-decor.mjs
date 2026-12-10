@@ -238,13 +238,14 @@ function eraseDrag(ev) {
 /* ───────── 그리기 도구 줄 ───────── */
 
 function setMode(next) {
+  if (next && !mode) board.toolOn("decor");
   mode = next;
   const root = board.root;
   if (!root) return;
   root.classList.toggle("is-inking", !!mode);
   root.classList.toggle("is-erasing", mode === "eraser");
   root.querySelector("[data-ink-toggle]")?.classList.toggle("is-on", !!mode);
-  let bar = root.querySelector(".cb-inkbar");
+  let bar = root.querySelector(".cb-inkbar:not(.cb-pointerbar)");
   if (!mode) { bar?.remove(); return; }
   if (!bar) {
     bar = board.doc().createElement("div");
@@ -354,6 +355,7 @@ board.onOptions(() => applyArt());
 
 registerBoardPart({
   id: "decor",
+  toolOff: () => { if (mode) setMode(null); },
   render, capturePointer,
   toolbar: () => `<button type="button" data-decor><i class="fa-solid fa-palette"></i> 꾸미기</button>
     <button type="button" data-ink-toggle><i class="fa-solid fa-marker"></i> 그리기</button>`,

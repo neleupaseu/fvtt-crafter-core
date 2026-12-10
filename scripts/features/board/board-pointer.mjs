@@ -177,6 +177,7 @@ function capturePointer(ev) {
 /* ───────── 도구 줄 ───────── */
 
 function setMode(on) {
+  if (on && !mode) board.toolOn("pointer");
   mode = on;
   const root = board.root;
   if (!root) return;
@@ -215,6 +216,7 @@ board.onLive(onLive);
 
 registerBoardPart({
   id: "pointer",
+  toolOff: () => { if (mode) setMode(false); },
   render: () => { bind(); layer(); },
   capturePointer,
   toolbar: () => `<button type="button" data-pointer-toggle title="포인터 불빛 (휠 클릭 또는 Q 키로도)"><i class="fa-solid fa-location-crosshairs"></i> 포인터</button>`,
