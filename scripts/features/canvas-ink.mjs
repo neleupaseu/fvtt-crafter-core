@@ -1,5 +1,5 @@
 import { MODULE_ID } from "../constants.mjs";
-import { esc, whenReady, confirmBox } from "../ui/overlay.mjs";
+import { esc, whenReady, confirmBox, briefInfo } from "../ui/overlay.mjs";
 import { colorName } from "../ui/string-art.mjs";
 import { addDismiss } from "../ui/dismiss.mjs";
 import { registerToolEntry, refreshToolsButton } from "./tools-menu.mjs";
@@ -227,7 +227,7 @@ async function clearScene(quick = false) {
     text: `${game.user.isGM ? "이 장면에 그린 선을 모두" : "이 장면에 내가 그린 선을 모두"} 지울까요? (${mine.length}개)`,
     hint: "수사 보드의 그림은 그대로 남아요." })) return;
   await batchItems(STORE, mine.map(s => ({ op: "remove", id: s.id })));
-  ui.notifications.info(`그림 ${mine.length}개를 지웠어요.`);
+  briefInfo(`그림 ${mine.length}개를 지웠어요.`);
 }
 
 /* ───────── 포인터 ───────── */

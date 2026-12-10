@@ -1,5 +1,7 @@
 import { esc } from "../../ui/overlay.mjs";
 import { registerBoardPart, board } from "./board.mjs";
+import { artMode, applyArt } from "./board-decor.mjs";
+import { setFeatureOption } from "../registry.mjs";
 
 /**
  * 분위기 테마: 벽·나무·금속·종이·조명 색과 벽 무늬를 한 번에 바꾼다.
@@ -61,7 +63,10 @@ function moodMenu(btn) {
     ${Object.entries(MOODS).map(([k, md]) => `<button type="button" data-mood="${k}" class="${k === id ? "is-on" : ""}"><i class="${md.icon}"></i> ${md.label}<span class="cb-moodchip">${chip(md)}</span></button>`).join("")}
     <div class="crafter-note-menu__label">직접 꾸미기</div>
     <button type="button" data-mood-edit><i class="fa-solid fa-sliders"></i> 색·조명 고치기</button>
-    ${config().moodCustom ? `<button type="button" data-mood-reset><i class="fa-solid fa-rotate-left"></i> 고친 색 되돌리기</button>` : ""}`, r.left, r.bottom + 6);
+    ${config().moodCustom ? `<button type="button" data-mood-reset><i class="fa-solid fa-rotate-left"></i> 고친 색 되돌리기</button>` : ""}
+    ${game.user.isGM ? `<div class="crafter-note-menu__label">그림 모드 · 모두에게 같이 적용돼요</div>
+    <button type="button" data-art-mode="art" class="${artMode() === "art" ? "is-on" : ""}"><i class="fa-solid fa-image"></i> 그림 에셋 (만화풍 일러스트)</button>
+    <button type="button" data-art-mode="vector" class="${artMode() === "vector" ? "is-on" : ""}"><i class="fa-solid fa-bezier-curve"></i> 벡터 (깔끔한 기본 그림)</button>` : ""}`, r.left, r.bottom + 6);
   m.addEventListener("click", e => {
     const b = e.target.closest("button");
     if (!b) return;
@@ -69,6 +74,7 @@ function moodMenu(btn) {
     if (b.dataset.mood) saveConfig({ mood: b.dataset.mood, moodCustom: null, surface: MOODS[b.dataset.mood].surface });
     else if (b.hasAttribute("data-mood-edit")) editMood();
     else if (b.hasAttribute("data-mood-reset")) saveConfig({ moodCustom: null });
+    else if (b.dataset.artMode) setFeatureOption("board", "art", b.dataset.artMode).then(() => applyArt());
   });
 }
 

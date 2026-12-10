@@ -265,3 +265,15 @@ export function whenReady(fn) {
   if (game.ready) fn();
   else Hooks.once("ready", fn);
 }
+
+/** 잠깐만 떠 있다 사라지는 Foundry 알림 (기본 1초) */
+export function briefInfo(text, ms = 1000) {
+  const n = ui.notifications?.info(text);
+  setTimeout(() => {
+    try {
+      if (typeof ui.notifications?.remove === "function") ui.notifications.remove(n);
+      else n?.remove?.();
+    } catch { /* 이미 사라짐 */ }
+  }, ms);
+  return n;
+}

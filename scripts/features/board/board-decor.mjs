@@ -1,7 +1,7 @@
 import { getUserData, setUserData } from "../../net/user-data.mjs";
 import { colorName } from "../../ui/string-art.mjs";
 import { MODULE_ID } from "../../constants.mjs";
-import { esc } from "../../ui/overlay.mjs";
+import { esc, briefInfo } from "../../ui/overlay.mjs";
 import { registerBoardPart, board } from "./board.mjs";
 import { newId } from "../../net/world-store.mjs";
 import { getFeatureState } from "../registry.mjs";
@@ -320,7 +320,7 @@ async function clearMine(quick = false) {
     extra: `<p class="cb-modal__hint">${game.user.isGM ? "보드에 그린 선을 모두" : "내가 그린 선을 모두"} 지울까요? (${mine.length}개) Ctrl+Z로 되돌릴 수 있어요.</p>` });
   if (!ok) return;
   await board.batch(mine.map(s => ({ op: "remove", id: s.id })));
-  ui.notifications.info(`그린 선 ${mine.length}개를 지웠어요.`);
+  briefInfo(`그린 선 ${mine.length}개를 지웠어요.`);
 }
 
 /* ───────── 꾸미기 메뉴 ───────── */
