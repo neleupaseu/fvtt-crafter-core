@@ -43,29 +43,46 @@ async function place({ files, urls }, at) {
 function bind(root) {
   if (root._dropin) return;
   root._dropin = true;
-  const doc = root.ownerDocument;
+  const doc = root.ownerDocument, win = doc.defaultView ?? window;
   const vp = root.querySelector(".cb-viewport");
   root.addEventListener("pointermove", ev => { last = vp?.contains(ev.target) ? { x: ev.clientX, y: ev.clientY } : null; });
   root.addEventListener("pointerleave", () => { last = null; });
-  // 끌어다 놓기: 파일이나 주소를 끌고 들어오면 안내를 띄운다
-  let depth = 0;
+  // 끌어다 놓기: 파일이나 주소를 끌고 들어오면 안내를 띄운다.
+  // Foundry나 다른 모듈이 문서 쪽에서 끌기 이벤트를 먼저 받아 막아 버릴 수 있어서(금지 커서),
+  // 문서 단계(capture)에서 먼저 받고, 위치는 요소가 아니라 보드 화면 영역 좌표로 판단한다.
   const hasImage = dt => [...(dt?.types ?? [])].some(t => t === "Files" || t === "text/uri-list");
-  root.addEventListener("dragenter", ev => { if (!hasImage(ev.dataTransfer)) return; depth++; root.classList.add("is-dropping-image"); });
-  root.addEventListener("dragleave", () => { if (--depth <= 0) { depth = 0; root.classList.remove("is-dropping-image"); } });
-  root.addEventListener("dragover", ev => {
-    if (!hasImage(ev.dataTransfer) || !vp?.contains(ev.target)) return;
+  const overBoard = ev => {
+    if (!root.isConnected || !vp) return false;
+    const r = vp.getBoundingClientRect();
+    if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) return false;
+    const top = doc.elementFromPoint(ev.clientX, ev.clientY);
+    return !top || root.contains(top) && !top.closest(".cb-modal, .cb-menu");
+  };
+  let hintOff = 0;
+  const hint = on => {
+    root.classList.toggle("is-dropping-image", on);
+    clearTimeout(hintOff);
+    if (on) hintOff = setTimeout(() => root.classList.remove("is-dropping-image"), 400);   // dragleave가 안 와도 꺼지게
+  };
+  const onDragOver = ev => {
+    if (!hasImage(ev.dataTransfer) || !overBoard(ev)) return;
     ev.preventDefault();
+    ev.stopPropagation();
     ev.dataTransfer.dropEffect = "copy";
-  });
-  root.addEventListener("drop", async ev => {
-    depth = 0; root.classList.remove("is-dropping-image");
-    if (!vp?.contains(ev.target)) return;
+    hint(true);
+  };
+  const onDrop = async ev => {
+    if (!hasImage(ev.dataTransfer) || !overBoard(ev)) return;
+    hint(false);
     const got = imagesFrom(ev.dataTransfer);
     if (!got.files.length && !got.urls.length) return;
     ev.preventDefault();
     ev.stopPropagation();
     await place(got, { x: ev.clientX, y: ev.clientY });
-  });
+  };
+  win.addEventListener("dragenter", onDragOver, true);
+  win.addEventListener("dragover", onDragOver, true);
+  win.addEventListener("drop", onDrop, true);
   // 붙여넣기: 보드가 열려 있고 마우스가 보드 위에 있거나 초점이 보드 안에 있을 때
   const onPaste = async ev => {
     if (!board.root?.isConnected) return;
@@ -78,7 +95,12 @@ function bind(root) {
     await place(got, last ?? centerPoint());
   };
   doc.addEventListener("paste", onPaste, true);
-  root._dropinOff = () => doc.removeEventListener("paste", onPaste, true);
+  root._dropinOff = () => {
+    doc.removeEventListener("paste", onPaste, true);
+    win.removeEventListener("dragenter", onDragOver, true);
+    win.removeEventListener("dragover", onDragOver, true);
+    win.removeEventListener("drop", onDrop, true);
+  };
 }
 
 registerBoardPart({
