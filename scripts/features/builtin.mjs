@@ -25,6 +25,7 @@ import "./board/board-pointer.mjs";
 import "./board/board-props.mjs";
 import "./board/board-search.mjs";
 import "./board/board-cases.mjs";
+import "./board/board-dropin.mjs";
 import { calculatorFeature } from "./calculator.mjs";
 import { chatPaletteFeature } from "./chat-palette.mjs";
 import { sceneDefaultsFeature } from "./scene-defaults.mjs";

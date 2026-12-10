@@ -1441,3 +1441,17 @@ html.crafter-reduce-motion .cb-propitem, html.crafter-reduce-motion .cb-typewrit
 .crafter-board-window[data-mood="simple"] .cb-cork.surface-whiteboard { border-color: #5b636b; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 15%), inset 0 4px 10px rgb(0 0 0 / 12%), 0 0 0 2px rgb(20 24 28 / 55%), 0 16px 34px rgb(0 0 0 / 30%); }
 .crafter-board-window[data-mood="simple"].has-art-frame-whiteboard .cb-cork.surface-whiteboard::before { filter: brightness(0.55) contrast(1.25) drop-shadow(0 0 1px rgb(0 0 0 / 70%)); }
 .crafter-board-window[data-mood="simple"] .cb-cork.surface-whiteboard::after { background: linear-gradient(to bottom, #8a929a, #4a5158); }
+
+/* 펼친 파일철·끌어내기 미리보기 속 종이 글씨는 늘 진한 잉크색: 바깥 창·테마의 밝은 글자색이 스며들지 않게 */
+.cb-open .cb-paper, .cb-open .cb-paper :is(p, dd, dt, dl, h3, h4, b, strong, em, small, span, li, header, div, figcaption),
+.cb-open .cb-flip__back, .cb-open .cb-flip__back :is(p, span),
+.cb-dragout .cb-paper, .cb-dragout .cb-paper :is(p, dd, dt, h4, b, span, header, div, figcaption) { color: var(--crafter-board-ink) !important; }
+.cb-open .cb-doc__head span, .cb-dragout .cb-doc__head span { color: color-mix(in srgb, var(--crafter-board-ink) 70%, transparent) !important; }
+
+/* 바깥에서 그림 파일을 끌고 들어올 때 */
+.crafter-board-window.is-dropping-image .cb-viewport { outline: 3px dashed var(--crafter-accent); outline-offset: -8px; }
+.crafter-board-window.is-dropping-image .cb-viewport::after {
+  content: "여기에 놓으면 사진 카드로 붙어요"; position: absolute; left: 50%; top: 50%; z-index: 80; transform: translate(-50%, -50%); pointer-events: none;
+  padding: 10px 18px; border-radius: var(--crafter-radius); background: color-mix(in srgb, var(--crafter-surface) 92%, transparent); color: var(--crafter-text);
+  font: 600 15px var(--crafter-font); box-shadow: var(--crafter-shadow-lg);
+}

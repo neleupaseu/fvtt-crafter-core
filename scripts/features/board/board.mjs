@@ -880,7 +880,7 @@ async function addPicture(type = "image") {
     { name: "img", label: "그림", type: "file", value: "" },
     { name: "title", label: "설명", value: "" },
     { name: "type", label: "종류", type: "select", choices: { image: "사진", map: "지도" }, value: type }
-  ] });
+  ], extra: `<p class="cb-modal__hint">더 빠른 방법: 그림 파일을 보드 위로 끌어다 놓거나, 복사한 그림을 보드 위에서 Ctrl+V로 붙여넣어도 돼요.</p>` });
   if (v && v.img) createCard({ type: v.type, img: v.img, title: v.title });
 }
 

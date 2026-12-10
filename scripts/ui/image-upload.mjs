@@ -1,0 +1,45 @@
+import { MODULE_ID } from "../constants.mjs";
+
+/**
+ * 이미지 파일 올리기: 업로드 권한이 있으면 서버(data/crafter-core/<sub>/<월드>)에 올리고 그 경로를,
+ * 권한이 없거나 실패하면 크기를 줄인 data URL을 돌려준다. 채팅 이미지와 수사 보드가 함께 쓴다.
+ */
+export async function shrinkToDataURL(file, maxSide = 1280, quality = 0.85) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL("image/webp", quality);
+  } finally { URL.revokeObjectURL(url); }
+}
+
+export async function uploadImage(file, sub = "images", { fallbackSide = 1280 } = {}) {
+  const FP = foundry.applications?.apps?.FilePicker?.implementation ?? globalThis.FilePicker;
+  const dir = `${MODULE_ID}/${sub}/${game.world?.id ?? "world"}`;
+  if (FP && game.user.can?.("FILES_UPLOAD")) {
+    try {
+      for (const part of [MODULE_ID, `${MODULE_ID}/${sub}`, dir]) {
+        try { await FP.createDirectory("data", part, {}); } catch { /* 이미 있음 */ }
+      }
+      const ext = (file.type.split("/")[1] || "png").replace("jpeg", "jpg").replace("svg+xml", "svg");
+      const named = new File([file], `${Date.now()}-${game.user.id}-${Math.random().toString(36).slice(2, 6)}.${ext}`, { type: file.type });
+      const res = await FP.upload("data", dir, named, {}, { notify: false });
+      if (res?.path) return res.path;
+    } catch (err) { console.warn("crafter-core | 이미지 업로드 실패, 줄여서 직접 넣습니다.", err); }
+  }
+  return shrinkToDataURL(file, fallbackSide);
+}
+
+/** 끌어다 놓기·붙여넣기 데이터에서 이미지 파일과 이미지 주소를 꺼낸다 */
+export const isImageUrl = s => /^data:image\//i.test(s) || /^https?:\/\/\S+\.(png|jpe?g|gif|webp|avif|svg)(\?\S*)?$/i.test(s);
+export function imagesFrom(dt) {
+  if (!dt) return { files: [], urls: [] };
+  const files = [...(dt.files ?? [])].filter(f => f.type.startsWith("image/"));
+  if (!files.length) for (const it of dt.items ?? []) if (it.kind === "file" && it.type.startsWith("image/")) { const f = it.getAsFile(); if (f) files.push(f); }
+  const urls = files.length ? [] : String(dt.getData?.("text/uri-list") || dt.getData?.("text/plain") || "")
+    .split(/\r?\n/).map(s => s.trim()).filter(s => s && !s.startsWith("#") && isImageUrl(s));
+  return { files, urls };
+}
