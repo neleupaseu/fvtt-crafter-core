@@ -3,7 +3,7 @@ import { MODULE_ID } from "../../constants.mjs";
 import { isEnabled } from "../registry.mjs";
 import { esc, whenReady, dockSlot, cleanupDock, playSound } from "../../ui/overlay.mjs";
 import { floatingWindow, byId } from "../../ui/window.mjs";
-import { registerStore, getItems, getItem, upsertItem, removeItem, batchItems, getTrash, restoreTrash, emptyTrash, storeHook, newId } from "../../net/world-store.mjs";
+import { registerStore, getItems, getItem, upsertItem, removeItem, batchItems, getTrash, restoreTrash, emptyTrash, migrateStore, storeHook, newId } from "../../net/world-store.mjs";
 import { onSocket, emitSocket } from "../../net/socket.mjs";
 import {
   PIN_STYLES, PIN_COLORS, STRING_COLORS, PIN_ANCHOR, pinSVG, stringSVG, curvePath, solveLinks, hitString,
@@ -84,7 +84,9 @@ const activeCase = cfg => cfg?.activeCase ?? "main";
 export const casesOf = cfg => cfg?.cases?.length ? cfg.cases : [{ id: "main", name: "첫 사건" }];
 function cached() {
   if (!cache) {
-    const raw = getItems(STORE);
+    const sec = secrets();
+    // GM 화면: 숨긴 카드의 내용은 비밀 문서에서 채운다
+    const raw = getItems(STORE).map(i => i.kind === "card" && i.hidden && sec[i.id] ? { ...i, ...sec[i.id] } : i);
     const cur = activeCase(raw.find(i => i.id === "board-config"));
     const gm = game.user.isGM;
     // 숨긴 카드는 GM만 본다 (플레이어 화면에선 카드와 거기 걸린 실이 없는 것처럼)
@@ -147,6 +149,45 @@ async function undo() {
   ui.notifications.info("되돌렸어요.");
 }
 
+/* ───────── 숨긴 카드의 비밀 보관 ─────────
+ * 월드 설정은 모든 접속자에게 전해지므로, 숨긴 카드의 내용(제목·본문·그림 등)은 GM만 볼 수 있는
+ * 저널 문서(소유권 없음)의 플래그에 옮겨 둔다. 보드 저장소에는 위치·모양만 남는다. 공개하면 다시 합친다. */
+const SECRET_KEYS = ["title", "body", "back", "fields", "form", "img", "uuid"];
+const SECRET_NAME = "Crafter 수사 보드 비밀 (GM 전용 · 지우지 마세요)";
+const secretDoc = () => game.journal?.find(j => j.getFlag?.(MODULE_ID, "boardSecrets"));
+function secrets() { return (game.user.isGM && secretDoc()?.getFlag(MODULE_ID, "cards")) || {}; }
+async function writeSecrets(patch) {
+  const keys = Object.keys(patch);
+  if (!keys.length || !game.user.isGM) return;
+  let doc = secretDoc();
+  doc ??= await JournalEntry.create({ name: SECRET_NAME, ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE },
+    flags: { [MODULE_ID]: { boardSecrets: true, cards: {} } } });
+  const upd = {};
+  for (const id of keys) {
+    if (patch[id]) upd[`flags.${MODULE_ID}.cards.${id}`] = patch[id];
+    else upd[`flags.${MODULE_ID}.cards.-=${id}`] = null;
+  }
+  await doc.update(upd);
+}
+/** 저장할 항목을 보드 저장소 몫과 비밀 몫으로 나눈다 (GM만, 카드만) */
+function splitSecret(item, patch) {
+  if (!game.user.isGM || !item?.id) return item;
+  const stub = getItem(STORE, item.id);
+  if ((item.kind ?? stub?.kind) !== "card") return item;
+  const sec = secrets()[item.id];
+  const hidden = item.hidden ?? stub?.hidden;
+  if (hidden) {
+    const content = { ...(sec ?? {}) };
+    if (!sec && stub) for (const k of SECRET_KEYS) if (stub[k] != null) content[k] = stub[k];
+    const rest = { ...item };
+    for (const k of SECRET_KEYS) { if (k in item && item[k] !== null) content[k] = item[k]; rest[k] = null; }
+    patch[item.id] = content;
+    return rest;
+  }
+  if (sec && item.hidden === false) { patch[item.id] = null; return { ...sec, ...item }; }
+  return item;
+}
+
 /** 새로 붙이는 카드·실·그림·도장은 지금 사건에 속한다 */
 function inCase(item) {
   if (!item || !SCOPED.has(item.kind) || item.case || getItem(STORE, item.id)) return item;
@@ -157,7 +198,10 @@ function save(item) {
   item = inCase(item);
   if (!mayEdit(item)) { if (item?.id) { overrides.delete(item.id); scheduleRender(); } return warnLocked(); }
   if (item?.id) remember([item.id]);
-  return upsertItem(STORE, item);
+  const patch = {};
+  item = splitSecret(item, patch);
+  if (!Object.keys(patch).length) return upsertItem(STORE, item);
+  return writeSecrets(patch).then(() => upsertItem(STORE, item));
 }
 /** 지우기도 저장과 같이 GM이 있어야 된다: 없으면 조용히 실패하지 않고 알려 준다 */
 function drop(id) {
@@ -172,7 +216,10 @@ function saveMany(ops) {
   const ok = ops.filter(o => o.op === "remove" ? mayEdit({ id: o.id }, "remove") : mayEdit(o.item));
   if (ok.length < ops.length && !ok.length) return warnLocked();
   remember(ok.map(o => o.id ?? o.item.id));
-  return batchItems(STORE, ok.map(o => o.item ? { ...o, item: inCase(o.item) } : o));
+  const patch = {};
+  const out = ok.map(o => o.item ? { ...o, item: splitSecret(inCase(o.item), patch) } : o);
+  if (!Object.keys(patch).length) return batchItems(STORE, out);
+  return writeSecrets(patch).then(() => batchItems(STORE, out));
 }
 function canDelete(item) {
   return item ? mayEdit(item, "remove") : false;
@@ -1124,7 +1171,7 @@ function trashMenu(b) {
   const list = getTrash(STORE).map((t, i) => ({ ...t, i })).filter(t => t.item?.kind === "card" && !board.item(t.item.id));
   const when = t => { const m = Math.round((Date.now() - t.deletedAt) / 60000); return m < 1 ? "방금" : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.round(m / 60)}시간 전` : `${Math.round(m / 1440)}일 전`; };
   const { m, close } = popMenu(`<div class="crafter-note-menu__label">휴지통 · 떼어 낸 카드 (7일 보관)</div>
-    ${list.length ? list.slice(0, 15).map(t => `<button type="button" data-restore="${t.i}" title="${esc(game.users.get(t.deletedBy)?.name ?? "")} · ${when(t)}"><i class="fa-solid fa-rotate-left"></i> ${esc((t.item.title || TYPE_LABEL[t.item.type] || "카드").slice(0, 22))} <small>${when(t)}</small></button>`).join("")
+    ${list.length ? list.slice(0, 15).map(t => `<button type="button" data-restore="${t.i}" title="${esc(game.users.get(t.deletedBy)?.name ?? "")} · ${when(t)}"><i class="fa-solid fa-rotate-left"></i> ${esc((t.item.title || secrets()[t.item.id]?.title || TYPE_LABEL[t.item.type] || "카드").slice(0, 22))}${t.item.hidden ? " (숨김)" : ""} <small>${when(t)}</small></button>`).join("")
       : `<p class="cb-menu__note">비어 있어요.</p>`}
     ${list.length ? `<button type="button" data-empty class="is-danger"><i class="fa-solid fa-trash"></i> 휴지통 비우기</button>` : ""}`, r.left, r.bottom + 6);
   m.addEventListener("click", async ev => {
@@ -1362,6 +1409,24 @@ export function openBoard() {
   live({ op: "here" }, true);
 }
 
+/* ───────── 저장 구조 옮기기 (GM 한 명이 한 번) ─────────
+ * 0.27: 한 칸에 몰려 있던 보드를 종류별 칸으로 나누고, 숨긴 카드의 내용을 비밀 문서로 옮긴다. */
+async function migrateBoard() {
+  if (!game.user.isGM || (game.users.activeGM && game.users.activeGM.id !== game.user.id)) return;
+  try {
+    const moved = await migrateStore(STORE);
+    const sec = secrets();
+    const leak = getItems(STORE).filter(i => i.kind === "card" && i.hidden && !sec[i.id] && SECRET_KEYS.some(k => i[k] != null));
+    if (leak.length) {
+      const patch = {};
+      const ops = leak.map(i => ({ op: "upsert", item: splitSecret({ id: i.id, hidden: true }, patch) }));
+      await writeSecrets(patch);
+      await batchItems(STORE, ops);
+    }
+    if (moved || leak.length) console.log(`crafter-core | 수사 보드 저장 정리: 항목 ${moved}개를 종류별 칸으로, 숨긴 카드 ${leak.length}장의 내용을 비밀 문서로 옮겼어요.`);
+  } catch (err) { console.error("crafter-core | 수사 보드 저장 정리 실패", err); }
+}
+
 /* ───────── 도크 버튼 ───────── */
 
 function mountButton() {
@@ -1383,10 +1448,15 @@ export const boardFeature = {
   setup() {
     game.settings.register(MODULE_ID, LAST_STRING, { scope: "client", config: false, type: String, default: STRING_COLORS[0] });
     registerStore(STORE, {
+      // 종류별로 나눠 저장: 카드 · 실 · 그림(선·도장) · 나머지(설정·가구·소품)
+      shards: { cards: i => i.kind === "card", links: i => i.kind === "link", ink: i => i.kind === "stroke" || i.kind === "stamp" },
       canWrite: (user, op, item, prev, all) => lockAllows(user, op, item, prev, LOCKS[all?.["board-config"]?.lock] ? all["board-config"].lock : "open"),
       trash: item => item?.kind === "card" || item?.kind === "link"
     });
     Hooks.on(storeHook(STORE), () => { cache = null; if (root) scheduleRender(); });
+    for (const h of ["createJournalEntry", "updateJournalEntry", "deleteJournalEntry"])
+      Hooks.on(h, doc => { if (game.user.isGM && doc.getFlag?.(MODULE_ID, "boardSecrets")) { cache = null; if (root) scheduleRender(); } });
+    Hooks.once("ready", () => setTimeout(migrateBoard, 1500));
     onSocket("boardLive", onLive);
     setInterval(() => { if (root) live({ op: "here" }, true); }, 30000);
     setInterval(() => { if (root && remoteDraw.size) scheduleRender(); }, 4000);
