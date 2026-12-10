@@ -34,7 +34,7 @@ const remoteInk = new Map(); // userId → {pts, color, w, chalk}
 
 /** 있으면 쓰는 그림 파일 (나노바나나 등으로 만든 그림을 이 이름으로 넣으면 된다) */
 export const ASSETS = ["desk", "cabinet", "drawer", "drawer-pull", "typewriter", "tray", "paper-stack", "cork", "whiteboard", "chalk", "felt", "wall", "wallpaper", "drawer-inside", "desk-top",
-  "floor", "frame-wood", "frame-whiteboard", "frame-chalk", "plaque", "label-holder", "lamp", "clock", "blinds", "polaroid", "prop-mug", "prop-phone", "prop-ashtray", "prop-magnifier"];
+  "floor", "frame-wood", "frame-whiteboard", "frame-chalk", "plaque", "label-holder", "lamp", "clock", "blinds", "polaroid", "prop-mug", "prop-phone", "prop-ashtray", "prop-magnifier", "paper"];
 let assetList = null;   // assets/board/assets.json 에 적힌 이름만 읽는다(없는 그림을 찾다가 콘솔에 404가 쌓이지 않게)
 async function probeAssets(root) {
   const base = (foundry.utils?.getRoute?.(`modules/${MODULE_ID}/assets/board/`) ?? `/modules/${MODULE_ID}/assets/board/`);

@@ -925,3 +925,8 @@
 }
 :is(.has-art-drawer-inside, .has-art-desk-top) .cb-overlay .cb-tray__head h3 { color: var(--crafter-board-ink); font: 700 17px/1 "Courier New", "Noto Serif KR", monospace; letter-spacing: 0.04em; }
 :is(.has-art-drawer-inside, .has-art-desk-top) .cb-overlay .cb-tray__head small, :is(.has-art-drawer-inside, .has-art-desk-top) .cb-overlay .cb-tray__head > i { color: color-mix(in srgb, var(--crafter-board-ink) 65%, transparent); }
+
+/* 종이 결: 서류·핸드아웃·이름표 종이 (메모지는 색이 있어 곱하기로 결만 얹는다) */
+.has-art-paper .cb-doc { background: repeating-linear-gradient(to bottom, transparent 0 25px, color-mix(in srgb, var(--crafter-board-paper) 85%, #5b7fa8) 25px 26px), var(--cb-art-paper) left top / 256px 256px, var(--crafter-board-paper); background-blend-mode: normal, multiply, normal; }
+.has-art-paper .cb-handout, .has-art-paper .cb-open__page { background: var(--cb-art-paper) left top / 256px 256px, var(--crafter-board-paper); background-blend-mode: multiply; }
+.has-art-paper .cb-paper:not(.cb-doc, .cb-handout) { background-image: var(--cb-art-paper); background-size: 256px 256px; background-blend-mode: multiply; }
