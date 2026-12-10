@@ -33,7 +33,7 @@ const remoteInk = new Map(); // userId → {pts, color, w, chalk}
 /* ───────── 에셋 ───────── */
 
 /** 있으면 쓰는 그림 파일 (나노바나나 등으로 만든 그림을 이 이름으로 넣으면 된다) */
-export const ASSETS = ["desk", "cabinet", "drawer", "typewriter", "tray", "paper-stack", "cork", "whiteboard", "chalk", "felt", "wall", "wallpaper", "drawer-inside", "desk-top"];
+export const ASSETS = ["desk", "cabinet", "drawer", "drawer-pull", "typewriter", "tray", "paper-stack", "cork", "whiteboard", "chalk", "felt", "wall", "wallpaper", "drawer-inside", "desk-top"];
 let assetList = null;   // assets/board/assets.json 에 적힌 이름만 읽는다(없는 그림을 찾다가 콘솔에 404가 쌓이지 않게)
 async function probeAssets(root) {
   const base = (foundry.utils?.getRoute?.(`modules/${MODULE_ID}/assets/board/`) ?? `/modules/${MODULE_ID}/assets/board/`);
@@ -45,6 +45,7 @@ async function probeAssets(root) {
     root.classList.add(`has-art-${name}`);
     root.style.setProperty(`--cb-art-${name}`, `url("${base}${name}.webp")`);
   }
+  if (assetList.length) board.render();   // 서류함 칸 배치 등 그림에 맞춰 다시 그리기
 }
 
 /* ───────── 그리기 ───────── */

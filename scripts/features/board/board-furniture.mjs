@@ -16,13 +16,17 @@ export const DESK = { x: 250, y: 1130, w: 1440 };
 export const PILE = { x: 1150, w: 400 };
 /** 서류함: 보드판 오른쪽에 세운 키 큰 캐비닛. 서랍 칸 수는 보드 설정(board-config)의 drawers */
 export const CAB = { x: 1930, y: 40, w: 420, h: 1400 };
-const CAB_TOP = 34, CAB_USE = 1150, DRAWER_GAP = 10;
+const DRAWER_GAP = 10;
+/** 캐비닛 그림이 있으면 그림 속 빈 칸(위 테두리 아래 ~ 받침대 위)에 서랍을 맞춘다 */
+const artCab = () => !!board.root?.classList.contains("has-art-cabinet");
+const cabTop = () => artCab() ? 80 : 34;
+const cabUse = () => artCab() ? 1190 : 1150;
 const DEFAULT_LABELS = ["인물", "사건", "증거", "장소", "세력", "물건", "기타", "보관"];
 export const MIN_DRAWERS = 1, MAX_DRAWERS = 8;
 export const drawerCount = () => Math.min(MAX_DRAWERS, Math.max(MIN_DRAWERS, Number(board.item("board-config")?.drawers) || 4));
 const drawers = () => Array.from({ length: drawerCount() }, (_, i) => ({ id: `cab-${i + 1}`, label: DEFAULT_LABELS[i] ?? `서랍 ${i + 1}` }));
-const drawerH = () => Math.min(300, Math.floor((CAB_USE - DRAWER_GAP * (drawerCount() - 1)) / drawerCount()));
-const drawerY = i => CAB.y + CAB_TOP + i * (drawerH() + DRAWER_GAP);
+const drawerH = () => Math.min(300, Math.floor((cabUse() - DRAWER_GAP * (drawerCount() - 1)) / drawerCount()));
+const drawerY = i => CAB.y + cabTop() + i * (drawerH() + DRAWER_GAP);
 
 export const FOLDER_STYLES = {
   manila: { label: "클래식 파일철 (노란 마닐라)", colors: ["#E6C46E", "#D9A94E", "#E8D9A8", "#C9B27A"] },
@@ -69,7 +73,7 @@ function renderFurniture(stage) {
   }
   const holder = box.querySelector(".cb-cabinet__drawers");
   const list = drawers();
-  const stampD = `${list.length}`;
+  const stampD = `${list.length}|${artCab()}`;
   if (holder.dataset.n !== stampD) {
     holder.dataset.n = stampD;
     const h = drawerH();

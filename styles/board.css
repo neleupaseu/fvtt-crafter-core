@@ -614,21 +614,31 @@
  * modules/crafter-core/assets/board/<이름>.webp 가 있으면 그 그림을 쓰고, 벡터 부품은 숨긴다. */
 .has-art-desk .cb-desk { background: var(--cb-art-desk) center top / 100% 100% no-repeat; }
 .has-art-desk .cb-desk > * { display: none; }
-.has-art-cabinet .cb-cabinet { background: var(--cb-art-cabinet) center / 100% 100% no-repeat; box-shadow: none; }
+.has-art-cabinet .cb-cabinet { background: var(--cb-art-cabinet) center / 100% 100% no-repeat; box-shadow: none; border-radius: 0; }
 .has-art-cabinet .cb-cabinet__cap { display: none; }
-.has-art-drawer .cb-drawer { background: var(--cb-art-drawer) center / 100% 100% no-repeat; box-shadow: none; }
+.has-art-cabinet .cb-drawer { left: 46px; right: 42px; }
+/* 서랍 앞면: 테두리는 그대로, 가운데만 늘리는 9칸 자르기 → 칸 수가 바뀌어도 찌그러지지 않는다 */
+.has-art-drawer .cb-drawer { background: none; border: 20px solid transparent; border-image: var(--cb-art-drawer) 40 fill / 20px stretch; box-shadow: 0 3px 4px rgb(0 0 0 / 45%); border-radius: 0; }
+.has-art-drawer .cb-drawer:hover { box-shadow: 0 5px 8px rgb(0 0 0 / 50%); }
+.has-art-drawer .cb-drawer.is-hover { box-shadow: 0 0 0 3px var(--crafter-accent), 0 12px 16px rgb(0 0 0 / 50%); }
+.has-art-drawer .cb-drawer__label { margin-top: -20px; }
 .has-art-drawer .cb-drawer__pull { display: none; }
+.has-art-drawer-pull .cb-drawer__pull { display: block; margin: -20px 0 0 -66px; width: 132px; height: 47px; border-radius: 0; background: var(--cb-art-drawer-pull) center / 100% 100% no-repeat; box-shadow: none; }
 .has-art-typewriter .cb-typewriter { background: var(--cb-art-typewriter) center bottom / contain no-repeat; }
 .has-art-typewriter .cb-typewriter__art { visibility: hidden; }
-.has-art-tray .cb-pile__tray { border: 0; background: var(--cb-art-tray) center bottom / 100% 100% no-repeat; box-shadow: none; }
-.has-art-paper-stack .cb-pile__stack { background: var(--cb-art-paper-stack) center bottom / 100% auto repeat-y; }
+.has-art-tray .cb-pile__tray { left: 4px; right: 4px; height: 70px; border: 0; border-radius: 0; background: var(--cb-art-tray) center bottom / 100% 100% no-repeat; box-shadow: none; }
+.has-art-tray .cb-pile.is-hover .cb-pile__tray { box-shadow: none; filter: drop-shadow(0 0 6px var(--crafter-accent)); }
+.has-art-tray .cb-pile__stack { bottom: 10px; }
+.has-art-paper-stack .cb-pile__stack { background: var(--cb-art-paper-stack) center bottom / 100% auto repeat-y; box-shadow: none; }
+.has-art-paper-stack .cb-pile__stack i { display: none; }
 .has-art-wallpaper .cb-wall { background: var(--cb-art-wallpaper) left top / 1024px 1024px repeat; }
-.has-art-cork .cb-cork.surface-cork { background: var(--cb-art-cork) left top / 1024px 1024px repeat; }
-.has-art-whiteboard .cb-cork.surface-whiteboard { background: var(--cb-art-whiteboard) center / 100% 100% no-repeat; border-color: transparent; }
-.has-art-chalk .cb-cork.surface-chalk { background: var(--cb-art-chalk) center / 100% 100% no-repeat; }
-.has-art-felt .cb-cork.surface-felt { background: var(--cb-art-felt) center / 100% 100% no-repeat; }
+.has-art-cork .cb-cork.surface-cork { background: var(--cb-art-cork) left top / 768px 768px repeat; }
+.has-art-whiteboard .cb-cork.surface-whiteboard { background: var(--cb-art-whiteboard) center / cover no-repeat; border-color: transparent; }
+.has-art-chalk .cb-cork.surface-chalk { background: var(--cb-art-chalk) center / cover no-repeat; }
+.has-art-felt .cb-cork.surface-felt { background: var(--cb-art-felt) center / cover no-repeat; }
 .has-art-wall .cb-cork.surface-wall { background: var(--cb-art-wall) left top / 1024px 1024px repeat; }
 .has-art-drawer-inside .cb-overlay.is-drawer .cb-tray__inner { background: var(--cb-art-drawer-inside) center top / 100% auto repeat-y; }
+.has-art-drawer-inside .cb-overlay.is-drawer .cb-tray__inner::before, .has-art-drawer-inside .cb-overlay.is-drawer .cb-tray__inner::after { display: none; }
 .has-art-desk-top .cb-overlay.is-pile .cb-tray__box { background: var(--cb-art-desk-top) center / cover no-repeat; }
 
 /* ═════════════ 카드 뒤집기: 뒷면 메모 ═════════════ */
