@@ -912,7 +912,7 @@
  * --pull: 끌어낸 길이, --off: 윗면이 화면 위에 걸린 뒤 더 빼면 서랍 속이 아래로 내려오는 양 */
 .cb-overlay.is-drawer .cb-tray__box { position: relative; overflow: hidden; padding: 0; background: #0e0d0b; border-radius: 0 0 4px 4px; box-shadow: var(--crafter-shadow-lg), inset 0 0 0 2px #15130f; }
 .cb-overlay.is-drawer .cb-tray__inner {
-  position: absolute; left: 22px; right: 22px; bottom: 34px; height: auto; min-height: 340px; overflow: visible; z-index: 1; display: flex; flex-direction: column; justify-content: flex-end;
+  position: absolute; left: 22px; right: 22px; bottom: 34px; height: auto; min-height: calc((100% - 60px) * 0.8); overflow: visible; z-index: 1; display: flex; flex-direction: column; justify-content: flex-end;
   clip-path: none; transform: translateY(var(--off, 0px)); transition: none; border-radius: 0;
   background: linear-gradient(90deg, #3d4232 0 10px, transparent 10px calc(100% - 10px), #3d4232 calc(100% - 10px)), linear-gradient(to bottom, #59604a, #6b7358);
   box-shadow: inset 0 0 0 2px #15130f, inset 0 0 24px rgb(0 0 0 / 45%);

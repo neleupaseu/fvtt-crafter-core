@@ -302,7 +302,7 @@ function setupPull(el) {
   });
   apply(0);
   // 열자마자 앞쪽 파일 몇 개가 보이게 반쯤 끌어낸다
-  setTimeout(() => apply(Math.min(len(), (box.clientHeight - LIP - EDGE) * 0.6), true), 120);
+  setTimeout(() => apply(Math.min(len(), (box.clientHeight - LIP - EDGE) * 0.8), true), 120);
 }
 
 function fillContainer() {
