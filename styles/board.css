@@ -628,3 +628,90 @@
 .has-art-wall .cb-cork.surface-wall { background: var(--cb-art-wall) left top / 1024px 1024px repeat; }
 .has-art-drawer-inside .cb-overlay.is-drawer .cb-tray__inner { background: var(--cb-art-drawer-inside) center top / 100% auto repeat-y; }
 .has-art-desk-top .cb-overlay.is-pile .cb-tray__box { background: var(--cb-art-desk-top) center / cover no-repeat; }
+
+/* ═════════════ 카드 뒤집기: 뒷면 메모 ═════════════ */
+.cb-flip { position: relative; transform-style: preserve-3d; transition: transform 0.6s cubic-bezier(.45, .05, .25, 1); transform: perspective(1100px) rotateY(0deg); }
+.cb-card.is-flipped .cb-flip { transform: perspective(1100px) rotateY(180deg); }
+.cb-flip__front, .cb-flip__back { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.cb-flip__back {
+  position: absolute; inset: 0; transform: rotateY(180deg); box-sizing: border-box; padding: 18px 16px; overflow: hidden;
+  display: flex; align-items: flex-start; color: var(--crafter-board-ink);
+  background:
+    repeating-linear-gradient(0deg, transparent 0 27px, color-mix(in srgb, var(--crafter-board-ink) 9%, transparent) 27px 28px),
+    linear-gradient(160deg, color-mix(in srgb, var(--crafter-board-paper) 96%, #fff), color-mix(in srgb, var(--crafter-board-paper) 88%, #b9a57d));
+  box-shadow: inset 0 0 18px rgb(120 90 40 / 18%);
+}
+/* 사진 뒷면: 인화지 뒷면처럼 옅은 사선 무늬 */
+.cb-flip__back.cb-back-image, .cb-flip__back.cb-back-map {
+  background:
+    repeating-linear-gradient(-32deg, transparent 0 46px, color-mix(in srgb, var(--crafter-board-ink) 5%, transparent) 46px 47px),
+    linear-gradient(160deg, color-mix(in srgb, var(--crafter-board-paper) 98%, #fff), color-mix(in srgb, var(--crafter-board-paper) 90%, #c6b48d));
+}
+.cb-flip__back p { margin: 0; font: 25px/28px "Nanum Pen Script", var(--crafter-font); white-space: normal; overflow-wrap: anywhere; transform: rotate(-1.2deg); }
+.cb-flip__empty { font-size: 19px; opacity: 0.45; }
+.cb-card__flip {
+  position: absolute; right: -10px; bottom: -10px; z-index: 2; width: 30px; height: 30px; padding: 0; border-radius: 50%;
+  display: grid; place-items: center; font-size: 13px; opacity: 0; transform: scale(0.8); pointer-events: auto;
+  background: var(--crafter-surface); color: var(--crafter-text); border: 1px solid var(--crafter-border); box-shadow: var(--crafter-shadow-sm);
+  transition: opacity 0.15s, transform 0.15s var(--crafter-ease);
+}
+.cb-card:hover .cb-card__flip { opacity: 1; transform: none; }
+.cb-card__flip:hover { color: var(--crafter-accent); border-color: var(--crafter-accent); }
+.cb-card.is-dragging .cb-card__flip { opacity: 0; }
+
+/* ═════════════ 실 라벨 ═════════════ */
+.cb-tags { inset: 0; z-index: 5500; pointer-events: none; }
+.cb-tag { position: absolute; width: 0; height: 0; pointer-events: none; }
+.cb-tag__in {
+  position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 6px; white-space: nowrap; pointer-events: auto; cursor: grab;
+  color: var(--tfg); background: var(--tbg); transform-origin: 0 0;
+  font: 700 22px/1 "Courier New", "Noto Serif KR", monospace;
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 35%));
+  transition: filter 0.15s;
+}
+.cb-tag__in:hover { filter: drop-shadow(0 3px 4px rgb(0 0 0 / 45%)) brightness(1.04); }
+.cb-tag__in b { font-weight: inherit; }
+/* 꼬리표: 실에 끈으로 매달린 마닐라 꼬리표 */
+.cb-tag.style-tag .cb-tag__in {
+  padding: 10px 18px 10px 32px; transform: rotate(var(--rot)) translate(-14px, 16px) rotate(4deg);
+  clip-path: polygon(14px 0, 100% 0, 100% 100%, 14px 100%, 0 50%);
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--tbg) 92%, #fff), var(--tbg) 60%, color-mix(in srgb, var(--tbg) 88%, #000));
+  font: 31px/1 "Nanum Pen Script", var(--crafter-font);
+}
+.cb-tag.style-tag .cb-tag__in::before { content: ""; position: absolute; left: -2px; top: -16px; width: 2px; height: 22px; background: color-mix(in srgb, var(--crafter-board-ink) 70%, transparent); transform: rotate(-30deg); transform-origin: 0 0; }
+.cb-tag__hole { position: absolute; left: 16px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: color-mix(in srgb, var(--tbg) 60%, #000); box-shadow: 0 0 0 2px color-mix(in srgb, var(--tbg) 70%, #fff); }
+/* 테이프 깃발: 실을 감싸고 접힌 마스킹 테이프 */
+.cb-tag.style-flag .cb-tag__in {
+  padding: 6px 12px 6px 10px; transform: rotate(var(--rot)) translate(-4px, -50%);
+  clip-path: polygon(0 0, 100% 4%, 97% 30%, 100% 52%, 96% 78%, 100% 100%, 0 100%);
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--tbg) 85%, #000) 0 2px, var(--tbg) 2px calc(100% - 2px), color-mix(in srgb, var(--tbg) 85%, #000) calc(100% - 2px));
+  opacity: 0.95; font: 700 21px/1 var(--crafter-font); padding: 8px 16px 8px 12px;
+}
+.cb-tag.style-flag .cb-tag__in::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: rgb(0 0 0 / 14%); }
+/* 라벨기 테이프: 검은 띠에 볼록하게 찍힌 흰 글자 */
+.cb-tag.style-dymo .cb-tag__in {
+  padding: 5px 10px; border-radius: 2px; transform: rotate(var(--rot)) translate(-50%, -50%);
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--tbg) 80%, #fff) 0 1px, var(--tbg) 1px calc(100% - 1px), color-mix(in srgb, var(--tbg) 70%, #000) calc(100% - 1px));
+  font: 800 20px/1 "Arial Narrow", "Noto Sans KR", sans-serif; letter-spacing: 0.14em; padding: 7px 13px; text-transform: uppercase;
+  text-shadow: 0 1px 0 rgb(0 0 0 / 55%), 0 -1px 0 rgb(255 255 255 / 25%);
+}
+/* 포스트잇 조각: 실 위에 반쯤 걸친 작은 메모 */
+.cb-tag.style-sticky .cb-tag__in {
+  padding: 8px 10px 9px; transform: rotate(var(--rot)) translate(-50%, -30%) rotate(-3deg);
+  background: linear-gradient(170deg, color-mix(in srgb, var(--tbg) 90%, #fff), var(--tbg) 50%, color-mix(in srgb, var(--tbg) 90%, #000));
+  clip-path: polygon(0 0, 100% 0, 100% 80%, 90% 100%, 0 100%); font: 31px/1 "Nanum Pen Script", var(--crafter-font); padding: 10px 14px 12px;
+}
+/* 증거 번호표: 원형 번호판이 실에 매달림 */
+.cb-tag.style-marker .cb-tag__in {
+  min-width: 46px; height: 46px; padding: 0 12px; box-sizing: border-box; justify-content: center; border-radius: 23px;
+  transform: rotate(var(--rot)) translate(-50%, 10px); font: 900 24px/1 "Arial Black", "Noto Sans KR", sans-serif;
+  border: 3px solid color-mix(in srgb, var(--tfg) 85%, transparent); box-shadow: inset 0 2px 0 rgb(255 255 255 / 40%);
+}
+.cb-tag.style-marker .cb-tag__in::before { content: ""; position: absolute; left: 50%; top: -10px; width: 2px; height: 10px; margin-left: -1px; background: color-mix(in srgb, var(--crafter-board-metal) 60%, #000); }
+
+/* 모달 색 칸: 기본(빗금)·직접 고르기 */
+.cb-swatches { flex-wrap: wrap; }
+.cb-swatches label.is-none span { background: repeating-linear-gradient(45deg, var(--crafter-surface-2) 0 4px, var(--crafter-border) 4px 6px); }
+.cb-swatches label.is-custom { position: relative; }
+.cb-swatches label.is-custom span { background: var(--swc, conic-gradient(#e44, #ee4, #4e4, #4ee, #44e, #e4e, #e44)); }
+.cb-swatches label.is-custom input[type=color] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; padding: 0; border: 0; }

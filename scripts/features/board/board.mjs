@@ -6,8 +6,9 @@ import { registerStore, getItems, getItem, upsertItem, removeItem, storeHook, ne
 import { onSocket, emitSocket } from "../../net/socket.mjs";
 import {
   PIN_STYLES, PIN_COLORS, STRING_COLORS, PIN_ANCHOR, pinSVG, stringSVG, curvePath, solveLinks, hitString,
-  linkEnd, parseEnd, endsCards, Sway, pointAt
+  linkEnd, parseEnd, endsCards, Sway, pointAt, nearestT
 } from "../../ui/string-art.mjs";
+import { TAG_STYLES, TAG_COLORS, TAG_INKS, tagOf, tagHTML } from "./board-tags.mjs";
 import { pinStylePicker, pinColorPicker } from "../note-pins.mjs";
 import { FORMS, formOf } from "./board-forms.mjs";
 
@@ -120,7 +121,16 @@ function zoomAt(clientX, clientY, factor) {
 const pos = c => overrides.get(c.id) ?? c;
 const nl = s => esc(s).replace(/\n/g, "<br>");
 
+/** 뒤집을 수 있는 카드(사진·지도·핸드아웃·서류): 뒷면에 메모 */
+const FLIPPABLE = new Set(["image", "map", "handout", "doc"]);
 function cardHTML(c) {
+  const front = frontHTML(c);
+  if (!FLIPPABLE.has(c.type)) return front;
+  return `<div class="cb-flip"><div class="cb-flip__front">${front}</div>
+    <div class="cb-flip__back cb-back-${c.type}"><p>${c.back ? nl(c.back) : `<span class="cb-flip__empty">뒷면이 비어 있어요. 두 번 눌러 메모를 써 보세요.</span>`}</p></div></div>
+    <button type="button" class="cb-card__flip" data-flip title="뒤집기"><i class="fa-solid fa-rotate"></i></button>`;
+}
+function frontHTML(c) {
   const title = esc(c.title || TYPE_LABEL[c.type] || "");
   switch (c.type) {
     case "doc": {
@@ -190,7 +200,7 @@ function render() {
   for (const c of cards) {
     seen.add(c.id);
     let el = layer.querySelector(`.cb-card[data-id="${c.id}"]`);
-    const stamp = JSON.stringify([c.type, c.title, c.body, c.color, c.img, c.fields, c.form, c.w, c.uuid]);
+    const stamp = JSON.stringify([c.type, c.title, c.body, c.color, c.img, c.fields, c.form, c.w, c.uuid, c.back]);
     if (!el) {
       el = root.ownerDocument.createElement("div");
       el.className = `cb-card type-${c.type}`;
@@ -208,6 +218,7 @@ function render() {
     el.style.zIndex = String(overrides.get(c.id)?.dragging ? 4000 : (c.z ?? 1));
     el.style.setProperty("--rot", `${c.rot ?? 0}deg`);
     el.classList.toggle("is-dragging", !!overrides.get(c.id)?.dragging);
+    el.classList.toggle("is-flipped", !!c.flipped && FLIPPABLE.has(c.type));
     // 압정
     let pin = pins.querySelector(`.cb-pin[data-id="${c.id}"]`);
     const style = PIN_STYLES[c.pin?.style] ? c.pin.style : "pushpin";
@@ -320,6 +331,9 @@ function drawStrings() {
   for (const [uid, d] of remoteDraw) ghost(d.from, d.p, d.color, `is-drawing is-remote u-${uid}`);
   if (drawing?.moved) ghost(drawing.from, drawing.p, drawing.color, "is-drawing");
   svg.innerHTML = out.join("");
+  const tags = links.map(l => tagHTML(l, geo.get(l.id))).join("");
+  const tl = root.querySelector(".cb-tags");
+  if (tl && tl.dataset.html !== tags) { tl.innerHTML = tags; tl.dataset.html = tags; }
   if (sway.active) scheduleRender();
 }
 
@@ -406,6 +420,13 @@ function modal({ title, icon = "fa-solid fa-pen", fields = [], submit = "저장"
         `<option value="${esc(k)}" ${k === f.value ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
       if (f.type === "swatch") return `<label>${esc(f.label)}</label><div class="cb-swatches">${f.choices.map(c =>
         `<label style="--sw:${c}"><input type="radio" name="${f.name}" value="${c}" ${c === f.value ? "checked" : ""}><span></span></label>`).join("")}</div>`;
+      if (f.type === "color") {
+        const custom = f.value && !f.choices.includes(f.value);
+        return `<label>${esc(f.label)}</label><div class="cb-swatches">
+          <label class="is-none" title="기본"><input type="radio" name="${f.name}" value="" ${!f.value ? "checked" : ""}><span></span></label>
+          ${f.choices.map(c => `<label style="--sw:${c}"><input type="radio" name="${f.name}" value="${c}" ${c === f.value ? "checked" : ""}><span></span></label>`).join("")}
+          <label class="is-custom" title="직접 고르기" ${custom ? `style="--swc:${v}"` : ""}><input type="radio" name="${f.name}" value="${custom ? v : "#888888"}" ${custom ? "checked" : ""}><span></span><input type="color" value="${custom ? v : "#888888"}" data-color-for="${f.name}"></label></div>`;
+      }
       if (f.type === "file") return `<label for="${id}">${esc(f.label)}</label><div class="cb-filepick"><input id="${id}" type="text" name="${f.name}" value="${v}" placeholder="그림 주소">
         <button type="button" data-pick="${f.name}" title="파일 고르기"><i class="fa-solid fa-folder-open"></i></button></div>`;
       return `<label for="${id}">${esc(f.label)}</label><input id="${id}" type="text" name="${f.name}" value="${v}" ${f.placeholder ? `placeholder="${esc(f.placeholder)}"` : ""}>`;
@@ -436,6 +457,13 @@ function modal({ title, icon = "fa-solid fa-pen", fields = [], submit = "저장"
       const FP = foundry.applications?.apps?.FilePicker?.implementation ?? globalThis.FilePicker;
       if (!FP) return;
       new FP({ type: "image", current: input.value, callback: path => { input.value = path; } }).render(true);
+    }));
+    box.querySelectorAll("[data-color-for]").forEach(inp => inp.addEventListener("input", () => {
+      const lab = inp.closest("label");
+      const radio = lab.querySelector("input[type=radio]");
+      radio.value = inp.value;
+      radio.checked = true;
+      lab.style.setProperty("--swc", inp.value);
     }));
     onRender?.(box);
     form.querySelector("input, textarea, select")?.focus();
@@ -497,6 +525,7 @@ async function importNotes() {
 }
 
 async function editCard(c) {
+  if (c.flipped && FLIPPABLE.has(c.type)) return editBack(c);
   if (c.type === "doc") return parts.find(p => p.editDoc)?.editDoc(c);
   const fields = [{ name: "title", label: c.type === "note" ? "제목" : "설명", value: c.title ?? "" }];
   if (c.type === "note" || c.type === "handout") fields.push({ name: "body", label: "내용", type: "textarea", value: c.body ?? "" });
@@ -504,6 +533,14 @@ async function editCard(c) {
   if (c.type === "note") fields.push({ name: "color", label: "종이 색", type: "swatch", choices: PAPER_COLORS, value: c.color });
   const v = await modal({ title: `${TYPE_LABEL[c.type]} 고치기`, fields });
   if (v) save({ id: c.id, ...v });
+}
+
+async function editBack(c) {
+  const v = await modal({ title: "뒷면 메모", icon: "fa-solid fa-rotate", fields: [{ name: "back", label: "뒷면에 적을 내용", type: "textarea", value: c.back ?? "", rows: 6 }] });
+  if (v) save({ id: c.id, back: v.back });
+}
+function flipCard(c) {
+  save({ id: c.id, flipped: !c.flipped });
 }
 
 async function deleteCard(c) {
@@ -524,6 +561,8 @@ function cardMenu(c, ev) {
   const { m, close } = popMenu(`
     <button type="button" data-act="edit"><i class="fa-solid fa-pen"></i> 고치기</button>
     <button type="button" data-act="front"><i class="fa-solid fa-layer-group"></i> 맨 앞으로</button>
+    ${FLIPPABLE.has(c.type) ? `<button type="button" data-act="flip"><i class="fa-solid fa-rotate"></i> ${c.flipped ? "앞면 보기" : "뒤집어 뒷면 보기"}</button>
+    <button type="button" data-act="back"><i class="fa-solid fa-pen-fancy"></i> 뒷면 메모 쓰기</button>` : ""}
     <div class="crafter-note-menu__label">크기</div>
     <div class="cb-menu__row">${[["작게", 0.75], ["보통", 1], ["크게", 1.4]].map(([l, k]) =>
       `<button type="button" data-size="${Math.round((SIZE[c.type] ?? 220) * k)}" class="${Math.round((SIZE[c.type] ?? 220) * k) === size ? "is-on" : ""}">${l}</button>`).join("")}</div>
@@ -540,6 +579,8 @@ function cardMenu(c, ev) {
     else if (b.dataset.pinstyle) save({ id: c.id, pin: { ...(c.pin ?? {}), style: b.dataset.pinstyle } });
     else if (b.dataset.act === "edit") editCard(c);
     else if (b.dataset.act === "front") save({ id: c.id, z: topZ() });
+    else if (b.dataset.act === "flip") flipCard(c);
+    else if (b.dataset.act === "back") editBack(c);
     else if (b.dataset.act === "delete") deleteCard(c);
     else for (const p of parts) p.onCardMenu?.(b, c);
   });
@@ -551,6 +592,8 @@ function stringMenu(l, ev) {
   scheduleRender();
   const { m, close } = popMenu(`<div class="crafter-note-menu__label">실 색 · 실을 끌면 그 자리에서 새 실이 나와요</div>
     <div class="crafter-note-menu__colors">${STRING_COLORS.map(c => `<button type="button" data-string="${c}" style="--sw:${c}" class="${l.color === c ? "is-on" : ""}" aria-label="${c}"></button>`).join("")}</div>
+    <button type="button" data-tag><i class="fa-solid fa-tag"></i> ${l.tag?.text ? "라벨 고치기" : "라벨 달기"}</button>
+    ${l.tag?.text ? `<button type="button" data-untag><i class="fa-solid fa-tag"></i> 라벨 떼기</button>` : ""}
     <button type="button" data-cut class="is-danger"><i class="fa-solid fa-scissors"></i> 실 끊기</button>`, ev.clientX, ev.clientY + 8);
   m.addEventListener("click", e => {
     const b = e.target.closest("button");
@@ -558,6 +601,44 @@ function stringMenu(l, ev) {
     close();
     if (b.dataset.string) { game.settings.set(MODULE_ID, LAST_STRING, b.dataset.string); save({ id: l.id, color: b.dataset.string }); }
     else if (b.hasAttribute("data-cut")) cutLink(l.id);
+    else if (b.hasAttribute("data-tag")) editTag(l, ev);
+    else if (b.hasAttribute("data-untag")) save({ id: l.id, tag: null });
+  });
+}
+
+/** 실 라벨 고치기: 글자, 종류, 라벨 색, 글자 색 */
+async function editTag(l, ev) {
+  const cur = tagOf(l) ?? { text: "", style: "tag", bg: "", fg: "", t: 0.5 };
+  const v = await modal({ title: "실 라벨", icon: "fa-solid fa-tag", fields: [
+    { name: "text", label: "글자", value: cur.text, placeholder: "예: 같은 날 목격, 돈 거래, ?" },
+    { name: "style", label: "종류", type: "select", choices: Object.fromEntries(Object.entries(TAG_STYLES).map(([k, s]) => [k, s.label])), value: cur.style },
+    { name: "bg", label: "라벨 색 (비우면 종류 기본색)", type: "color", choices: TAG_COLORS, value: l.tag?.bg ?? "" },
+    { name: "fg", label: "글자 색", type: "color", choices: TAG_INKS, value: l.tag?.fg ?? "" }
+  ] });
+  if (!v) return;
+  if (!v.text.trim()) return save({ id: l.id, tag: null });
+  save({ id: l.id, tag: { text: v.text.trim().slice(0, 40), style: v.style, bg: v.bg || "", fg: v.fg || "", t: cur.t } });
+}
+
+/** 라벨을 끌면 실을 따라 미끄러진다. 거의 안 움직였으면 고치기 */
+function startTag(ev, id) {
+  const l = board.item(id);
+  if (!l) return;
+  ev.preventDefault();
+  const x0 = ev.clientX, y0 = ev.clientY;
+  let moved = false, t = tagOf(l)?.t ?? 0.5;
+  track(ev, e => {
+    if (!moved && Math.hypot(e.clientX - x0, e.clientY - y0) < 5) return;
+    moved = true;
+    const g = geo.get(id);
+    if (!g) return;
+    t = Math.min(0.92, Math.max(0.08, nearestT(g.a, g.c, g.b, toStage(e.clientX, e.clientY)).t));
+    const cur = board.item(id);
+    if (cur?.tag) { cur.tag.t = t; sway.pluck(id, 2); scheduleRender(); }
+  }, () => {
+    const cur = board.item(id);
+    if (!moved) return editTag(cur ?? l, ev);
+    if (cur?.tag) save({ id, tag: { ...cur.tag, t } });
   });
 }
 
@@ -577,6 +658,9 @@ function onPointerDown(ev) {
   if (t.closest(".cb-menu, .cb-modal, .cb-toolbar, .cb-viewers, .cb-overlay")) return;
   for (const p of parts) if (p.capturePointer?.(ev, board)) return;
   if (t.closest("[data-open-doc]")) return openDoc(t.closest(".cb-card")?.dataset.id);
+  if (t.closest("[data-flip]")) { const c = board.item(t.closest(".cb-card")?.dataset.id); if (c) flipCard(c); return; }
+  const tagEl = t.closest(".cb-tag");
+  if (tagEl && ev.button === 0) return startTag(ev, tagEl.dataset.tag);
   const pin = t.closest(".cb-pin");
   if (pin && ev.button === 0) return startString(ev, { card: pin.dataset.id });
   const str = t.closest(".cs-line[data-link]");
@@ -781,6 +865,7 @@ export function openBoard() {
         <div class="cb-fade" aria-hidden="true"></div>
         <div class="cb-cards"></div>
         <svg class="cb-strings" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"></svg>
+        <div class="cb-tags"></div>
         <div class="cb-pins"></div>
       </div>
     </div>
