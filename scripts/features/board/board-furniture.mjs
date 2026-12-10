@@ -275,34 +275,64 @@ function openContainer(id) {
   if (!isPile) setupPull(el);
 }
 
-/* ───────── 서랍 끌어내기: 캐비닛 윗면을 위에서 보고, 휠로 서랍을 앞(화면 아래)으로 뺀다 ───────── */
-const LIP = 34, EDGE = 26;
+/* ───────── 서랍 끌어내기: 캐비닛 윗면을 위에서 보고, 휠로 서랍을 앞(화면 아래)으로 뺀다 ─────────
+ * 서랍이 움직이면 안의 서류철이 관성으로 쏠렸다가 용수철처럼 출렁이며 제자리로 돌아온다.
+ * 당길 때는 뒤(화면 위)로, 밀어 넣을 때는 앞으로 쏠리고, 뒤쪽 철일수록 더 많이 밀려 간격이 줄었다 늘었다 한다. */
+const EDGE = 26;
 function setupPull(el) {
   const box = el.querySelector(".cb-tray__box");
-  let pull = 0;
+  const w = board.win();
+  const calm = w.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  let pull = 0, x = 0, v = 0, raf = 0, last = 0;
   const len = () => el.querySelector(".cb-tray__inner").offsetHeight;
-  const apply = (v, smooth) => {
-    const L = len(), vis = box.clientHeight - LIP - EDGE;
-    pull = Math.max(0, Math.min(L, v));
+  const lipH = () => el.querySelector(".cb-lip").offsetHeight;
+  const slosh = () => {
+    const files = [...box.querySelectorAll(".cb-file:not(.is-pulled)")];
+    const n = Math.max(1, files.length - 1);
+    files.forEach((f, i) => {
+      const d = Math.pow(i / n, 0.8);                 // 0 = 맨 앞, 1 = 맨 뒤
+      f.style.setProperty("--slosh", `${(x * (0.25 + d)).toFixed(1)}px`);
+      f.style.setProperty("--slant", `${(Math.max(-1, Math.min(1, x / 30)) * 22 * (0.4 + d)).toFixed(1)}deg`);
+    });
+  };
+  const tick = t => {
+    const dt = Math.min(0.033, (t - (last || t)) / 1000 || 0.016); last = t;
+    v += (-170 * x - 11 * v) * dt; x += v * dt;
+    slosh();
+    if (Math.abs(x) < 0.15 && Math.abs(v) < 0.5) { x = v = 0; slosh(); raf = 0; last = 0; box.classList.remove("is-sloshing"); return; }
+    raf = w.requestAnimationFrame(tick);
+  };
+  const kick = dp => {
+    if (calm || !dp) return;
+    v += -dp * 14; x = Math.max(-42, Math.min(42, x - dp * 0.25));
+    box.classList.add("is-sloshing");
+    if (!raf) raf = w.requestAnimationFrame(tick);
+  };
+  const apply = (val, smooth) => {
+    const L = len(), vis = box.clientHeight - lipH() - EDGE;
+    const prev = pull;
+    pull = Math.max(0, Math.min(L, val));
     const off = Math.max(0, pull - vis);
     box.classList.toggle("is-smooth", !!smooth);
     box.style.setProperty("--pull", `${pull}px`);
     box.style.setProperty("--off", `${off}px`);
     box.classList.toggle("is-shut", pull < 2);
+    if (!smooth) kick(pull - prev);
   };
   el._pull = apply;
   box.addEventListener("wheel", ev => { ev.preventDefault(); apply(pull + ev.deltaY * 0.8); }, { passive: false });
-  // 손잡이를 잡고 끌어도 열고 닫힌다
-  el.querySelector(".cb-lip").addEventListener("pointerdown", ev => {
-    if (ev.button !== 0) return;
-    const w = board.win(), y0 = ev.clientY, p0 = pull;
-    const move = e => apply(p0 + (e.clientY - y0) * 1.4);
+  // 손잡이(앞판)나 서랍 안 빈 곳을 잡고 아래로 끌면 열리고, 위로 올리면 닫힌다
+  box.addEventListener("pointerdown", ev => {
+    if (ev.button !== 0 || ev.target.closest(".cb-file")) return;
+    ev.preventDefault();
+    const y0 = ev.clientY, p0 = pull;
+    const move = e => apply(p0 + (e.clientY - y0) * 1.3);
     const up = () => { w.removeEventListener("pointermove", move); w.removeEventListener("pointerup", up); };
     w.addEventListener("pointermove", move); w.addEventListener("pointerup", up);
   });
   apply(0);
-  // 열자마자 앞쪽 파일 몇 개가 보이게 반쯤 끌어낸다
-  setTimeout(() => apply(Math.min(len(), (box.clientHeight - LIP - EDGE) * 0.8), true), 120);
+  // 열면 10%쯤만 빠져 있다
+  setTimeout(() => apply(Math.min(len(), (box.clientHeight - lipH() - EDGE) * 0.1), true), 120);
 }
 
 function fillContainer() {
@@ -324,7 +354,7 @@ function fillContainer() {
 
 /** 이름표를 꾹 누르고 있으면(0.45초) 잡혀서 좌우로 옮길 수 있다. 놓으면 그 자리에 저장. */
 function holdTab(files, ev) {
-  if (ev.button !== 0) return;
+  if (ev.button !== 0 || files.closest(".is-sloshing")) return;
   const btn = ev.target.closest(".cb-file");
   const tr = btn?.querySelector(".cb-file__tab")?.getBoundingClientRect();
   // 그림 층은 눌리지 않으므로(pointer-events: none) 이름표 자리는 좌표로 확인한다
