@@ -150,7 +150,12 @@ export const clueBoardFeature = {
       canWrite: (user, op, item, prev) => user.isGM || (getFeatureState(FEATURE).options.playersEdit && !prev?.secret && !item?.secret)
     });
     Hooks.on(storeHook(KEY), () => { if (win) render(); });
-    registerRecordEntry({ feature: FEATURE, icon: "fa-solid fa-thumbtack", title: "단서 보드", sub: "단서·미해결·해결 정리", open: openClueBoard });
+    registerRecordEntry({ feature: FEATURE, icon: "fa-solid fa-clipboard-list", title: "단서 보드", sub: "예전 3칸 칸반 (수사 보드로 옮기기)", open: openClueBoard });
+    // 0.29에서 기본으로 꺼짐: 단서가 남아 있는데 꺼져 있으면 GM에게 한 번 알린다
+    Hooks.once("ready", () => setTimeout(() => {
+      if (!game.user.isGM || isEnabled(FEATURE) || !getItems(KEY).length) return;
+      ui.notifications.info(`단서 보드에 단서 ${getItems(KEY).length}개가 남아 있어요. 단서 보드는 이제 기본으로 꺼져 있어요. 기능 관리 > 기록에서 '단서 보드'를 켜면 다시 쓰거나 '수사 보드로 옮기기'로 옮길 수 있어요.`, { permanent: true });
+    }, 2500));
   },
   enable() { whenReady(refreshRecordsButton); },
   disable() { whenReady(() => { win?.close(); refreshRecordsButton(); }); }
