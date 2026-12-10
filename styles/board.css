@@ -1242,3 +1242,15 @@
 .crafter-board .cb-zoom .cb-zoom__pct { width: 54px; font-size: 12px; font-variant-numeric: tabular-nums; }
 /* 소품 상자는 도구 줄 아래(방 꾸미기 묶음 근처)에 열린다 */
 .cb-propbox { left: auto; right: 12px; bottom: auto; top: 54px; }
+
+/* ───────── 분위기 통일: 만화풍 그림(가구·소품·바닥)을 분위기 색에 맞춰 보정 ─────────
+ * 그림은 느와르 한 벌뿐이라, 분위기마다 채도·밝기·색조를 살짝 바꿔 방 색과 어울리게 한다. */
+.crafter-board-window { --cb-art-tone: none; }
+.crafter-board-window[data-mood="dig"] { --cb-art-tone: sepia(0.28) saturate(0.9) brightness(1.04); }
+.crafter-board-window[data-mood="occult"] { --cb-art-tone: saturate(0.6) brightness(0.8) hue-rotate(-8deg); }
+.crafter-board-window[data-mood="modern"] { --cb-art-tone: saturate(0.4) brightness(1.04) contrast(0.96); }
+.crafter-board-window[data-mood="simple"] { --cb-art-tone: grayscale(0.55) brightness(1.16) contrast(0.86); }
+.cb-furniture, .cb-props, .cb-floor { filter: var(--cb-art-tone); }
+/* 밝은 방에서는 스탠드 불빛 번짐이 얼룩처럼 보여서 끈다 */
+.crafter-board-window:is([data-mood="simple"], [data-mood="modern"]) .cb-lamp::after { display: none; }
+.crafter-board-window[data-mood="simple"] .cb-fade { background: linear-gradient(to bottom, transparent 0 190px, rgb(0 0 0 / 8%) 350px); }
