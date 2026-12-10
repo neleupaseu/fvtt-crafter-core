@@ -663,6 +663,7 @@
 .cb-stroke[data-live] { opacity: 0.6; }
 .is-erasing .cb-stroke[data-stroke] { pointer-events: stroke; cursor: cell; }
 .is-erasing .cb-stroke[data-stroke]:hover { opacity: 0.4; }
+.cb-stroke.is-erased { opacity: 0 !important; transition: opacity 0.1s; }
 .crafter-board-window.is-inking .cb-viewport { cursor: crosshair; }
 .crafter-board-window.is-erasing .cb-viewport { cursor: cell; }
 

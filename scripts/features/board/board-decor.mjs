@@ -158,18 +158,7 @@ function capturePointer(ev) {
   ev.preventDefault();
   const w = board.win();
   const chalk = surface() === "chalk" || surface() === "felt";
-  if (mode === "eraser") {
-    const erase = e => {
-      const els = board.doc().elementsFromPoint?.(e.clientX, e.clientY) ?? [];
-      const hit = els.find(el => el.dataset?.stroke);
-      if (hit) { board.remove(hit.dataset.stroke); hit.remove(); }
-    };
-    erase(ev);
-    const end = () => { w.removeEventListener("pointermove", erase); w.removeEventListener("pointerup", end); };
-    w.addEventListener("pointermove", erase);
-    w.addEventListener("pointerup", end);
-    return true;
-  }
+  if (mode === "eraser") { eraseDrag(ev); return true; }
   const p = board.toStage(ev.clientX, ev.clientY);
   current = { pts: [Math.round(p.x), Math.round(p.y)], color: pen.color ?? SURFACES[surface()].ink[0], w: pen.w, chalk };
   let last = 0;
@@ -199,6 +188,51 @@ function capturePointer(ev) {
 function onLive(p, senderId) {
   if (p.op === "ink") remoteInk.set(senderId, { pts: p.pts ?? [], color: p.color, w: p.w, chalk: p.chalk });
   else if (p.op === "inkEnd" || p.op === "bye") remoteInk.delete(senderId);
+}
+
+/* ───────── 지우개 ─────────
+ * 화면 요소를 찍어 보는 대신, 커서가 지나간 길과 선(점 목록) 사이 거리를 무대 좌표로 잰다.
+ * 빠르게 문질러도 사이를 촘촘히 채워 보고, 손을 떼면 한꺼번에 지워 Ctrl+Z 한 번으로 되돌린다. */
+const segDist = (px, py, ax, ay, bx, by) => {
+  const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy;
+  const t = L ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L)) : 0;
+  return Math.hypot(px - ax - t * dx, py - ay - t * dy);
+};
+function strokeHit(s, x, y, r) {
+  const p = s.pts ?? [];
+  const reach = r + (WIDTHS[s.w] ?? 8) / 2;
+  if (p.length === 2) return Math.hypot(p[0] - x, p[1] - y) <= reach;
+  for (let i = 2; i < p.length; i += 2) if (segDist(x, y, p[i - 2], p[i - 1], p[i], p[i + 1]) <= reach) return true;
+  return false;
+}
+function eraseDrag(ev) {
+  const w = board.win();
+  const gone = new Set();
+  const list = board.items().filter(i => i.kind === "stroke" && board.mayEdit(i, "remove"));
+  const r = () => Math.max(6, 10 / (Number(board.root?.style.getPropertyValue("--cb-scale")) || 1));
+  let last = board.toStage(ev.clientX, ev.clientY);
+  const hitAt = q => {
+    for (const s of list) if (!gone.has(s.id) && strokeHit(s, q.x, q.y, r())) {
+      gone.add(s.id);
+      board.stage?.querySelector(`.cb-stroke[data-stroke="${s.id}"]`)?.classList.add("is-erased");
+    }
+  };
+  hitAt(last);
+  const move = e => {
+    const q = board.toStage(e.clientX, e.clientY);
+    const n = Math.max(1, Math.ceil(Math.hypot(q.x - last.x, q.y - last.y) / 4));
+    for (let i = 1; i <= n; i++) hitAt({ x: last.x + (q.x - last.x) * i / n, y: last.y + (q.y - last.y) * i / n });
+    last = q;
+  };
+  const end = () => {
+    w.removeEventListener("pointermove", move);
+    w.removeEventListener("pointerup", end);
+    w.removeEventListener("pointercancel", end);
+    if (gone.size) board.batch([...gone].map(id => ({ op: "remove", id })));
+  };
+  w.addEventListener("pointermove", move);
+  w.addEventListener("pointerup", end);
+  w.addEventListener("pointercancel", end);
 }
 
 /* ───────── 그리기 도구 줄 ───────── */
@@ -272,16 +306,20 @@ function setMode(next) {
       `<button type="button" data-width="${k}" class="${pen.w === k && mode === "pen" ? "is-on" : ""}" title="${l}"><i style="--bw:${WIDTHS[k] / 2 + 2}px"></i></button>`).join("")}
     <span class="cb-inkbar__sep"></span>
     <button type="button" data-eraser class="${mode === "eraser" ? "is-on" : ""}" title="지우개: 선을 문지르면 지워요"><i class="fa-solid fa-eraser"></i></button>
-    <button type="button" data-clear-mine title="내가 그린 선 모두 지우기 (Shift를 누른 채 누르면 묻지 않고 바로)"><i class="fa-solid fa-broom"></i> 내 그림 청소</button>
+    <button type="button" data-clear-mine title="${game.user.isGM ? "그린 선 모두 지우기" : "내가 그린 선 모두 지우기"} (Shift를 누른 채 누르면 묻지 않고 바로)" aria-label="${game.user.isGM ? "그린 선 모두 지우기" : "내가 그린 선 모두 지우기"}"><i class="fa-solid fa-broom"></i></button>
     <button type="button" data-done class="is-primary"><i class="fa-solid fa-xmark"></i> 닫기</button>`;
 }
 
+/** 빗자루: 플레이어는 자기가 그린 선을, GM은 보드(지금 보드)의 그린 선을 모두 지운다 */
 async function clearMine(quick = false) {
-  const mine = board.items().filter(i => i.kind === "stroke" && i.owner === game.user.id);
-  if (!mine.length) return ui.notifications.info("지울 내 그림이 없어요.");
+  const all = board.items().filter(i => i.kind === "stroke");
+  const mine = game.user.isGM ? all : all.filter(i => i.owner === game.user.id);
+  if (!mine.length) return ui.notifications.info(game.user.isGM ? "지울 그림이 없어요." : "지울 내 그림이 없어요.");
   const ok = quick || await board.modal({ title: "그린 선 지우기", icon: "fa-solid fa-broom", submit: "지우기",
-    extra: `<p class="cb-modal__hint">내가 그린 선을 모두 지울까요? (${mine.length}개) 다른 사람이 그린 선은 그대로 둬요. Ctrl+Z로 되돌릴 수 있어요.</p>` });
-  if (ok) await board.batch(mine.map(s => ({ op: "remove", id: s.id })));
+    extra: `<p class="cb-modal__hint">${game.user.isGM ? "보드에 그린 선을 모두" : "내가 그린 선을 모두"} 지울까요? (${mine.length}개) Ctrl+Z로 되돌릴 수 있어요.</p>` });
+  if (!ok) return;
+  await board.batch(mine.map(s => ({ op: "remove", id: s.id })));
+  ui.notifications.info(`그린 선 ${mine.length}개를 지웠어요.`);
 }
 
 /* ───────── 꾸미기 메뉴 ───────── */
