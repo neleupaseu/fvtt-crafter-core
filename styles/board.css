@@ -1472,9 +1472,14 @@ html.crafter-reduce-motion .cb-propitem, html.crafter-reduce-motion .cb-typewrit
 .crafter-board-window .cb-typer__field :is(input, textarea)::placeholder { color: color-mix(in srgb, var(--crafter-board-ink) 45%, transparent) !important; -webkit-text-fill-color: color-mix(in srgb, var(--crafter-board-ink) 45%, transparent); }
 .cb-typer__sheet .cb-typer__head span, .crafter-board-window .cb-doc__head span { color: color-mix(in srgb, var(--crafter-board-ink) 70%, transparent) !important; -webkit-text-fill-color: color-mix(in srgb, var(--crafter-board-ink) 70%, transparent); }
 
-/* 그림 모드: 앞장이 종이 그림(텍스처)이면 뒤에 겹친 장도 같은 종이로. 뒤쪽일수록 어둡게 하는 명암은 그대로 */
+/* 그림 모드 메모지: 종이 질감 위에 고른 메모지 색을 얹는다(질감 × 색). 겹친 뒷장도 같은 종이·같은 색, 뒤쪽일수록 어둡게 */
+.has-art-paper .cb-paper.cb-note {
+  background: linear-gradient(170deg, rgb(255 255 255 / 22%), transparent 40%, rgb(0 0 0 / 7%)), var(--cb-art-paper) left top / 256px 256px, var(--paper);
+  background-blend-mode: normal, multiply;
+}
 .has-art-paper .cb-notepad__under {
-  background: linear-gradient(color-mix(in srgb, #000 calc(100% - var(--shade, 88%)), transparent) 0 0), var(--cb-art-paper) left top / 256px 256px;
+  background: linear-gradient(color-mix(in srgb, #000 calc(100% - var(--shade, 88%)), transparent) 0 0), var(--cb-art-paper) left top / 256px 256px, var(--paper);
+  background-blend-mode: normal, multiply;
 }
 
 /* 오른쪽 단추로 그어 실 끊기 */
