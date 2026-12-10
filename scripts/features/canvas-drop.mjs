@@ -1,4 +1,4 @@
-import { uploadImage, imagesFrom } from "../ui/image-upload.mjs";
+import { uploadImage, imagesFrom, logDrag } from "../ui/image-upload.mjs";
 import { esc, briefInfo } from "../ui/overlay.mjs";
 import { isEnabled } from "./registry.mjs";
 import { handleImages } from "./chat-images.mjs";
@@ -40,18 +40,24 @@ async function placeTiles({ files, urls }, at) {
     data.push({ texture: { src }, x: Math.round(at.x - width / 2 + i * grid / 2), y: Math.round(at.y - height / 2 + i * grid / 2), width, height });
   }
   if (!data.length) return;
-  await canvas.scene.createEmbeddedDocuments("Tile", data);
+  try { await canvas.scene.createEmbeddedDocuments("Tile", data); }
+  catch (err) { console.error("crafter-core | 타일 만들기 실패", err); return ui.notifications.warn("그림을 장면 타일로 붙이지 못했어요. 콘솔(F12)의 crafter-core 오류를 확인해 주세요."); }
   briefInfo(`그림 ${data.length}장을 장면에 타일로 붙였어요.`, 1500);
 }
 
 let on = false;
 function onDragOver(ev) {
-  if (!on || !hasImage(ev.dataTransfer) || !onCanvas(ev)) return;
+  if (!on || !hasImage(ev.dataTransfer)) return;
+  const ok = onCanvas(ev);
+  logDrag("메인 화면", ev, ok);
+  if (!ok) return;
   ev.preventDefault();
   ev.dataTransfer.dropEffect = "copy";
 }
 async function onDrop(ev) {
-  if (!on || !hasImage(ev.dataTransfer) || !onCanvas(ev) || isFoundryData(ev.dataTransfer)) return;
+  if (!on || !hasImage(ev.dataTransfer)) return;
+  logDrag("메인 화면", ev, onCanvas(ev) && !isFoundryData(ev.dataTransfer));
+  if (!onCanvas(ev) || isFoundryData(ev.dataTransfer)) return;
   const got = imagesFrom(ev.dataTransfer);
   if (!got.files.length && !got.urls.length) return;
   ev.preventDefault();

@@ -43,3 +43,14 @@ export function imagesFrom(dt) {
     .split(/\r?\n/).map(s => s.trim()).filter(s => s && !s.startsWith("#") && isImageUrl(s));
   return { files, urls };
 }
+
+/** 끌어다 놓기 진단: 콘솔(F12)에 'crafter-core | 끌기'로 무엇이 들어왔고 받았는지 짧게 남긴다(1.5초에 한 번) */
+let dragLogAt = 0;
+export function logDrag(where, ev, accepted) {
+  const now = Date.now();
+  if (ev.type !== "drop" && now - dragLogAt < 1500) return;
+  dragLogAt = now;
+  const t = ev.target;
+  console.info(`crafter-core | 끌기 ${ev.type} (${where})`, { 받음: accepted, 종류: [...(ev.dataTransfer?.types ?? [])],
+    대상: t?.id ? `#${t.id}` : (t?.className?.baseVal ?? t?.className ?? t?.tagName), 이미막힘: ev.defaultPrevented });
+}

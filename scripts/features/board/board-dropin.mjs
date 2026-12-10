@@ -1,5 +1,5 @@
 import { registerBoardPart, board, createCard } from "./board.mjs";
-import { uploadImage, imagesFrom } from "../../ui/image-upload.mjs";
+import { uploadImage, imagesFrom, logDrag } from "../../ui/image-upload.mjs";
 
 /**
  * 그림 바로 붙이기: 수사 보드에
@@ -65,14 +65,19 @@ function bind(root) {
     if (on) hintOff = setTimeout(() => root.classList.remove("is-dropping-image"), 400);   // dragleave가 안 와도 꺼지게
   };
   const onDragOver = ev => {
-    if (!hasImage(ev.dataTransfer) || !overBoard(ev)) return;
+    if (!hasImage(ev.dataTransfer)) return;
+    const ok = overBoard(ev);
+    if (ok || root.isConnected) logDrag("수사 보드", ev, ok);
+    if (!ok) return;
     ev.preventDefault();
     ev.stopPropagation();
     ev.dataTransfer.dropEffect = "copy";
     hint(true);
   };
   const onDrop = async ev => {
-    if (!hasImage(ev.dataTransfer) || !overBoard(ev)) return;
+    if (!hasImage(ev.dataTransfer)) return;
+    logDrag("수사 보드", ev, overBoard(ev));
+    if (!overBoard(ev)) return;
     hint(false);
     const got = imagesFrom(ev.dataTransfer);
     if (!got.files.length && !got.urls.length) return;
