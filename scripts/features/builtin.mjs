@@ -310,8 +310,8 @@ export function registerBuiltinFeatures() {
 
   registerFeature({
     id: "canvasInk", category: "session", scope: "world", default: true,
-    title: "메인 화면 그리기·포인터",
-    description: "도크 '도구' 메뉴의 '그리기'·'포인터'로 지금 장면 위에 마커로 긋거나 불빛·레이저로 가리켜요. 선은 장면마다 따로 저장되고 모두에게 보여요. 수사 보드의 그림과는 따로 저장돼서, 한쪽을 지워도 다른 쪽은 그대로예요.",
+    title: "메인 화면 그리기·포인터·그림 놓기",
+    description: "도크 '도구' 메뉴의 '그리기'·'포인터'로 지금 장면 위에 마커로 긋거나 불빛·레이저로 가리켜요. 선은 장면마다 따로 저장되고 모두에게 보여요. 수사 보드의 그림과는 따로 저장돼서, 한쪽을 지워도 다른 쪽은 그대로예요. 그림 파일을 장면에 끌어다 놓으면 GM은 그 자리에 이미지 타일로 붙고, 플레이어는 채팅·핸드아웃으로 보낼 수 있어요.",
     ...canvasInkFeature
   });
 

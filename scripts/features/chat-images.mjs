@@ -122,7 +122,7 @@ async function send(mode, items) {
   }
 }
 
-function handleImages(items) {
+export function handleImages(items) {
   if (!items.length) return;
   if (getFeatureState(FEATURE).options.ask === false && !picker) return send("chat", items);
   addToPending(items);

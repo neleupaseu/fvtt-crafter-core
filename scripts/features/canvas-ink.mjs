@@ -5,6 +5,7 @@ import { addDismiss } from "../ui/dismiss.mjs";
 import { registerToolEntry, refreshToolsButton } from "./tools-menu.mjs";
 import { registerStore, getItems, storeHook, batchItems, upsertItem, newId } from "../net/world-store.mjs";
 import { onSocket, emitSocket } from "../net/socket.mjs";
+import { setCanvasDrop } from "./canvas-drop.mjs";
 
 /**
  * 메인 화면 그리기·포인터: Foundry 캔버스(장면) 위에 마커로 긋고, 불빛·레이저로 가리킨다.
@@ -388,6 +389,6 @@ export const canvasInkFeature = {
     onSocket("canvasInkLive", onLive);
     window.addEventListener("pointerdown", onPointerDown, true);
   },
-  enable() { enabled = true; whenReady(() => { refreshToolsButton(); drawSaved(); }); },
-  disable() { enabled = false; whenReady(() => { setMode(null); root?.remove(); root = null; refreshToolsButton(); }); }
+  enable() { enabled = true; setCanvasDrop(true); whenReady(() => { refreshToolsButton(); drawSaved(); }); },
+  disable() { enabled = false; setCanvasDrop(false); whenReady(() => { setMode(null); root?.remove(); root = null; refreshToolsButton(); }); }
 };
