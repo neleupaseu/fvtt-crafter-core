@@ -1019,6 +1019,6 @@
 .cb-overlay .cb-file:active .cb-file__in { filter: brightness(0.95); transition-duration: 0.05s; }
 @media (prefers-reduced-motion: reduce) { :is(.cb-drawer, .cb-pile, .cb-typewriter, .cb-plaque):active { transform: none; } }
 /* 마우스가 없는 물건은 옅게 어둡게: 커서가 닿은 물건만 밝아진 느낌 */
-.cb-drawer:not(:hover, .is-hover, .is-taking), .cb-pile:not(:hover, .is-hover), .cb-typewriter:not(:hover, .is-hover, .is-typing), .cb-plaque:not(:hover) { filter: brightness(0.88) saturate(0.92); }
-.has-art-plaque .cb-cork.surface-cork .cb-plaque:not(:hover) { filter: brightness(0.88) saturate(0.92) drop-shadow(0 4px 4px rgb(0 0 0 / 50%)); }
+.cb-drawer:not(:hover, .is-hover, .is-taking), .cb-pile:not(:hover, .is-hover), .cb-typewriter:not(:hover, .is-hover, .is-typing), .cb-plaque:not(:hover) { filter: brightness(0.78) saturate(0.85); }
+.has-art-plaque .cb-cork.surface-cork .cb-plaque:not(:hover) { filter: brightness(0.78) saturate(0.85) drop-shadow(0 4px 4px rgb(0 0 0 / 50%)); }
 .has-art-plaque .cb-cork.surface-cork .cb-plaque:hover { filter: brightness(1.07) var(--cb-hl) drop-shadow(0 4px 4px rgb(0 0 0 / 50%)); }
