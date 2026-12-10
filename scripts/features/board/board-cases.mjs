@@ -148,17 +148,20 @@ function casesMenu(b) {
   const r = b.getBoundingClientRect();
   const c = cfg(), cur = c.activeCase ?? "main";
   const count = id => itemsOf(id).filter(i => i.kind === "card").length;
+  const gm = game.user.isGM;
   const { m, close } = board.menu(`<div class="crafter-note-menu__label">보드 고르기 · 모두의 화면이 바뀌어요</div>
     ${casesOf(c).map(k => `<div class="cb-menu__case ${k.id === cur ? "is-on" : ""}">
       <button type="button" data-case="${k.id}"><i class="fa-solid ${k.id === cur ? "fa-folder-open" : "fa-folder"}"></i> ${esc(k.name)} <small>${count(k.id)}장</small></button>
-      <button type="button" data-case-rename="${k.id}" title="이름 바꾸기" aria-label="이름 바꾸기"><i class="fa-solid fa-pen"></i></button>
-      ${k.id !== cur ? `<button type="button" data-case-del="${k.id}" title="보드 지우기" aria-label="보드 지우기"><i class="fa-solid fa-trash"></i></button>` : ""}
+      ${gm ? `<button type="button" data-case-rename="${k.id}" title="이름 바꾸기" aria-label="이름 바꾸기"><i class="fa-solid fa-pen"></i></button>
+      ${k.id !== cur ? `<button type="button" data-case-del="${k.id}" title="보드 지우기" aria-label="보드 지우기"><i class="fa-solid fa-trash"></i></button>` : ""}` : ""}
     </div>`).join("")}
     <button type="button" data-case-new><i class="fa-solid fa-folder-plus"></i> 새 보드</button>
+    ${gm ? `<div class="crafter-note-menu__label">플레이어 권한</div>
+    <button type="button" data-case-players class="${c.casesPlayers ? "is-on" : ""}"><i class="fa-solid ${c.casesPlayers ? "fa-toggle-on" : "fa-toggle-off"}"></i> 플레이어도 보드 고르기·추가 ${c.casesPlayers ? "허용 중" : "허용"}</button>
     <div class="crafter-note-menu__label">파일</div>
     <button type="button" data-export="case"><i class="fa-solid fa-file-export"></i> 현재 보드 내보내기</button>
     <button type="button" data-export="all"><i class="fa-solid fa-box-archive"></i> 보드 전체 백업</button>
-    <button type="button" data-import><i class="fa-solid fa-file-import"></i> 가져오기</button>`, r.left, r.bottom + 6);
+    <button type="button" data-import><i class="fa-solid fa-file-import"></i> 가져오기</button>` : ""}`, r.left, r.bottom + 6);
   m.addEventListener("click", ev => {
     const t = ev.target.closest("button");
     if (!t) return;
@@ -167,6 +170,7 @@ function casesMenu(b) {
     else if (t.dataset.caseRename) renameCase(t.dataset.caseRename);
     else if (t.dataset.caseDel) deleteCase(t.dataset.caseDel);
     else if (t.hasAttribute("data-case-new")) newCase();
+    else if (t.hasAttribute("data-case-players")) { saveCfg({ casesPlayers: !c.casesPlayers }); ui.notifications.info(c.casesPlayers ? "이제 GM만 보드를 고르고 추가할 수 있어요." : "이제 플레이어도 보드를 고르고 새 보드를 추가할 수 있어요."); }
     else if (t.dataset.export === "case") exportCase();
     else if (t.dataset.export === "all") exportAll();
     else if (t.hasAttribute("data-import")) importFile();
@@ -175,7 +179,7 @@ function casesMenu(b) {
 
 registerBoardPart({
   id: "cases",
-  toolbar: () => game.user.isGM ? `<button type="button" data-cases><i class="fa-solid fa-folder-tree"></i> 보드</button>` : "",
+  toolbar: () => game.user.isGM || cfg().casesPlayers ? `<button type="button" data-cases><i class="fa-solid fa-folder-tree"></i> 보드</button>` : "",
   onToolbar: b => { if (b.hasAttribute("data-cases")) casesMenu(b); }
 });
 

@@ -56,6 +56,13 @@ export const STAMPS = {
   seal: { label: "확인 인감 (네모)", w: 110, h: 110, svg: () => `<rect x="6" y="6" width="98" height="98" rx="8" fill="none" stroke="currentColor" stroke-width="7"/>
     <text x="55" y="39" font-size="34" text-anchor="middle" dominant-baseline="central" font-family="'Noto Serif KR',serif" font-weight="900" fill="currentColor">確</text>
     <text x="55" y="77" font-size="34" text-anchor="middle" dominant-baseline="central" font-family="'Noto Serif KR',serif" font-weight="900" fill="currentColor">認</text>` },
+  triangle: { label: "세모 (안에 글자)", w: 150, h: 134, slot: "세모 안에 쓸 글자 (예: 위험 · '/'로 두 줄)", svg: s => {
+    const [a, b] = String(s.text || "!").split("/").map(t => t.trim()).filter(Boolean).concat([""]).slice(0, 2);
+    const one = !b;
+    return `<path d="M75,8 L144,127 L6,127 Z" fill="none" stroke="currentColor" stroke-width="8" stroke-linejoin="round"/>
+      <path d="M75,30 L125,117 L25,117 Z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+      ${one ? T(75, 88, a.length > 3 ? 20 : 30, a.slice(0, 10), "", 70) : `${T(75, 78, 18, a.slice(0, 10), "", 56)}${T(75, 102, 18, b.slice(0, 12), "", 80)}`}`;
+  } },
   custom: { label: "직접 쓰기", w: 0, h: 84, slot: "직접 쓸 글자 (예: WANTED)", svg: s => {
     const text = (s.text || "MEMO").slice(0, 18);
     const w = customW(s);

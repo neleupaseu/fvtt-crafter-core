@@ -30,18 +30,45 @@ export async function uploadImage(file, sub = "images", { fallbackSide = 1280 } 
       if (res?.path) return res.path;
     } catch (err) { console.warn("crafter-core | 이미지 업로드 실패, 줄여서 직접 넣습니다.", err); }
   }
+  // 움직이는 GIF는 줄이면(webp 정지 그림) 움직임이 사라지므로, 작으면 그대로 넣는다
+  if (file.type === "image/gif") {
+    if (file.size <= 2.5e6) return rawDataURL(file);
+    ui.notifications?.warn("GIF가 커서(2.5MB 넘음) 움직이지 않는 그림으로 줄여서 넣어요. 업로드 권한이 있으면 그대로 올라가요.");
+  }
   return shrinkToDataURL(file, fallbackSide);
 }
+
+const rawDataURL = file => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
+
+/** PDF 올리기: 업로드 권한이 있으면 서버에, 없으면 작은 파일(3MB 이하)만 그대로 넣는다 */
+export async function uploadPdf(file, sub = "pdf") {
+  const FP = foundry.applications?.apps?.FilePicker?.implementation ?? globalThis.FilePicker;
+  const dir = `${MODULE_ID}/${sub}/${game.world?.id ?? "world"}`;
+  if (FP && game.user.can?.("FILES_UPLOAD")) {
+    try {
+      for (const part of [MODULE_ID, `${MODULE_ID}/${sub}`, dir]) { try { await FP.createDirectory("data", part, {}); } catch { /* 이미 있음 */ } }
+      const safe = file.name.replace(/[^\w.\-가-힣]+/g, "_").slice(-60);
+      const res = await FP.upload("data", dir, new File([file], `${Date.now()}-${safe}`, { type: file.type }), {}, { notify: false });
+      if (res?.path) return res.path;
+    } catch (err) { console.warn("crafter-core | PDF 업로드 실패", err); }
+  }
+  if (file.size > 3e6) throw new Error("PDF가 너무 커요(3MB 넘음). 업로드 권한이 있는 사람(GM)이 넣어 주세요.");
+  return rawDataURL(file);
+}
+export const isPdf = f => f?.type === "application/pdf" || /\.pdf$/i.test(f?.name ?? "");
+export const isPdfUrl = s => /^https?:\/\/\S+\.pdf(\?\S*)?$/i.test(s) || /^data:application\/pdf/i.test(s);
 
 /** 끌어다 놓기·붙여넣기 데이터에서 이미지 파일과 이미지 주소를 꺼낸다 */
 export const isImageUrl = s => /^data:image\//i.test(s) || /^https?:\/\/\S+\.(png|jpe?g|gif|webp|avif|svg)(\?\S*)?$/i.test(s);
 export function imagesFrom(dt) {
-  if (!dt) return { files: [], urls: [] };
+  if (!dt) return { files: [], urls: [], pdfs: [], pdfUrls: [] };
+  const pdfs = [...(dt.files ?? [])].filter(isPdf);
   const files = [...(dt.files ?? [])].filter(f => f.type.startsWith("image/"));
   if (!files.length) for (const it of dt.items ?? []) if (it.kind === "file" && it.type.startsWith("image/")) { const f = it.getAsFile(); if (f) files.push(f); }
   const urls = files.length ? [] : String(dt.getData?.("text/uri-list") || dt.getData?.("text/plain") || "")
     .split(/\r?\n/).map(s => s.trim()).filter(s => s && !s.startsWith("#") && isImageUrl(s));
-  return { files, urls };
+  const pdfUrls = files.length ? [] : String(dt.getData?.("text/uri-list") || "").split(/\r?\n/).map(x => x.trim()).filter(isPdfUrl);
+  return { files, urls, pdfs, pdfUrls };
 }
 
 /** 끌어다 놓기 진단: 콘솔(F12)에 'crafter-core | 끌기'로 무엇이 들어왔고 받았는지 짧게 남긴다(1.5초에 한 번) */

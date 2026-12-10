@@ -125,6 +125,12 @@ function lockAllows(user, op, item, prev, lock) {
   }
   if (lock === "own" && prev) return prev.createdBy === user.id || prev.owner === user.id;
   if (lock === "own" && item?.id === "board-config") return false;
+  if (item?.id === "board-config") {
+    // 잠금·플레이어 허용 같은 GM 설정은 GM만. 보드 고르기·추가는 GM이 '플레이어도 허용'을 켰을 때만
+    const changed = k => k in item && JSON.stringify(item[k] ?? null) !== JSON.stringify(prev?.[k] ?? null);
+    if (changed("lock") || changed("casesPlayers")) return false;
+    if ((changed("activeCase") || changed("cases")) && !prev?.casesPlayers) return false;
+  }
   return true;
 }
 function mayEdit(item, op = "upsert") {
@@ -325,6 +331,7 @@ const jitter = (id, n) => { let h = 0; for (const ch of `${id}:${n}`) h = (h * 3
 function sheetsHTML(c) {
   const list = Array.isArray(c.sheets) ? c.sheets.slice(-6) : [];
   if (!list.length) return "";
+  const badge = `<button type="button" class="cb-sheetcount" data-sheets title="덧붙인 종이 ${c.sheets.length}장 보기" aria-label="덧붙인 종이 ${c.sheets.length}장 보기"><i class="fa-solid fa-copy"></i> ${c.sheets.length}</button>`;
   const w = c.w || SIZE[c.type] || 220;
   const mx = c.folder?.mx ?? 450 + Math.max(10, (450 - Math.min(w, 400)) / 2), my = c.folder?.my ?? 30;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -336,7 +343,7 @@ function sheetsHTML(c) {
     const sw = clamp(s.w || 220, w * 0.7, w * 1.15);
     return `<div class="cb-sheet" style="left:${((w - sw) / 2 + dx).toFixed(1)}px;top:${dy.toFixed(1)}px;width:${sw.toFixed(0)}px;--srot:${rot.toFixed(1)}deg;z-index:${i}">
       ${noteHTML({ ...s, color: s.color || "#F4EBDD" }, sw)}</div>`;
-  }).join("")}</div>`;
+  }).join("")}</div>${badge}`;
 }
 
 /** 메모지: 글이 길면 무한정 늘어나지 않고 여러 장(최대 4장) 겹친 모습이 된다. 아래 단추로 장을 넘겨 읽는다.
@@ -400,16 +407,16 @@ function frontHTML(c) {
       </div>`;
     }
     case "image":
-      return `<figure class="cb-photo">${c.img ? `<img src="${esc(c.img)}" alt="" draggable="false">` : `<div class="cb-photo__empty"><i class="fa-solid fa-image"></i></div>`}
+      return `<figure class="cb-photo ${c.bare ? "is-bare" : ""}">${c.img ? `<img src="${esc(c.img)}" alt="" draggable="false">` : `<div class="cb-photo__empty"><i class="fa-solid fa-image"></i></div>`}
         <figcaption>${title}</figcaption></figure>`;
     case "map":
-      return `<figure class="cb-map">${c.img ? `<img src="${esc(c.img)}" alt="" draggable="false">` : `<div class="cb-photo__empty"><i class="fa-solid fa-map"></i></div>`}
+      return `<figure class="cb-map ${c.bare ? "is-bare" : ""}">${c.img ? `<img src="${esc(c.img)}" alt="" draggable="false">` : `<div class="cb-photo__empty"><i class="fa-solid fa-map"></i></div>`}
         <figcaption>${title}</figcaption></figure>`;
     case "handout":
       return `<div class="cb-paper cb-handout">
         ${c.img ? `<img src="${esc(c.img)}" alt="" draggable="false">` : `<i class="${esc(c.icon || "fa-solid fa-book-open")} cb-handout__icon"></i>`}
         <h4>${title}</h4>${c.body ? `<p>${nl(c.body)}</p>` : ""}
-        ${c.uuid ? `<button type="button" class="cb-handout__open" data-open-doc><i class="fa-solid fa-up-right-from-square"></i> 열기</button>` : ""}
+        ${c.uuid || c.pdf ? `<button type="button" class="cb-handout__open" data-open-doc><i class="fa-solid ${c.pdf ? "fa-file-pdf" : "fa-up-right-from-square"}"></i> ${c.pdf ? "PDF 열기" : "열기"}</button>` : ""}
       </div>`;
     default:
       return noteHTML({ title: c.title || TYPE_LABEL.note, body: c.body, color: c.color, h: c.h }, c.w || SIZE.note);
@@ -418,8 +425,8 @@ function frontHTML(c) {
 
 /** 좌·우·아래 가장자리를 끌어 크기를 바꾼다 (윗부분은 압정·옮기기 자리라 뺀다). 높이는 메모지만 */
 const edgesHTML = c => `<span class="cb-edge is-l" data-edge="l" aria-hidden="true"></span><span class="cb-edge is-r" data-edge="r" aria-hidden="true"></span>${c.type === "note"
-  ? `<span class="cb-edge is-b" data-edge="b" aria-hidden="true"></span><span class="cb-edge is-bl" data-edge="lb" aria-hidden="true"></span><span class="cb-edge is-br" data-edge="rb" aria-hidden="true"></span>` : ""}`;
-const CARD_W = [120, 640], NOTE_H = [120, 900];
+  ? `<span class="cb-edge is-b" data-edge="b" aria-hidden="true"></span>` : ""}<span class="cb-edge is-bl" data-edge="lb" aria-hidden="true"></span><span class="cb-edge is-br" data-edge="rb" aria-hidden="true" title="끌어서 크기 바꾸기"></span>`;
+const CARD_W = [120, 640], PHOTO_W = [100, 1400], NOTE_H = [120, 900];
 function startResize(ev, id, edge) {
   const c = board.item(id);
   const el = root.querySelector(`.cb-card[data-id="${id}"]`);
@@ -437,8 +444,12 @@ function startResize(ev, id, edge) {
     const dx = p.x - s0.x, dy = p.y - s0.y;
     if (!moved && Math.hypot(dx, dy) * view.s < 3) return;
     moved = true;
-    if (edge.includes("l")) { w = Math.round(Math.max(CARD_W[0], Math.min(CARD_W[1], w0 - dx))); x = p0.x + (w0 - w); }
-    if (edge.includes("r")) w = Math.round(Math.max(CARD_W[0], Math.min(CARD_W[1], w0 + dx)));
+    const [lo, hi] = c.type === "image" || c.type === "map" ? PHOTO_W : CARD_W;
+    // 메모지가 아닌 카드는 아래 모서리를 끌면 가로·세로 중 더 많이 움직인 쪽만큼 커진다(사진은 비율 그대로)
+    const sx = edge.includes("l") ? -dx : dx;
+    const grow = !note && edge.includes("b") && Math.abs(dy) > Math.abs(dx) ? dy : sx;
+    if (edge !== "b") w = Math.round(Math.max(lo, Math.min(hi, w0 + grow)));
+    if (edge.includes("l")) x = p0.x + (w0 - w);
     if (edge.includes("b") && note) {
       h = Math.round(Math.max(NOTE_H[0], Math.min(NOTE_H[1], h0 + dy)));
       note.classList.add("has-h");
@@ -503,7 +514,7 @@ function render() {
   for (const c of cards) {
     seen.add(c.id);
     let el = cardEls.get(c.id);
-    const stamp = JSON.stringify([c.type, c.title, c.body, c.color, c.img, c.fields, c.form, c.w, c.h, c.uuid, c.back, c.sheets, c.folder?.mx, c.folder?.my]);
+    const stamp = JSON.stringify([c.type, c.title, c.body, c.color, c.img, c.fields, c.form, c.w, c.h, c.uuid, c.back, c.sheets, c.folder?.mx, c.folder?.my, c.bare, c.pdf, c.icon]);
     if (!el) {
       el = root.ownerDocument.createElement("div");
       el.className = `cb-card type-${c.type}`;
@@ -883,7 +894,19 @@ async function addPicture(type = "image") {
     { name: "img", label: "그림", type: "file", value: "" },
     { name: "title", label: "설명", value: "" },
     { name: "type", label: "종류", type: "select", choices: { image: "사진", map: "지도" }, value: type }
-  ], extra: `<p class="cb-modal__hint">더 빠른 방법: 그림 파일을 보드 위로 끌어다 놓거나, 복사한 그림을 보드 위에서 Ctrl+V로 붙여넣어도 돼요.</p>` });
+  ], extra: `<button type="button" class="cb-modal__local" data-local-file><i class="fa-solid fa-upload"></i> 내 컴퓨터에서 파일 고르기 (그림·GIF·PDF)</button>
+    <input type="file" accept="image/*,application/pdf,.pdf" multiple hidden data-local-input>
+    <p class="cb-modal__hint">더 빠른 방법: 파일을 보드 위로 끌어다 놓거나, 복사한 그림을 보드 위에서 Ctrl+V로 붙여넣어도 돼요.</p>`,
+  onRender: box => {
+    const input = box.querySelector("[data-local-input]");
+    box.querySelector("[data-local-file]").addEventListener("click", () => input.click());
+    input.addEventListener("change", () => {
+      const files = [...input.files];
+      if (!files.length) return;
+      box.querySelector("[data-cancel]").click();
+      board.placeFiles?.(files);
+    });
+  } });
   if (v && v.img) createCard({ type: v.type, img: v.img, title: v.title });
 }
 
@@ -966,6 +989,8 @@ function cardMenu(c, ev) {
     <button type="button" data-act="front"><i class="fa-solid fa-layer-group"></i> 맨 앞으로</button>
     ${FLIPPABLE.has(c.type) ? `<button type="button" data-act="flip"><i class="fa-solid fa-rotate"></i> ${c.flipped ? "앞면 보기" : "뒤집어 뒷면 보기"}</button>
     <button type="button" data-act="back"><i class="fa-solid fa-pen-fancy"></i> 뒷면 메모 쓰기</button>` : ""}
+    ${c.type === "image" || c.type === "map" ? `<button type="button" data-act="bare"><i class="fa-solid ${c.bare ? "fa-border-all" : "fa-border-none"}"></i> ${c.bare ? "테두리(프레임) 다시 두르기" : "테두리(프레임) 없애기"}</button>` : ""}
+    ${c.sheets?.length ? `<button type="button" data-act="sheets"><i class="fa-solid fa-copy"></i> 덧붙인 종이 ${c.sheets.length}장 보기</button>` : ""}
     <div class="crafter-note-menu__label">크기</div>
     <div class="cb-menu__row">${[["작게", 0.75], ["보통", 1], ["크게", 1.4]].map(([l, k]) =>
       `<button type="button" data-size="${Math.round((SIZE[c.type] ?? 220) * k)}" class="${Math.round((SIZE[c.type] ?? 220) * k) === size ? "is-on" : ""}">${l}</button>`).join("")}</div>
@@ -984,6 +1009,8 @@ function cardMenu(c, ev) {
     else if (b.dataset.pinstyle) save({ id: c.id, pin: { ...(c.pin ?? {}), style: b.dataset.pinstyle } });
     else if (b.dataset.act === "edit") editCard(c);
     else if (b.dataset.act === "front") save({ id: c.id, z: topZ() });
+    else if (b.dataset.act === "sheets") openSheets(c);
+    else if (b.dataset.act === "bare") save({ id: c.id, bare: !c.bare });
     else if (b.dataset.act === "flip") flipCard(c);
     else if (b.dataset.act === "back") editBack(c);
     else if (b.dataset.act === "delete") deleteCard(c);
@@ -1071,6 +1098,7 @@ function onPointerDown(ev) {
   if (t.closest("[data-open-doc]")) return openDoc(t.closest(".cb-card")?.dataset.id);
   if (t.closest("[data-flip]")) { const c = board.item(t.closest(".cb-card")?.dataset.id); if (c) flipCard(c); return; }
   if (t.closest("[data-note-page]")) { turnPage(t.closest("[data-note-page]")); return; }
+  if (t.closest("[data-sheets]")) { const c = board.item(t.closest(".cb-card")?.dataset.id); if (c) openSheets(c); return; }
   const edge = t.closest(".cb-card > .cb-edge");
   if (edge && ev.button === 0) return startResize(ev, edge.closest(".cb-card").dataset.id, edge.dataset.edge);
   const tagEl = t.closest(".cb-tag");
@@ -1456,11 +1484,42 @@ function stringTarget(e, p, fromEnd, links) {
 
 async function openDoc(id) {
   const c = board.item(id);
+  if (c?.pdf) return openPdf(c);
   if (!c?.uuid) return;
   const doc = await fromUuid(c.uuid).catch(() => null);
   if (!doc) return ui.notifications.warn("연결된 문서를 찾지 못했어요.");
   if (!doc.testUserPermission?.(game.user, "OBSERVER") && !game.user.isGM) return ui.notifications.warn("이 문서를 볼 권한이 없어요.");
   doc.sheet?.render(true);
+}
+
+/** 파일철에 덧붙인 종이 보기: 보드 위에서 바로 앞장(본문)과 덧붙인 종이를 나란히 펼쳐 읽는다. Esc·바탕 누르기로 닫는다 */
+function openSheets(c) {
+  if (!root) return;
+  root.querySelector(".cb-sheetview")?.remove();
+  const list = Array.isArray(c.sheets) ? c.sheets : [];
+  const box = root.ownerDocument.createElement("div");
+  box.className = "cb-sheetview";
+  box.innerHTML = `<div class="cb-sheetview__panel cc-ui" role="dialog" aria-label="덧붙인 종이 보기">
+      <header><i class="fa-solid fa-copy"></i><h3>${esc(c.title || TYPE_LABEL[c.type] || "")} · 종이 ${list.length + 1}장</h3>
+        <button type="button" data-close class="is-primary">닫기</button></header>
+      <div class="cb-sheetview__list">
+        <figure><div class="cb-card type-${c.type}" style="width:${Math.min(320, c.w || SIZE[c.type] || 220)}px">${cardHTML(c)}</div><figcaption>앞장</figcaption></figure>
+        ${list.map((sh, i) => `<figure><div class="cb-card type-note" style="width:${Math.min(320, sh.w || 240)}px">${noteHTML({ ...sh, color: sh.color || "#F4EBDD", h: 0 }, Math.min(320, sh.w || 240))}</div>
+          <figcaption>${i + 2}번째${sh.at ? ` · ${new Date(sh.at).toLocaleDateString()}` : ""}</figcaption></figure>`).join("")}
+      </div></div>`;
+  root.append(box);
+  const close = () => { box.remove(); root?.ownerDocument.removeEventListener("keydown", onKey, true); };
+  const onKey = ev => { if (ev.key === "Escape") { ev.stopPropagation(); close(); } };
+  root.ownerDocument.addEventListener("keydown", onKey, true);
+  box.addEventListener("pointerdown", ev => { if (ev.target === box) close(); });
+  box.querySelector("[data-close]").addEventListener("click", close);
+}
+
+/** PDF 카드: 떠 있는 창 안에서 바로 읽는다(브라우저 PDF 보기). 안 보이면 새 창으로 */
+function openPdf(c) {
+  const win = floatingWindow({ id: `crafter-pdf-${c.id}`, title: c.title || "PDF 문서", icon: "fa-solid fa-file-pdf", w: 720, h: Math.min(900, window.innerHeight - 60), className: "crafter-pdfview" });
+  win.body.innerHTML = `<iframe src="${esc(c.pdf)}" title="${esc(c.title || "PDF 문서")}"></iframe>
+    <p class="crafter-pdfview__alt">안 보이면 <a href="${esc(c.pdf)}" target="_blank" rel="noopener">새 창으로 열기</a></p>`;
 }
 
 /* ───────── Foundry 문서 끌어다 놓기 → 핸드아웃 ───────── */

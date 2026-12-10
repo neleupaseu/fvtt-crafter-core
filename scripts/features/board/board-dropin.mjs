@@ -1,5 +1,5 @@
 import { registerBoardPart, board, createCard } from "./board.mjs";
-import { uploadImage, imagesFrom, logDrag, readClipboardImages, isPasteKey, isTyping } from "../../ui/image-upload.mjs";
+import { uploadImage, uploadPdf, imagesFrom, logDrag, readClipboardImages, isPasteKey, isTyping } from "../../ui/image-upload.mjs";
 
 /**
  * 그림 바로 붙이기: 수사 보드에
@@ -23,22 +23,38 @@ function centerPoint() {
 }
 const baseName = f => /^(image|clipboard|unknown)(\.[a-z0-9]+)?$/i.test(f?.name ?? "") ? "" : (f?.name ?? "").replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " ").trim().slice(0, 40);
 
-async function place({ files, urls }, at) {
-  const total = files.length + urls.length;
+const none = g => !(g.files?.length || g.urls?.length || g.pdfs?.length || g.pdfUrls?.length);
+
+/** 그림(움직이는 GIF 포함)은 사진 카드로, PDF는 '열기' 단추가 있는 핸드아웃 카드로 붙인다 */
+async function place({ files = [], urls = [], pdfs = [], pdfUrls = [] }, at) {
+  const total = files.length + urls.length + pdfs.length + pdfUrls.length;
   if (!total) return false;
   if (!board.mayEdit({ kind: "card" })) { ui.notifications.warn("지금은 보드를 고칠 수 없어요."); return true; }
-  const note = total > 1 || files.some(f => f.size > 1.5e6) ? ui.notifications.info(`그림 ${total}장을 붙이는 중이에요…`) : null;
+  const big = [...files, ...pdfs].some(f => f.size > 1.5e6);
+  const note = total > 1 || big ? ui.notifications.info(`파일 ${total}개를 붙이는 중이에요…`) : null;
   let i = 0;
   for (const f of files) {
     try {
       const img = await uploadImage(f, SUB, { fallbackSide: 1024 });
       await createCard({ type: "image", img, title: baseName(f), ...spotAt(at.x, at.y, i++) });
-    } catch (err) { console.warn("crafter-core | 보드 그림 붙이기 실패", err); ui.notifications.error(`'${f.name}'을(를) 붙이지 못했어요.`); }
+    } catch (err) { console.warn("crafter-core | 보드 그림 붙이기 실패", err); ui.notifications.warn(`'${f.name}'을(를) 붙이지 못했어요.`); }
   }
   for (const u of urls) await createCard({ type: "image", img: u, title: "", ...spotAt(at.x, at.y, i++) });
+  for (const f of pdfs) {
+    try {
+      const pdf = await uploadPdf(f);
+      await createCard({ type: "handout", pdf, icon: "fa-solid fa-file-pdf", title: baseName(f) || "PDF 문서", ...spotAt(at.x, at.y, i++) });
+    } catch (err) { console.warn("crafter-core | PDF 붙이기 실패", err); ui.notifications.warn(err?.message || `'${f.name}'을(를) 붙이지 못했어요.`); }
+  }
+  for (const u of pdfUrls) await createCard({ type: "handout", pdf: u, icon: "fa-solid fa-file-pdf", title: decodeURIComponent(u.split(/[?#]/)[0].split("/").pop() || "PDF 문서").replace(/\.pdf$/i, ""), ...spotAt(at.x, at.y, i++) });
   if (note && typeof note.remove === "function") note.remove();
   return true;
 }
+/** 다른 곳(사진·지도 창의 '파일 고르기')에서 고른 파일을 보드에 붙일 때 */
+board.placeFiles = (fileList, at = centerPoint()) => {
+  const list = [...fileList];
+  return place({ files: list.filter(f => f.type.startsWith("image/")), pdfs: list.filter(f => f.type === "application/pdf" || /\.pdf$/i.test(f.name)) }, at);
+};
 
 function bind(root) {
   if (root._dropin) return;
@@ -80,7 +96,7 @@ function bind(root) {
     if (!overBoard(ev)) return;
     hint(false);
     const got = imagesFrom(ev.dataTransfer);
-    if (!got.files.length && !got.urls.length) return;
+    if (none(got)) return;
     ev.preventDefault();
     ev.stopPropagation();
     await place(got, { x: ev.clientX, y: ev.clientY });
@@ -96,7 +112,7 @@ function bind(root) {
     if (!last && !root.contains(doc.activeElement)) return;
     const at = last ?? centerPoint(), t0 = Date.now();
     const got = await readClipboardImages();
-    if (pastedAt >= t0 || (!got.files.length && !got.urls.length)) return;
+    if (pastedAt >= t0 || none(got)) return;
     pastedAt = Date.now();
     await place(got, at);
   };
@@ -106,7 +122,7 @@ function bind(root) {
     if (editable(ev.target) || ev.target?.closest?.(".cb-modal")) return;
     if (!last && !root.contains(doc.activeElement)) return;
     const got = imagesFrom(ev.clipboardData);
-    if (!got.files.length && !got.urls.length) return;
+    if (none(got)) return;
     ev.preventDefault();
     ev.stopImmediatePropagation();
     pastedAt = Date.now();

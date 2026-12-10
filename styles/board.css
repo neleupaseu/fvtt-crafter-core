@@ -116,7 +116,7 @@
 .cb-doc dd { margin: 0; overflow-wrap: anywhere; }
 
 .cb-photo { margin: 0; padding: 10px 10px 4px; background: #fbfaf6; }
-.cb-photo img { aspect-ratio: auto; max-height: 420px; object-fit: cover; filter: sepia(0.15) contrast(1.05); }
+.cb-photo img { aspect-ratio: auto; max-height: 1400px; object-fit: cover; filter: sepia(0.15) contrast(1.05); }
 .cb-photo figcaption, .cb-map figcaption { padding: 6px 2px 4px; min-height: 26px; font-family: "Nanum Pen Script", var(--crafter-font); font-size: 22px; line-height: 1; color: var(--crafter-board-ink); text-align: center; }
 .cb-photo__empty { display: grid; place-items: center; height: 160px; background: rgb(0 0 0 / 8%); font-size: 36px; opacity: 0.4; }
 .cb-map { position: relative; margin: 0; padding: 0 0 4px; background: color-mix(in srgb, var(--crafter-board-paper) 92%, #c9b48a); }
@@ -501,7 +501,6 @@
 .cb-sheetitem__edge.is-br, .cb-edge.is-br { right: -6px; bottom: -6px; width: 16px; height: 16px; cursor: nwse-resize; }
 .cb-sheetitem__edge::after, .cb-edge::after { content: ""; position: absolute; inset: 4px; border-radius: 3px; background: var(--crafter-accent); opacity: 0; transition: opacity 0.15s; }
 .cb-sheetitem__edge:hover::after, .cb-edge:hover::after, .cb-card.is-resizing .cb-edge::after { opacity: 0.55; }
-[data-zoom=far] .cb-edge { display: none; }
 .cb-card.is-resizing { transition: none; }
 /* 보드 위: 덧붙인 종이가 본문 뒤로 한 압정에 겹쳐 보인다 */
 .cb-sheets { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
@@ -1504,3 +1503,48 @@ html.crafter-reduce-motion .cb-propitem, html.crafter-reduce-motion .cb-typewrit
   box-shadow: none;
 }
 .cb-tray__box.is-smooth .cb-lipface { transition: transform 0.7s cubic-bezier(.2, .7, .2, 1); }
+
+/* 카드 크기 바꾸기: 멀리서 봐도(축소) 잡을 수 있게 화면 기준 크기를 유지하고, 마우스를 올리면 오른쪽 아래 모서리에 손잡이를 보여 준다 */
+.crafter-board-window .cb-card > .cb-edge { --e: calc(12px / min(1, var(--cb-scale, 1))); }
+.crafter-board-window .cb-card > .cb-edge.is-l { left: calc(var(--e) / -2); width: var(--e); }
+.crafter-board-window .cb-card > .cb-edge.is-r { right: calc(var(--e) / -2); width: var(--e); }
+.crafter-board-window .cb-card > .cb-edge.is-b { bottom: calc(var(--e) / -2); height: var(--e); }
+.crafter-board-window .cb-card > .cb-edge.is-bl { left: calc(var(--e) / -2); bottom: calc(var(--e) / -2); width: calc(var(--e) * 1.6); height: calc(var(--e) * 1.6); }
+.crafter-board-window .cb-card > .cb-edge.is-br { right: calc(var(--e) / -2); bottom: calc(var(--e) / -2); width: calc(var(--e) * 1.6); height: calc(var(--e) * 1.6); }
+.crafter-board-window .cb-card > .cb-edge.is-br::before {
+  content: ""; position: absolute; right: 25%; bottom: 25%; width: 55%; height: 55%; opacity: 0; transition: opacity 0.15s;
+  border-right: calc(3px / min(1, var(--cb-scale, 1))) solid var(--crafter-accent); border-bottom: calc(3px / min(1, var(--cb-scale, 1))) solid var(--crafter-accent); border-radius: 0 0 4px 0;
+}
+.crafter-board-window .cb-card:hover > .cb-edge.is-br::before, .crafter-board-window .cb-card.is-resizing > .cb-edge.is-br::before { opacity: 0.85; }
+
+/* PDF 보기 창 */
+.crafter-pdfview .crafter-window__body { display: flex; flex-direction: column; padding: 0; }
+.crafter-pdfview iframe { flex: 1; width: 100%; border: 0; background: var(--crafter-surface-2); }
+.crafter-pdfview__alt { margin: 0; padding: 4px 10px; font-size: 11.5px; color: var(--crafter-text-muted); }
+.cb-modal__local { width: 100%; margin-top: 8px; }
+
+/* 덧붙인 종이 수 배지와 보기 창 */
+.cb-sheetcount {
+  position: absolute; right: -8px; top: -10px; z-index: 6; display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px;
+  border-radius: 999px; border: 1px solid var(--crafter-border); font: 700 12px var(--crafter-font); cursor: pointer;
+  background: color-mix(in srgb, var(--crafter-accent) 50%, var(--crafter-surface)); color: var(--crafter-text); box-shadow: var(--crafter-shadow-sm);
+}
+.cb-sheetcount:hover { filter: brightness(1.1); }
+[data-zoom=far] .cb-sheetcount { transform: scale(calc(1 / max(var(--cb-scale, 1), 0.45))); transform-origin: 100% 0; }
+.cb-sheetview { position: absolute; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; background: rgb(0 0 0 / 55%); animation: crafter-fade 0.15s ease-out both; }
+.cb-sheetview__panel { display: flex; flex-direction: column; max-width: 94%; max-height: 92%; border-radius: var(--crafter-radius-lg); border: 1px solid var(--crafter-border); background: var(--crafter-surface); box-shadow: var(--crafter-shadow-lg); }
+.cb-sheetview__panel header { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--crafter-border); }
+.cb-sheetview__panel header h3 { flex: 1; margin: 0; font-size: 14px; border: 0; }
+.cb-sheetview__list { display: flex; gap: 22px; padding: 22px 24px 18px; overflow: auto; align-items: flex-start; }
+.cb-sheetview__list figure { flex: 0 0 auto; margin: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.cb-sheetview__list figcaption { font-size: 12px; color: var(--crafter-text-muted); }
+.cb-sheetview .cb-card { position: relative !important; left: 0 !important; top: 0 !important; transform: none !important; }
+.cb-sheetview .cb-note { max-height: none !important; height: auto !important; }
+.cb-sheetview .cb-note__text { overflow: visible; }
+.cb-sheetview :is(.cb-notepad__under, .cb-note__page, .cb-card__flip) { display: none !important; }
+
+/* 사진·지도 테두리 없애기: 그림만 붙어 있게 (이름은 숨기고, 그림 모서리만 살짝) */
+.cb-card .cb-photo.is-bare, .has-art-polaroid .cb-card .cb-photo.is-bare, .cb-card .cb-map.is-bare { padding: 0; border: 0; border-image: none; background: none; }
+.cb-card :is(.cb-photo, .cb-map).is-bare::after { display: none; }
+.cb-card :is(.cb-photo, .cb-map).is-bare figcaption { display: none; }
+.cb-card :is(.cb-photo, .cb-map).is-bare img { display: block; width: 100%; border-radius: 2px; filter: none; }
