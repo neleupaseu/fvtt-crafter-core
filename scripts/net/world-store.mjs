@@ -39,7 +39,15 @@ export function getItem(key, id) {
 
 export const newId = () => foundry.utils.randomID?.(12) ?? Math.random().toString(36).slice(2, 14);
 
-async function apply(key, op, arg, user) {
+// 저장은 한 번에 하나씩: 동시에 온 요청이 서로의 변경을 덮어쓰지 않게
+let queue = Promise.resolve();
+function apply(key, op, arg, user) {
+  const run = queue.then(() => applyNow(key, op, arg, user));
+  queue = run.catch(() => false);
+  return run;
+}
+
+async function applyNow(key, op, arg, user) {
   const store = stores.get(key);
   const all = foundry.utils.deepClone(game.settings.get(MODULE_ID, settingKey(key)) ?? {});
   const id = op === "remove" ? arg : arg.id;

@@ -3,7 +3,7 @@ import { isEnabled, getFeatureState } from "./registry.mjs";
 import { esc, whenReady, formModal, toast } from "../ui/overlay.mjs";
 import { floatingWindow, byId, allOf } from "../ui/window.mjs";
 import { registerRecordEntry, refreshRecordsButton } from "./records.mjs";
-import { registerStringSettings, loadLinks, attachPin, removeLinksFor, clearStrings, PIN_COLORS } from "./note-strings.mjs";
+import { attachPin, PIN_COLORS } from "./note-pins.mjs";
 import { newId, registerStore, getItems, upsertItem, removeItem, storeHook } from "../net/world-store.mjs";
 
 /**
@@ -79,7 +79,7 @@ async function mirror() {
     const copy = publicCopy(n);
     const r = remote.get(n.id);
     remote.delete(n.id);
-    const same = r && ["title", "text", "style", "color", "pinColor", "share"].every(k => r[k] === copy[k])
+    const same = r && ["title", "text", "style", "color", "pinColor", "pinStyle", "share"].every(k => r[k] === copy[k])
       && JSON.stringify(r.users ?? []) === JSON.stringify(copy.users);
     if (!same) await upsertItem(STORE, copy);
   }
@@ -132,11 +132,14 @@ function mountNote(n) {
   });
   w.el.style.setProperty("--note", n.color);
   w.el.querySelector(".crafter-window__head h3").remove();
-  attachPin(w.el, n.id, mine ? n.pinColor : views[n.id]?.pin, {
-    onColor: c => {
-      if (mine) { const cur = find(n.id); if (cur) { cur.pinColor = c; save(); } }
-      else { views[n.id] = { ...(views[n.id] ?? {}), pin: c }; saveViews(); }
-    }
+  const pinSave = patch => {
+    if (mine) { const cur = find(n.id); if (cur) { Object.assign(cur, patch); save(); } }
+    else { views[n.id] = { ...(views[n.id] ?? {}), ...patch }; saveViews(); }
+  };
+  attachPin(w.el, mine ? n.pinColor : views[n.id]?.pin, {
+    style: mine ? n.pinStyle : views[n.id]?.pinStyle,
+    onColor: c => pinSave(mine ? { pinColor: c } : { pin: c }),
+    onStyle: st => pinSave({ pinStyle: st })
   });
   w.body.innerHTML = `<textarea class="crafter-note__text" placeholder="${mine ? "여기에 적어 두세요…" : ""}" spellcheck="false" ${mine ? "" : "readonly"}>${esc(n.text)}</textarea>`;
   if (!mine) return w;
@@ -293,7 +296,6 @@ export async function deleteNote(id) {
   }
   delete views[id];
   saveViews();
-  removeLinksFor(id);
   refreshList();
 }
 
@@ -364,7 +366,6 @@ export const notesFeature = {
   setup() {
     game.settings.register(MODULE_ID, SETTING, { scope: "client", config: false, type: Array, default: [] });
     game.settings.register(MODULE_ID, VIEWS, { scope: "client", config: false, type: Object, default: {} });
-    registerStringSettings();
     registerStore(STORE, {
       canWrite: (user, op, item, prev) => op === "remove"
         ? (user.isGM || prev?.owner === user.id)
@@ -386,7 +387,6 @@ export const notesFeature = {
       notes = foundry.utils.deepClone(game.settings.get(MODULE_ID, SETTING) ?? []);
       notes.forEach(n => { n.owner ??= me(); n.share ??= "private"; n.users ??= []; });
       views = foundry.utils.deepClone(game.settings.get(MODULE_ID, VIEWS) ?? {});
-      loadLinks();
       notes.filter(n => n.open).forEach(n => { if (!byId(`crafter-note-${n.id}`)) mountNote(n); });
       syncOthers();
       announceShares();
@@ -397,7 +397,6 @@ export const notesFeature = {
   disable() {
     whenReady(() => {
       document.querySelectorAll(".crafter-note, #crafter-notes-list").forEach(el => el.remove());
-      clearStrings();
       refreshRecordsButton();
     });
   }

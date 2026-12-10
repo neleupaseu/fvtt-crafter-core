@@ -1,0 +1,773 @@
+import { MODULE_ID } from "../../constants.mjs";
+import { isEnabled } from "../registry.mjs";
+import { esc, whenReady, dockSlot, cleanupDock } from "../../ui/overlay.mjs";
+import { floatingWindow, byId } from "../../ui/window.mjs";
+import { registerStore, getItems, getItem, upsertItem, removeItem, storeHook, newId } from "../../net/world-store.mjs";
+import { onSocket, emitSocket } from "../../net/socket.mjs";
+import {
+  PIN_STYLES, PIN_COLORS, STRING_COLORS, PIN_ANCHOR, pinSVG, stringSVG, curvePath, solveLinks, hitString,
+  linkEnd, parseEnd, endsCards, Sway, pointAt
+} from "../../ui/string-art.mjs";
+import { pinStylePicker, pinColorPicker } from "../note-pins.mjs";
+import { FORMS, formOf } from "./board-forms.mjs";
+
+/**
+ * 수사 보드: 모두가 함께 쓰는 코르크 보드. 누구든 자기 화면에서 따로 열고 닫는다(장면과 상관없음).
+ *
+ *  - 무대는 2400×1500 가상 좌표. 창 크기에 맞춰 줄이고, 휠로 확대·빈 곳 끌기로 이동한다.
+ *  - 카드: 메모·서류(타자기 양식)·사진·지도·핸드아웃(Foundry 문서). 압정 모양·색은 카드마다.
+ *  - 실: 압정에서 끌어 카드나 다른 실 위에 놓는다. 실에서 끌어도 그 점에서 새 실이 나온다.
+ *  - 저장은 월드 저장소 "board"(GM이 대신 씀). 끄는 동안의 움직임은 소켓으로 바로 보내 다른 사람 화면에서도 카드와 실이 따라 움직인다.
+ *  - 창 밖으로 꺼낼 수 있다. 모든 이벤트·메뉴는 보드가 든 문서(document) 기준으로 처리한다.
+ *
+ * 가구(책상·서류함)와 타자기는 registerBoardPart로 붙는다.
+ */
+const FEATURE = "board";
+const STORE = "board";
+export const W = 2400, H = 1500;
+export const CORK = { x: 60, y: 40, w: 2280, h: 1000 };
+const WIN_ID = "crafter-board";
+const LAST_STRING = "boardStringColor";
+export const PAPER_COLORS = ["#FFF3A3", "#FFD6E0", "#CDEFC8", "#CFE6FF", "#F4EBDD", "#FFE0B8"];
+const SIZE = { note: 220, doc: 300, image: 260, map: 420, handout: 220 };
+export const TYPE_LABEL = { note: "메모", doc: "서류", image: "사진", map: "지도", handout: "핸드아웃" };
+
+const me = () => game.user.id;
+const hasGM = () => game.users.some(u => u.isGM && u.active);
+
+let win = null;          // floatingWindow
+let root = null;         // .crafter-board 요소
+let view = { s: 1, px: 0, py: 0 };
+const sway = new Sway();
+let geo = new Map();
+const overrides = new Map();   // id → {x, y, t}: 끄는 중이거나 저장을 기다리는 위치
+const remoteDraw = new Map();  // userId → {from, p, color}
+const viewers = new Map();     // userId → 마지막 신호 시각
+let drawing = null;            // 내가 긋는 실
+let frame = 0;
+const parts = [];              // 가구 등 덧붙는 부품
+
+/* ───────── 바깥에 내주는 도구 ───────── */
+
+export const board = {
+  get root() { return root; },
+  get stage() { return root?.querySelector(".cb-stage"); },
+  items: () => getItems(STORE),
+  item: id => getItem(STORE, id),
+  cards: () => getItems(STORE).filter(i => i.kind === "card"),
+  upsert: item => save(item),
+  remove: id => removeItem(STORE, id),
+  toStage, cardEl: id => root?.querySelector(`.cb-card[data-id="${id}"]`),
+  menu: (...a) => popMenu(...a), modal: (...a) => modal(...a), render: () => scheduleRender(),
+  doc: () => root?.ownerDocument ?? document, win: () => root?.ownerDocument?.defaultView ?? window,
+  canDelete
+};
+
+/**
+ * 부품 등록. part = { id, render(stageEl, board), dropTest(p, card) → 대상|null, drop(target, card, p), highlight(target|null) }
+ */
+export function registerBoardPart(part) { parts.push(part); }
+
+/* ───────── 저장 ───────── */
+
+function save(item) {
+  if (!hasGM()) { ui.notifications.warn("수사 보드는 GM이 접속해 있을 때만 바꿀 수 있어요."); return false; }
+  return upsertItem(STORE, item);
+}
+function canDelete(item) {
+  return game.user.isGM || item?.createdBy === me() || item?.owner === me() || item?.kind === "link";
+}
+
+/* ───────── 좌표 ───────── */
+
+function toStage(clientX, clientY) {
+  const vp = root.querySelector(".cb-viewport").getBoundingClientRect();
+  return { x: (clientX - vp.left - view.px) / view.s, y: (clientY - vp.top - view.py) / view.s };
+}
+
+function applyView() {
+  const st = root?.querySelector(".cb-stage");
+  if (st) st.style.transform = `translate(${view.px}px, ${view.py}px) scale(${view.s})`;
+  root?.style.setProperty("--cb-scale", String(view.s));
+}
+
+function fitView() {
+  const vp = root?.querySelector(".cb-viewport");
+  if (!vp) return;
+  const r = vp.getBoundingClientRect();
+  const s = Math.min(r.width / W, r.height / H) || 0.5;
+  view = { s, px: (r.width - W * s) / 2, py: (r.height - H * s) / 2 };
+  applyView();
+}
+
+function zoomAt(clientX, clientY, factor) {
+  const vp = root.querySelector(".cb-viewport").getBoundingClientRect();
+  const fit = Math.min(vp.width / W, vp.height / H);
+  const s = Math.min(3, Math.max(fit * 0.8, view.s * factor));
+  const mx = clientX - vp.left, my = clientY - vp.top;
+  view.px = mx - (mx - view.px) * (s / view.s);
+  view.py = my - (my - view.py) * (s / view.s);
+  view.s = s;
+  applyView();
+}
+
+/* ───────── 카드 모양 ───────── */
+
+const pos = c => overrides.get(c.id) ?? c;
+const nl = s => esc(s).replace(/\n/g, "<br>");
+
+function cardHTML(c) {
+  const title = esc(c.title || TYPE_LABEL[c.type] || "");
+  switch (c.type) {
+    case "doc": {
+      const f = formOf(c);
+      const vals = c.fields ?? {};
+      return `<div class="cb-paper cb-doc">
+        <header class="cb-doc__head"><span>${f.head}</span><b>${esc(f.label)}</b></header>
+        ${f.photo && c.img ? `<img class="cb-doc__photo" src="${esc(c.img)}" alt="" draggable="false">` : ""}
+        <dl>${f.fields.filter(([k]) => vals[k]).map(([k, label, long]) =>
+          `<div class="${long ? "is-long" : ""}"><dt>${esc(label)}</dt><dd>${nl(vals[k])}</dd></div>`).join("") || `<div><dt>${esc(f.fields[0][1])}</dt><dd>&nbsp;</dd></div>`}</dl>
+      </div>`;
+    }
+    case "image":
+      return `<figure class="cb-photo">${c.img ? `<img src="${esc(c.img)}" alt="" draggable="false">` : `<div class="cb-photo__empty"><i class="fa-solid fa-image"></i></div>`}
+        <figcaption>${title}</figcaption></figure>`;
+    case "map":
+      return `<figure class="cb-map">${c.img ? `<img src="${esc(c.img)}" alt="" draggable="false">` : `<div class="cb-photo__empty"><i class="fa-solid fa-map"></i></div>`}
+        <figcaption>${title}</figcaption></figure>`;
+    case "handout":
+      return `<div class="cb-paper cb-handout">
+        ${c.img ? `<img src="${esc(c.img)}" alt="" draggable="false">` : `<i class="${esc(c.icon || "fa-solid fa-book-open")} cb-handout__icon"></i>`}
+        <h4>${title}</h4>${c.body ? `<p>${nl(c.body)}</p>` : ""}
+        ${c.uuid ? `<button type="button" class="cb-handout__open" data-open-doc><i class="fa-solid fa-up-right-from-square"></i> 열기</button>` : ""}
+      </div>`;
+    default:
+      return `<div class="cb-paper cb-note" style="--paper:${esc(c.color || PAPER_COLORS[0])}">
+        <h4>${title}</h4><p>${nl(c.body)}</p></div>`;
+  }
+}
+
+/** 카드 위 압정 상자 위치(무대 좌표)와 실이 감기는 점 */
+const PIN_W = 44, PIN_H = 50;
+function pinBox(c) {
+  const p = pos(c);
+  return { x: p.x + (c.w || SIZE[c.type] || 220) / 2 - PIN_W / 2, y: p.y - PIN_H * 0.55 };
+}
+function pinPoint(c) {
+  const b = pinBox(c);
+  const an = PIN_ANCHOR[c.pin?.style] ?? PIN_ANCHOR.pushpin;
+  return { x: b.x + PIN_W * an.x, y: b.y + PIN_H * an.y };
+}
+
+/* ───────── 그리기 ───────── */
+
+function scheduleRender() {
+  if (!root || frame) return;
+  const w = board.win();
+  frame = w.requestAnimationFrame(() => { frame = 0; render(); });
+}
+
+const visibleCards = () => board.cards().filter(c => !c.in);
+
+function render() {
+  if (!root?.isConnected) return;
+  const stage = root.querySelector(".cb-stage");
+  const now = Date.now();
+  const all = board.cards();
+  // 저장이 반영됐거나 오래된 임시 위치는 버린다
+  for (const [id, o] of overrides) {
+    const c = all.find(k => k.id === id);
+    if (!o.dragging && (!c || (Math.abs(c.x - o.x) < 0.5 && Math.abs(c.y - o.y) < 0.5) || now - o.t > 4000)) overrides.delete(id);
+  }
+  const cards = visibleCards();
+  const layer = stage.querySelector(".cb-cards");
+  const pins = stage.querySelector(".cb-pins");
+  const seen = new Set();
+  for (const c of cards) {
+    seen.add(c.id);
+    let el = layer.querySelector(`.cb-card[data-id="${c.id}"]`);
+    const stamp = JSON.stringify([c.type, c.title, c.body, c.color, c.img, c.fields, c.form, c.w, c.uuid]);
+    if (!el) {
+      el = root.ownerDocument.createElement("div");
+      el.className = `cb-card type-${c.type}`;
+      el.dataset.id = c.id;
+      layer.append(el);
+      if (c.fresh !== false && now - (c.createdAt ?? 0) < 4000) el.classList.add("is-sticking");
+    }
+    if (el.dataset.stamp !== stamp) { el.innerHTML = cardHTML(c); el.dataset.stamp = stamp; }
+    const p = pos(c);
+    el.style.left = `${p.x}px`;
+    el.style.top = `${p.y}px`;
+    el.style.width = `${c.w || SIZE[c.type] || 220}px`;
+    el.style.zIndex = String(overrides.get(c.id)?.dragging ? 4000 : (c.z ?? 1));
+    el.style.setProperty("--rot", `${c.rot ?? 0}deg`);
+    el.classList.toggle("is-dragging", !!overrides.get(c.id)?.dragging);
+    // 압정
+    let pin = pins.querySelector(`.cb-pin[data-id="${c.id}"]`);
+    const style = PIN_STYLES[c.pin?.style] ? c.pin.style : "pushpin";
+    if (!pin) {
+      pin = root.ownerDocument.createElement("button");
+      pin.type = "button";
+      pin.className = "cb-pin";
+      pin.dataset.id = c.id;
+      pin.setAttribute("aria-label", "압정: 끌어서 실 잇기, 누르면 모양·색");
+      pins.append(pin);
+    }
+    if (pin.dataset.style !== style) { pin.dataset.style = style; pin.innerHTML = pinSVG(style); }
+    pin.style.setProperty("--pin", c.pin?.color || PIN_COLORS[0]);
+    const b = pinBox(c);
+    pin.style.left = `${b.x}px`;
+    pin.style.top = `${b.y}px`;
+  }
+  layer.querySelectorAll(".cb-card").forEach(el => { if (!seen.has(el.dataset.id)) el.remove(); });
+  pins.querySelectorAll(".cb-pin").forEach(el => { if (!seen.has(el.dataset.id)) el.remove(); });
+  for (const part of parts) { try { part.render?.(stage, board); } catch (err) { console.error("crafter-core | 보드 부품", err); } }
+  drawStrings();
+  renderViewers();
+}
+
+function drawStrings() {
+  const svg = root.querySelector(".cb-strings");
+  const cards = new Map(visibleCards().map(c => [c.id, c]));
+  const links = board.items().filter(i => i.kind === "link");
+  sway.active = false;
+  geo = solveLinks(links, id => { const c = cards.get(id); return c ? pinPoint(c) : null; }, sway);
+  sway.forget(new Set(geo.keys()));
+  const out = [];
+  for (const l of links) {
+    const g = geo.get(l.id);
+    if (g) out.push(stringSVG(curvePath(g.a, g.c, g.b), l.color, { id: l.id }));
+  }
+  const ghost = (from, p, color, cls) => {
+    const a = endPoint(from, cards);
+    if (a && p) out.push(stringSVG(curvePath(a, { x: (a.x + p.x) / 2, y: (a.y + p.y) / 2 + 22 }, p), color, { cls, hit: false }));
+  };
+  for (const [uid, d] of remoteDraw) ghost(d.from, d.p, d.color, `is-drawing is-remote u-${uid}`);
+  if (drawing?.moved) ghost(drawing.from, drawing.p, drawing.color, "is-drawing");
+  svg.innerHTML = out.join("");
+  if (sway.active) scheduleRender();
+}
+
+function endPoint(end, cards) {
+  const e = parseEnd(end);
+  if (e.card) { const c = cards.get(e.card); return c ? pinPoint(c) : null; }
+  const g = geo.get(e.link);
+  return g ? pointAt(g.a, g.c, g.b, e.t) : null;
+}
+
+function renderViewers() {
+  const box = root.querySelector(".cb-viewers");
+  if (!box) return;
+  const now = Date.now();
+  for (const [id, t] of viewers) if (now - t > 45000) viewers.delete(id);
+  const ids = [me(), ...[...viewers.keys()].filter(id => id !== me())];
+  box.innerHTML = ids.map(id => game.users.get(id)).filter(Boolean).map(u =>
+    `<span class="cb-viewer" style="--who:${esc(u.color?.css ?? u.color ?? "#888")}" title="${esc(u.name)}님이 보드를 보고 있어요">${esc(u.name.slice(0, 1))}</span>`).join("");
+}
+
+/* ───────── 실시간 신호 ───────── */
+
+let lastLive = 0;
+function live(payload, force = false) {
+  const now = Date.now();
+  if (!force && now - lastLive < 45) return;
+  lastLive = now;
+  emitSocket("boardLive", payload, { local: false });
+}
+
+function onLive(p, { senderId }) {
+  if (!isEnabled(FEATURE)) return;
+  if (p.op === "here" || p.op === "ping") {
+    viewers.set(senderId, Date.now());
+    if (p.op === "here" && root) emitSocket("boardLive", { op: "ping" }, { local: false, recipients: [senderId] });
+  } else if (p.op === "bye") { viewers.delete(senderId); remoteDraw.delete(senderId); }
+  else if (p.op === "move") overrides.set(p.id, { x: p.x, y: p.y, t: Date.now(), remote: true });
+  else if (p.op === "draw") remoteDraw.set(senderId, { from: p.from, p: p.p, color: p.color });
+  else if (p.op === "drawEnd") remoteDraw.delete(senderId);
+  else if (p.op === "pluck") sway.pluck(p.id, p.power ?? 7);
+  scheduleRender();
+}
+
+/* ───────── 메뉴·입력 창 (보드 안에 띄운다) ───────── */
+
+function popMenu(html, clientX, clientY) {
+  const doc = root.ownerDocument;
+  root.querySelector(".cb-menu")?.remove();
+  const m = doc.createElement("div");
+  m.className = "cb-menu crafter-note-menu";
+  m.innerHTML = html;
+  root.append(m);
+  const rr = root.getBoundingClientRect();
+  m.style.left = `${Math.max(4, Math.min(rr.width - 230, clientX - rr.left))}px`;
+  m.style.top = `${Math.max(4, Math.min(rr.height - m.offsetHeight - 8, clientY - rr.top))}px`;
+  const close = () => { m.remove(); doc.removeEventListener("pointerdown", outside, true); };
+  const outside = ev => { if (!ev.target.closest(".cb-menu")) close(); };
+  setTimeout(() => doc.addEventListener("pointerdown", outside, true), 0);
+  return { m, close };
+}
+
+/**
+ * 보드 안 입력 창. fields: [{name, label, type: text|textarea|select|color|file, value, choices}]
+ * 돌려주는 값: 입력값 객체 | null
+ */
+function modal({ title, icon = "fa-solid fa-pen", fields = [], submit = "저장", extra = "", className = "", onRender }) {
+  return new Promise(resolve => {
+    root.querySelector(".cb-modal")?.remove();
+    const doc = root.ownerDocument;
+    const box = doc.createElement("div");
+    box.className = `cb-modal ${className}`;
+    const field = f => {
+      const id = `cb-f-${f.name}`;
+      const v = esc(f.value ?? "");
+      if (f.type === "textarea") return `<label for="${id}">${esc(f.label)}</label><textarea id="${id}" name="${f.name}" rows="${f.rows ?? 5}">${v}</textarea>`;
+      if (f.type === "select") return `<label for="${id}">${esc(f.label)}</label><select id="${id}" name="${f.name}">${Object.entries(f.choices).map(([k, l]) =>
+        `<option value="${esc(k)}" ${k === f.value ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
+      if (f.type === "swatch") return `<label>${esc(f.label)}</label><div class="cb-swatches">${f.choices.map(c =>
+        `<label style="--sw:${c}"><input type="radio" name="${f.name}" value="${c}" ${c === f.value ? "checked" : ""}><span></span></label>`).join("")}</div>`;
+      if (f.type === "file") return `<label for="${id}">${esc(f.label)}</label><div class="cb-file"><input id="${id}" type="text" name="${f.name}" value="${v}" placeholder="그림 주소">
+        <button type="button" data-pick="${f.name}" title="파일 고르기"><i class="fa-solid fa-folder-open"></i></button></div>`;
+      return `<label for="${id}">${esc(f.label)}</label><input id="${id}" type="text" name="${f.name}" value="${v}" ${f.placeholder ? `placeholder="${esc(f.placeholder)}"` : ""}>`;
+    };
+    box.innerHTML = `<form class="cb-modal__panel cc-ui">
+      <header><i class="${icon}"></i><h3>${esc(title)}</h3></header>
+      <div class="cb-modal__body">${fields.map(field).join("")}${extra}</div>
+      <footer><button type="button" data-cancel>취소</button><button type="submit" class="is-primary">${esc(submit)}</button></footer>
+    </form>`;
+    root.append(box);
+    const form = box.querySelector("form");
+    const done = v => { box.remove(); resolve(v); };
+    form.addEventListener("submit", ev => {
+      ev.preventDefault();
+      const out = {};
+      for (const el of form.elements) {
+        if (!el.name) continue;
+        if (el.type === "radio" || el.type === "checkbox") { if (el.checked) out[el.name] = el.value; }
+        else out[el.name] = el.value;
+      }
+      done(out);
+    });
+    box.querySelector("[data-cancel]").addEventListener("click", () => done(null));
+    box.addEventListener("pointerdown", ev => { if (ev.target === box) done(null); });
+    box.addEventListener("keydown", ev => { if (ev.key === "Escape") { ev.stopPropagation(); done(null); } });
+    box.querySelectorAll("[data-pick]").forEach(b => b.addEventListener("click", () => {
+      const input = form.elements[b.dataset.pick];
+      const FP = foundry.applications?.apps?.FilePicker?.implementation ?? globalThis.FilePicker;
+      if (!FP) return;
+      new FP({ type: "image", current: input.value, callback: path => { input.value = path; } }).render(true);
+    }));
+    onRender?.(box);
+    form.querySelector("input, textarea, select")?.focus();
+  });
+}
+
+/* ───────── 카드 만들기·고치기 ───────── */
+
+function freeSpot(type) {
+  const n = visibleCards().length;
+  const vp = root.querySelector(".cb-viewport").getBoundingClientRect();
+  const c = toStage(vp.left + vp.width / 2, vp.top + vp.height * 0.4);
+  const k = n % 7;
+  return {
+    x: Math.round(Math.max(CORK.x + 20, Math.min(CORK.x + CORK.w - (SIZE[type] ?? 220) - 20, c.x - (SIZE[type] ?? 220) / 2 + (k - 3) * 34))),
+    y: Math.round(Math.max(CORK.y + 30, Math.min(CORK.y + CORK.h - 200, c.y - 90 + (k % 3) * 26)))
+  };
+}
+const topZ = () => Math.max(1, ...board.cards().map(c => c.z ?? 1)) + 1;
+const randRot = () => Math.round((Math.random() * 6 - 3) * 10) / 10;
+
+export async function createCard(data) {
+  const id = newId();
+  const spot = data.x != null ? {} : freeSpot(data.type);
+  const card = {
+    id, kind: "card", owner: me(), rot: randRot(), z: topZ(), w: SIZE[data.type] ?? 220,
+    pin: { style: "pushpin", color: PIN_COLORS[visibleCards().length % PIN_COLORS.length] }, ...spot, ...data
+  };
+  await save(card);
+  return card;
+}
+
+async function addNote() {
+  const v = await modal({ title: "메모 붙이기", icon: "fa-solid fa-note-sticky", submit: "붙이기", fields: [
+    { name: "title", label: "제목", value: "" },
+    { name: "body", label: "내용", type: "textarea", value: "" },
+    { name: "color", label: "종이 색", type: "swatch", choices: PAPER_COLORS, value: PAPER_COLORS[0] }
+  ] });
+  if (v) createCard({ type: "note", title: v.title, body: v.body, color: v.color });
+}
+
+async function addPicture(type = "image") {
+  const v = await modal({ title: type === "map" ? "지도 붙이기" : "사진 붙이기", icon: type === "map" ? "fa-solid fa-map" : "fa-solid fa-image", submit: "붙이기", fields: [
+    { name: "img", label: "그림", type: "file", value: "" },
+    { name: "title", label: "설명", value: "" },
+    { name: "type", label: "종류", type: "select", choices: { image: "사진", map: "지도" }, value: type }
+  ] });
+  if (v && v.img) createCard({ type: v.type, img: v.img, title: v.title });
+}
+
+async function importNotes() {
+  const mine = game.settings.get(MODULE_ID, "notes") ?? [];
+  if (!mine.length) return ui.notifications.info("가져올 내 메모가 없어요. 기록 > 새 메모로 먼저 적어 보세요.");
+  const v = await modal({ title: "내 메모 가져오기", icon: "fa-solid fa-file-import", submit: "보드에 붙이기",
+    extra: `<p class="cb-modal__hint">고른 메모를 보드에 복사해 붙여요. 붙인 카드는 모두가 볼 수 있어요.</p>
+      <div class="cb-checks">${mine.map(n => `<label><input type="checkbox" name="n_${n.id}"> ${esc(n.title || "메모")} <small>${esc((n.text ?? "").slice(0, 30))}</small></label>`).join("")}</div>` });
+  if (!v) return;
+  for (const n of mine) if (v[`n_${n.id}`] === "on") await createCard({ type: "note", title: n.title, body: n.text, color: n.color && PAPER_COLORS.includes(n.color) ? n.color : PAPER_COLORS[0] });
+}
+
+async function editCard(c) {
+  if (c.type === "doc") return parts.find(p => p.editDoc)?.editDoc(c);
+  const fields = [{ name: "title", label: c.type === "note" ? "제목" : "설명", value: c.title ?? "" }];
+  if (c.type === "note" || c.type === "handout") fields.push({ name: "body", label: "내용", type: "textarea", value: c.body ?? "" });
+  if (c.type === "image" || c.type === "map" || c.type === "handout") fields.push({ name: "img", label: "그림", type: "file", value: c.img ?? "" });
+  if (c.type === "note") fields.push({ name: "color", label: "종이 색", type: "swatch", choices: PAPER_COLORS, value: c.color });
+  const v = await modal({ title: `${TYPE_LABEL[c.type]} 고치기`, fields });
+  if (v) save({ id: c.id, ...v });
+}
+
+async function deleteCard(c) {
+  const ok = await modal({ title: "카드 떼기", icon: "fa-solid fa-trash", submit: "떼어 내기",
+    extra: `<p class="cb-modal__hint">'${esc(c.title || TYPE_LABEL[c.type])}' 카드를 보드에서 떼어 낼까요? 이 카드에 걸린 실도 함께 걷혀요. 되돌릴 수 없어요.</p>` });
+  if (!ok) return;
+  const links = board.items().filter(i => i.kind === "link");
+  const gone = new Set();
+  const hits = end => endsCards(links, end).includes(c.id) && (parseEnd(end).card === c.id || gone.has(parseEnd(end).link));
+  let grew = true;
+  while (grew) { grew = false; for (const l of links) if (!gone.has(l.id) && (hits(l.a) || hits(l.b))) { gone.add(l.id); grew = true; } }
+  for (const id of gone) await removeItem(STORE, id);
+  await removeItem(STORE, c.id);
+}
+
+function cardMenu(c, ev) {
+  const size = c.w || SIZE[c.type];
+  const { m, close } = popMenu(`
+    <button type="button" data-act="edit"><i class="fa-solid fa-pen"></i> 고치기</button>
+    <button type="button" data-act="front"><i class="fa-solid fa-layer-group"></i> 맨 앞으로</button>
+    <div class="crafter-note-menu__label">크기</div>
+    <div class="cb-menu__row">${[["작게", 0.75], ["보통", 1], ["크게", 1.4]].map(([l, k]) =>
+      `<button type="button" data-size="${Math.round((SIZE[c.type] ?? 220) * k)}" class="${Math.round((SIZE[c.type] ?? 220) * k) === size ? "is-on" : ""}">${l}</button>`).join("")}</div>
+    <div class="crafter-note-menu__label">압정 모양</div>${pinStylePicker(c.pin?.style ?? "pushpin", c.pin?.color ?? PIN_COLORS[0])}
+    <div class="crafter-note-menu__label">압정 색</div>${pinColorPicker(c.pin?.color)}
+    ${parts.map(p => p.cardMenu?.(c) ?? "").join("")}
+    ${canDelete(c) ? `<button type="button" data-act="delete" class="is-danger"><i class="fa-solid fa-trash"></i> 떼어 내기</button>` : ""}`, ev.clientX, ev.clientY);
+  m.addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    close();
+    if (b.dataset.size) save({ id: c.id, w: Number(b.dataset.size) });
+    else if (b.dataset.pin) save({ id: c.id, pin: { ...(c.pin ?? {}), color: b.dataset.pin } });
+    else if (b.dataset.pinstyle) save({ id: c.id, pin: { ...(c.pin ?? {}), style: b.dataset.pinstyle } });
+    else if (b.dataset.act === "edit") editCard(c);
+    else if (b.dataset.act === "front") save({ id: c.id, z: topZ() });
+    else if (b.dataset.act === "delete") deleteCard(c);
+    else for (const p of parts) p.onCardMenu?.(b, c);
+  });
+}
+
+function stringMenu(l, ev) {
+  sway.pluck(l.id, 8);
+  live({ op: "pluck", id: l.id }, true);
+  scheduleRender();
+  const { m, close } = popMenu(`<div class="crafter-note-menu__label">실 색 · 실을 끌면 그 자리에서 새 실이 나와요</div>
+    <div class="crafter-note-menu__colors">${STRING_COLORS.map(c => `<button type="button" data-string="${c}" style="--sw:${c}" class="${l.color === c ? "is-on" : ""}" aria-label="${c}"></button>`).join("")}</div>
+    <button type="button" data-cut class="is-danger"><i class="fa-solid fa-scissors"></i> 실 끊기</button>`, ev.clientX, ev.clientY + 8);
+  m.addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    close();
+    if (b.dataset.string) { game.settings.set(MODULE_ID, LAST_STRING, b.dataset.string); save({ id: l.id, color: b.dataset.string }); }
+    else if (b.hasAttribute("data-cut")) cutLink(l.id);
+  });
+}
+
+async function cutLink(id) {
+  const links = board.items().filter(i => i.kind === "link");
+  const gone = new Set([id]);
+  let grew = true;
+  while (grew) { grew = false; for (const l of links) if (!gone.has(l.id) && [l.a, l.b].some(e => gone.has(parseEnd(e).link))) { gone.add(l.id); grew = true; } }
+  for (const g of gone) await removeItem(STORE, g);
+}
+
+/* ───────── 끌기: 카드 이동, 실 긋기, 화면 이동 ───────── */
+
+function onPointerDown(ev) {
+  if (ev.button !== 0 && ev.button !== 1) return;
+  const t = ev.target;
+  if (t.closest(".cb-menu, .cb-modal, .cb-toolbar, .cb-viewers, .cb-overlay")) return;
+  if (t.closest("[data-open-doc]")) return openDoc(t.closest(".cb-card")?.dataset.id);
+  const pin = t.closest(".cb-pin");
+  if (pin && ev.button === 0) return startString(ev, { card: pin.dataset.id });
+  const str = t.closest(".cs-line[data-link]");
+  if (str && ev.button === 0) return startString(ev, { link: str.dataset.link });
+  const cardEl = t.closest(".cb-card");
+  if (cardEl && ev.button === 0) return startMove(ev, cardEl.dataset.id);
+  for (const p of parts) if (p.pointerDown?.(ev, board)) return;
+  startPan(ev);
+}
+
+function track(ev, move, up) {
+  const w = root.ownerDocument.defaultView;
+  const mv = e => move(e);
+  const end = e => { w.removeEventListener("pointermove", mv); w.removeEventListener("pointerup", end); w.removeEventListener("pointercancel", end); up(e); };
+  w.addEventListener("pointermove", mv);
+  w.addEventListener("pointerup", end);
+  w.addEventListener("pointercancel", end);
+}
+
+function startPan(ev) {
+  const sx = ev.clientX, sy = ev.clientY, px = view.px, py = view.py;
+  root.classList.add("is-panning");
+  track(ev, e => { view.px = px + e.clientX - sx; view.py = py + e.clientY - sy; applyView(); }, () => root.classList.remove("is-panning"));
+}
+
+function startMove(ev, id) {
+  const c = board.item(id);
+  if (!c) return;
+  ev.preventDefault();
+  const start = toStage(ev.clientX, ev.clientY);
+  const p0 = pos(c);
+  let moved = false;
+  let target = null;
+  track(ev, e => {
+    const p = toStage(e.clientX, e.clientY);
+    if (!moved && Math.hypot(p.x - start.x, p.y - start.y) * view.s < 4) return;
+    moved = true;
+    const x = Math.round(Math.max(-40, Math.min(W - 60, p0.x + p.x - start.x)));
+    const y = Math.round(Math.max(10, Math.min(H - 60, p0.y + p.y - start.y)));
+    overrides.set(id, { x, y, t: Date.now(), dragging: true });
+    live({ op: "move", id, x, y });
+    const next = dropTarget(p, c);
+    if (next?.key !== target?.key) { target?.part.highlight?.(null, board); next?.part.highlight?.(next, board); target = next; }
+    scheduleRender();
+  }, async e => {
+    if (!moved) return;
+    const o = overrides.get(id);
+    target?.part.highlight?.(null, board);
+    if (target) {
+      overrides.delete(id);
+      live({ op: "move", id, x: p0.x, y: p0.y }, true);
+      scheduleRender();
+      return target.part.drop(target, c, toStage(e.clientX, e.clientY), board);
+    }
+    overrides.set(id, { x: o.x, y: o.y, t: Date.now() });
+    live({ op: "move", id, x: o.x, y: o.y }, true);
+    save({ id, x: o.x, y: o.y, z: topZ() });
+    scheduleRender();
+  });
+}
+
+function dropTarget(p, card) {
+  for (const part of parts) {
+    const t = part.dropTest?.(p, card, board);
+    if (t) return { ...t, part };
+  }
+  return null;
+}
+
+function startString(ev, from) {
+  ev.preventDefault();
+  ev.stopPropagation();
+  const sx = ev.clientX, sy = ev.clientY;
+  let fromEnd = from.card;
+  if (from.link) {
+    const g = geo.get(from.link);
+    const t = g ? hitString(new Map([[from.link, g]]), toStage(sx, sy), 40 / view.s)?.t ?? 0.5 : 0.5;
+    fromEnd = linkEnd(from.link, t);
+  }
+  const links = () => board.items().filter(i => i.kind === "link");
+  const color = game.settings.get(MODULE_ID, LAST_STRING) || STRING_COLORS[0];
+  drawing = { from: fromEnd, p: null, color, moved: false };
+  let target = null;
+  const clear = () => { root.querySelectorAll(".is-target").forEach(n => n.classList.remove("is-target")); };
+  track(ev, e => {
+    if (!drawing.moved && Math.hypot(e.clientX - sx, e.clientY - sy) < 5) return;
+    drawing.moved = true;
+    root.classList.add("is-stringing");
+    drawing.p = toStage(e.clientX, e.clientY);
+    target = stringTarget(e, drawing.p, fromEnd, links());
+    clear();
+    if (target?.card) board.cardEl(target.card)?.classList.add("is-target");
+    if (target?.link) root.querySelector(`.cs-line[data-link="${target.link}"]`)?.classList.add("is-target");
+    live({ op: "draw", from: fromEnd, p: drawing.p, color });
+    scheduleRender();
+  }, () => {
+    root.classList.remove("is-stringing");
+    clear();
+    const d = drawing;
+    drawing = null;
+    live({ op: "drawEnd" }, true);
+    scheduleRender();
+    if (!d.moved) {
+      if (from.card) { const c = board.item(from.card); if (c) cardMenu(c, ev); }
+      else { const l = board.item(from.link); if (l) stringMenu(l, ev); }
+      return;
+    }
+    if (!target) return;
+    const to = target.card ?? linkEnd(target.link, target.t);
+    if (links().some(l => (l.a === fromEnd && l.b === to) || (l.a === to && l.b === fromEnd))) return;
+    const id = newId();
+    save({ id, kind: "link", a: fromEnd, b: to, color, owner: me() });
+    setTimeout(() => { sway.pluck(id, 6); live({ op: "pluck", id, power: 6 }, true); scheduleRender(); }, 250);
+  });
+}
+
+/** 실을 놓을 곳: 카드가 먼저, 없으면 가까운 실 (출발한 실과 그 실에 기댄 실, 같은 카드끼리는 빼고) */
+function stringTarget(e, p, fromEnd, links) {
+  const doc = root.ownerDocument;
+  const els = typeof doc.elementsFromPoint === "function" ? doc.elementsFromPoint(e.clientX, e.clientY) : [];
+  const cardEl = els.map(el => el.closest?.(".cb-card, .cb-pin")).find(Boolean);
+  const from = parseEnd(fromEnd);
+  if (cardEl && cardEl.dataset.id !== from.card) return { card: cardEl.dataset.id };
+  const blocked = new Set(from.link ? [from.link] : []);
+  const leans = (id, seen = new Set()) => {
+    if (blocked.has(id)) return true;
+    if (seen.has(id)) return false;
+    seen.add(id);
+    const l = links.find(k => k.id === id);
+    return !!l && [l.a, l.b].some(end => { const q = parseEnd(end); return q.link && leans(q.link, seen); });
+  };
+  const hit = hitString(geo, p, 14 / view.s, id => leans(id));
+  if (!hit) return null;
+  if (from.card && endsCards(links, linkEnd(hit.id, hit.t)).every(c => c === from.card)) return null;
+  return { link: hit.id, t: hit.t };
+}
+
+async function openDoc(id) {
+  const c = board.item(id);
+  if (!c?.uuid) return;
+  const doc = await fromUuid(c.uuid).catch(() => null);
+  if (!doc) return ui.notifications.warn("연결된 문서를 찾지 못했어요.");
+  if (!doc.testUserPermission?.(game.user, "OBSERVER") && !game.user.isGM) return ui.notifications.warn("이 문서를 볼 권한이 없어요.");
+  doc.sheet?.render(true);
+}
+
+/* ───────── Foundry 문서 끌어다 놓기 → 핸드아웃 ───────── */
+
+async function onDrop(ev) {
+  ev.preventDefault();
+  let data = null;
+  try { data = JSON.parse(ev.dataTransfer.getData("text/plain")); } catch { return; }
+  if (!data?.uuid) return;
+  const doc = await fromUuid(data.uuid).catch(() => null);
+  if (!doc) return;
+  const p = toStage(ev.clientX, ev.clientY);
+  const img = doc.img ?? doc.thumbnail ?? doc.texture?.src ?? (doc.pages?.contents?.find(pg => pg.type === "image")?.src) ?? null;
+  const icon = { JournalEntry: "fa-solid fa-book-open", JournalEntryPage: "fa-solid fa-file-lines", Actor: "fa-solid fa-user", Item: "fa-solid fa-suitcase",
+    Scene: "fa-solid fa-map", RollTable: "fa-solid fa-table-list", Playlist: "fa-solid fa-music" }[doc.documentName] ?? "fa-solid fa-book-open";
+  const type = doc.documentName === "Scene" && img ? "map" : "handout";
+  createCard({ type, title: doc.name, uuid: data.uuid, img: img && !String(img).includes("mystery-man") ? img : null, icon,
+    x: Math.round(p.x - (SIZE[type] ?? 220) / 2), y: Math.round(p.y - 30) });
+}
+
+/* ───────── 창 ───────── */
+
+export function openBoard() {
+  if (!isEnabled(FEATURE)) return;
+  const existing = byId(WIN_ID);
+  if (existing) { existing.querySelector(".crafter-window__close")?.click(); return; }
+  const side = document.getElementById("sidebar")?.getBoundingClientRect();
+  const right = side && side.width && side.left > window.innerWidth / 2 ? side.left : window.innerWidth;
+  win = floatingWindow({
+    id: WIN_ID, title: "수사 보드", icon: "fa-solid fa-thumbtack", className: "crafter-board-window",
+    x: 10, y: 10, w: Math.max(640, right - 20), h: Math.max(420, window.innerHeight - 20),
+    onClose: () => { live({ op: "bye" }, true); root = null; win = null; }
+  });
+  root = win.el;
+  root.classList.add("is-entering");
+  setTimeout(() => root?.classList.remove("is-entering"), 600);
+  win.body.innerHTML = `<div class="crafter-board">
+    <div class="cb-toolbar">
+      <button type="button" data-add="note"><i class="fa-solid fa-note-sticky"></i> 메모</button>
+      <button type="button" data-add="image"><i class="fa-solid fa-image"></i> 사진·지도</button>
+      <button type="button" data-add="import"><i class="fa-solid fa-file-import"></i> 내 메모 가져오기</button>
+      ${parts.map(p => p.toolbar?.() ?? "").join("")}
+      <span class="cb-toolbar__sep"></span>
+      <button type="button" data-view="fit" title="보드 전체 보기"><i class="fa-solid fa-expand"></i></button>
+      <span class="cb-toolbar__hint">휠: 확대 · 빈 곳 끌기: 이동 · 압정 끌기: 실 잇기 · 사이드바 문서 끌어 놓기: 핸드아웃</span>
+    </div>
+    <div class="cb-viewers" aria-label="지금 보드를 보는 사람"></div>
+    <div class="cb-viewport">
+      <div class="cb-stage" style="width:${W}px;height:${H}px">
+        <div class="cb-wall"></div>
+        <div class="cb-cork" style="left:${CORK.x}px;top:${CORK.y}px;width:${CORK.w}px;height:${CORK.h}px"></div>
+        <div class="cb-furniture"></div>
+        <div class="cb-cards"></div>
+        <svg class="cb-strings" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"></svg>
+        <div class="cb-pins"></div>
+      </div>
+    </div>
+    ${hasGM() ? "" : `<div class="cb-banner"><i class="fa-solid fa-circle-info"></i> GM이 접속해 있지 않아 지금은 보기만 할 수 있어요.</div>`}
+  </div>`;
+  const vp = root.querySelector(".cb-viewport");
+  vp.addEventListener("pointerdown", onPointerDown);
+  vp.addEventListener("wheel", ev => { ev.preventDefault(); zoomAt(ev.clientX, ev.clientY, ev.deltaY < 0 ? 1.12 : 1 / 1.12); }, { passive: false });
+  vp.addEventListener("contextmenu", ev => {
+    ev.preventDefault();
+    const el = ev.target.closest(".cb-card");
+    const c = el && board.item(el.dataset.id);
+    if (c) cardMenu(c, ev);
+  });
+  vp.addEventListener("dblclick", ev => {
+    const el = ev.target.closest(".cb-card");
+    const c = el && board.item(el.dataset.id);
+    if (c) editCard(c);
+  });
+  vp.addEventListener("dragover", ev => ev.preventDefault());
+  vp.addEventListener("drop", onDrop);
+  vp.addEventListener("animationend", ev => ev.target.classList?.remove("is-sticking"));
+  root.querySelector(".cb-toolbar").addEventListener("click", ev => {
+    const b = ev.target.closest("button");
+    if (!b) return;
+    if (b.dataset.add === "note") addNote();
+    else if (b.dataset.add === "image") addPicture();
+    else if (b.dataset.add === "import") importNotes();
+    else if (b.dataset.view === "fit") fitView();
+    else for (const p of parts) p.onToolbar?.(b, board);
+  });
+  if ("ResizeObserver" in window) {
+    let first = true;
+    new ResizeObserver(() => { if (first) { first = false; return; } fitView(); }).observe(vp);
+  }
+  requestAnimationFrame(() => { fitView(); render(); });
+  live({ op: "here" }, true);
+}
+
+/* ───────── 도크 버튼 ───────── */
+
+function mountButton() {
+  if (!game.ready || document.getElementById("crafter-board-btn")) return;
+  const item = document.createElement("div");
+  item.className = "crafter-dock__item";
+  item.innerHTML = `<button type="button" id="crafter-board-btn" class="crafter-dock-btn" data-tooltip="함께 쓰는 수사 보드 (Alt+B)">
+    <i class="fa-solid fa-thumbtack"></i><span>수사 보드</span></button>`;
+  const row = dockSlot("row");
+  const after = ["#crafter-tools-btn", "#crafter-stage-btn", "#crafter-records-btn", "#crafter-cards-btn"]
+    .map(sel => row.querySelector(sel)?.closest(".crafter-dock__item")).find(Boolean);
+  if (after) after.after(item); else row.append(item);
+  item.querySelector("button").addEventListener("click", openBoard);
+}
+
+/* ───────── 기능 정의 ───────── */
+
+export const boardFeature = {
+  setup() {
+    game.settings.register(MODULE_ID, LAST_STRING, { scope: "client", config: false, type: String, default: STRING_COLORS[0] });
+    registerStore(STORE, {
+      canWrite: (user, op, item, prev) => {
+        if (user.isGM) return true;
+        if (op === "remove") return prev?.kind === "link" || prev?.createdBy === user.id || prev?.owner === user.id;
+        return true;
+      }
+    });
+    Hooks.on(storeHook(STORE), () => { if (root) scheduleRender(); });
+    onSocket("boardLive", onLive);
+    setInterval(() => { if (root) live({ op: "here" }, true); }, 30000);
+  },
+  enable() { whenReady(() => { mountButton(); setTimeout(mountButton, 1200); }); },
+  disable() {
+    whenReady(() => {
+      byId(WIN_ID)?.querySelector(".crafter-window__close")?.click();
+      document.getElementById("crafter-board-btn")?.closest(".crafter-dock__item")?.remove();
+      cleanupDock();
+    });
+  }
+};

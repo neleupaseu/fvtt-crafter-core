@@ -10,6 +10,9 @@
   --crafter-radius: 8px; --crafter-shadow-alpha: 40%; --crafter-ui-scale: 100%;
   --crafter-font: "Noto Sans KR", sans-serif; --crafter-font-display: "Noto Serif KR", serif;
   --crafter-recap-text: #efe9dc;
+  /* 수사 보드 재질 */
+  --crafter-board-wall: #3a3129; --crafter-board-floor: #1d1916; --crafter-board-cork: #b8895a; --crafter-board-frame: #5b3c22;
+  --crafter-board-wood: #6e4729; --crafter-board-metal: #5d6658; --crafter-board-paper: #f3eee2; --crafter-board-ink: #2a2622;
   /* 파생 값 */
   --crafter-radius-sm: calc(var(--crafter-radius) * 0.75);
   --crafter-radius-lg: calc(var(--crafter-radius) * 1.5);
@@ -662,7 +665,6 @@ body.crafter-detached-host { margin: 0; overflow: hidden; background: var(--craf
 .crafter-window.is-detached { position: static; inset: auto; width: 100vw !important; height: 100vh !important; max-height: none !important; border: 0; border-radius: 0; resize: none; box-shadow: none; }
 .crafter-window.is-detached .crafter-window__head { cursor: default; }
 .crafter-window.is-detached .crafter-window__detach i { transform: rotate(180deg); }
-.crafter-window.is-detached > .crafter-pin { display: none; }
 .crafter-window__body { flex: 1; min-height: 0; overflow: auto; }
 
 /* ═════════════ 위키 ═════════════ */
@@ -1111,30 +1113,31 @@ html.crafter-reduce-motion .crafter-recap__para { animation: crafter-credit-fade
 .crafter-timer.is-done { border-color: var(--crafter-danger); animation: crafter-pulse 0.9s ease-in-out 4; }
 .crafter-timer.is-done .crafter-timer__clock, .crafter-timer.is-done > i { color: var(--crafter-danger); }
 
-/* ═════════════ 메모 압정·실 ═════════════ */
+/* ═════════════ 압정 (메인 메모 꾸밈 + 수사 보드 공용 그림) ═════════════ */
 /* 창 크기 조절(resize)에는 overflow가 필요해서 압정은 머리줄 위쪽 띠 안에 꽂는다 */
-.crafter-note > .crafter-window__head { padding-top: 16px; }
+.crafter-note > .crafter-window__head { padding-top: 24px; }
 .crafter-pin {
-  position: absolute; left: 50%; top: 3px; z-index: 3; width: 16px; height: 16px; margin: 0 0 0 -8px; padding: 0;
-  border: none; border-radius: 50%; cursor: grab; touch-action: none;
-  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--pin, #D63A3A) 45%, #fff), var(--pin, #D63A3A) 55%, color-mix(in srgb, var(--pin, #D63A3A) 70%, #000));
-  box-shadow: 0 2px 3px rgb(0 0 0 / 45%), inset 0 -1px 1px rgb(0 0 0 / 25%);
-  transition: transform 0.12s var(--crafter-ease);
+  position: absolute; left: 50%; top: 0; z-index: 3; width: 26px; height: 29px; margin: 0 0 0 -13px; padding: 0;
+  border: none; background: none; box-shadow: none; cursor: pointer; transition: transform 0.12s var(--crafter-ease);
 }
-.crafter-pin::after { content: ""; position: absolute; left: 50%; top: 13px; width: 2px; height: 4px; margin-left: -1px; border-radius: 1px; background: rgb(0 0 0 / 35%); }
-.crafter-pin:hover { transform: scale(1.15); }
-.crafter-pin:active { cursor: grabbing; }
-.crafter-note.is-target { outline: 2px dashed var(--crafter-accent); outline-offset: 3px; }
-body.crafter-stringing, body.crafter-stringing * { cursor: grabbing !important; user-select: none; }
+.crafter-pin:hover { transform: translateY(-1px) scale(1.1); }
+.crafter-pinart { display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.crafter-note-menu__pins { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; padding: 2px 6px 6px; }
+.crafter-note-menu__pins button { height: 34px; margin: 0; padding: 2px; border: 1px solid transparent; border-radius: 4px; background: rgb(255 255 255 / 5%); cursor: pointer; }
+.crafter-note-menu__pins button:hover { background: rgb(255 255 255 / 10%); }
+.crafter-note-menu__pins button.is-on { border-color: var(--o-tx); }
 
-#crafter-strings { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; overflow: visible; }
-#crafter-strings path { fill: none; stroke-linecap: round; }
-.crafter-string { stroke: var(--string, #C0392B); stroke-width: 2.2; }
-.crafter-string__shadow { stroke: rgb(0 0 0 / 30%); stroke-width: 3.5; transform: translate(1px, 2px); }
-.crafter-string__hit { stroke: transparent; stroke-width: 14; pointer-events: stroke; cursor: pointer; }
-#crafter-strings [data-link]:hover .crafter-string { stroke-width: 3.2; }
-#crafter-strings .is-drawing .crafter-string { stroke-dasharray: 6 4; animation: crafter-string-ants 0.6s linear infinite; }
-@keyframes crafter-string-ants { to { stroke-dashoffset: -10; } }
+/* 꼰 실 (수사 보드) */
+.cs-line path { fill: none; stroke-linecap: round; }
+.cs-hit { stroke: transparent; stroke-width: 16; pointer-events: stroke; cursor: pointer; }
+.cs-shadow { stroke: rgb(0 0 0 / 32%); stroke-width: 3.6; transform: translate(1.5px, 3px); filter: blur(1px); }
+.cs-base { stroke: var(--string); stroke-width: 2.6; }
+.cs-twist { stroke: color-mix(in srgb, var(--string) 55%, #fff); stroke-width: 1.3; stroke-dasharray: 1.6 2.6; opacity: 0.85; }
+.cs-fiber { stroke: color-mix(in srgb, var(--string) 60%, #000); stroke-width: 2.8; stroke-dasharray: 0.9 3.3; stroke-dashoffset: 2.1; opacity: 0.55; }
+.cs-line:hover .cs-base, .cs-line.is-target .cs-base { stroke-width: 3.6; }
+.cs-line.is-target .cs-shadow { stroke: var(--crafter-accent); opacity: 0.6; }
+.cs-line.is-drawing .cs-base { stroke-dasharray: 7 4; animation: crafter-string-ants 0.6s linear infinite; }
+@keyframes crafter-string-ants { to { stroke-dashoffset: -11; } }
 
 /* 공개받은 메모가 화면에 붙는 연출 */
 .crafter-note.is-sticking { animation: crafter-stick 0.55s var(--crafter-ease) both; transform-origin: 50% 0; }

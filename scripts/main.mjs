@@ -29,6 +29,7 @@ import { openWiki } from "./features/wiki.mjs";
 import { openClueBoard } from "./features/clue-board.mjs";
 import { createNote } from "./features/notes.mjs";
 import { startTimer, stopTimer } from "./features/timer.mjs";
+import { openBoard, createCard as createBoardCard, registerBoardPart } from "./features/board/board.mjs";
 import { openPalette, runLine, registerPaletteResolver, registerPaletteSyntax } from "./features/chat-palette.mjs";
 import { openSceneDefaults, saveFromScene } from "./features/scene-defaults.mjs";
 import { detachWindow } from "./ui/window.mjs";
@@ -71,6 +72,7 @@ const api = Object.freeze({
   openPalette, runPaletteLine: (actor, line) => runLine(actor, line), registerPaletteResolver, registerPaletteSyntax,
   openSceneDefaults, saveSceneDefaults: scene => saveFromScene(scene ?? canvas?.scene),
   detachWindow,
+  openBoard, createBoardCard, registerBoardPart,
   // 관리
   registerBackupSection,
   startTutorial: () => showIntro(),
@@ -116,6 +118,13 @@ Hooks.once("init", () => {
     name: "채팅 팔레트 열기",
     editable: [{ key: "KeyP", modifiers: ["Alt"] }],
     onDown: () => { openPalette(); return true; }
+  });
+
+  // 단축키: Alt+B 수사 보드
+  game.keybindings.register(MODULE_ID, "board", {
+    name: "수사 보드 열기·닫기",
+    editable: [{ key: "KeyB", modifiers: ["Alt"] }],
+    onDown: () => { openBoard(); return true; }
   });
 
   console.log(`${MODULE_ID} | 초기화 (API v${API_VERSION})`);

@@ -15,6 +15,7 @@ import { introFeature } from "./intro.mjs";
 import { recapFeature } from "./recap.mjs";
 import { spotlightFeature } from "./spotlight.mjs";
 import { timerFeature } from "./timer.mjs";
+import { boardFeature } from "./board/board.mjs";
 import { calculatorFeature } from "./calculator.mjs";
 import { chatPaletteFeature } from "./chat-palette.mjs";
 import { sceneDefaultsFeature } from "./scene-defaults.mjs";
@@ -275,6 +276,13 @@ export function registerBuiltinFeatures() {
       { key: "sound", label: "끝날 때 소리", type: "boolean", default: true }
     ],
     ...timerFeature
+  });
+
+  registerFeature({
+    id: "board", category: "session", scope: "world", default: true,
+    title: "수사 보드",
+    description: "모두가 함께 쓰는 코르크 보드예요. 도크 '수사 보드' 버튼(Alt+B)으로 각자 언제든 열고, 메모·서류·사진·지도·핸드아웃을 붙이고 압정과 실로 이어요. 다른 사람이 카드를 옮기거나 실을 긋는 모습이 바로 보여요. 책상 위 서류 더미, 이름표를 붙인 서류 캐비닛, 양식 서류를 만드는 타자기가 있어요. 창 밖으로 꺼내 따로 띄울 수 있어요.",
+    ...boardFeature
   });
 
   registerFeature({
