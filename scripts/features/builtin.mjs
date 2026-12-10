@@ -22,6 +22,7 @@ import "./board/board-decor.mjs";
 import "./board/board-mood.mjs";
 import "./board/board-stamp.mjs";
 import "./board/board-pointer.mjs";
+import "./board/board-props.mjs";
 import { calculatorFeature } from "./calculator.mjs";
 import { chatPaletteFeature } from "./chat-palette.mjs";
 import { sceneDefaultsFeature } from "./scene-defaults.mjs";

@@ -869,14 +869,11 @@
 }
 
 /* 책상 위 소품 */
-.has-art-lamp .cb-lamp { display: block; left: 700px; top: 996px; width: 107px; height: 140px; background-image: var(--cb-art-lamp); }
+.has-art-lamp .cb-lamp { display: block; left: 673px; top: 926px; width: 160px; height: 210px; background-image: var(--cb-art-lamp); }
 .has-art-lamp .cb-lamp::after {
-  content: ""; position: absolute; left: -110px; top: 30px; width: 330px; height: 170px; border-radius: 50%; pointer-events: none;
+  content: ""; position: absolute; left: -165px; top: 45px; width: 490px; height: 250px; border-radius: 50%; pointer-events: none;
   background: radial-gradient(closest-side, rgb(255 214 140 / 38%), rgb(255 200 120 / 12%) 60%, transparent); mix-blend-mode: screen;
 }
-.has-art-prop-mug .cb-prop.is-mug { display: block; left: 258px; top: 1074px; width: 85px; height: 64px; background-image: var(--cb-art-prop-mug); }
-.has-art-prop-phone .cb-prop.is-phone { display: block; left: 971px; top: 1050px; width: 125px; height: 88px; background-image: var(--cb-art-prop-phone); }
-.has-art-prop-ashtray .cb-prop.is-ashtray { display: block; left: 1580px; top: 1094px; width: 80px; height: 44px; background-image: var(--cb-art-prop-ashtray); }
 .cb-deco > i { filter: drop-shadow(0 3px 2px rgb(0 0 0 / 45%)); }
 
 /* 블라인드 그림자: 느와르(기본) 분위기에서만 */
@@ -1188,3 +1185,36 @@
   .is-tut-live { animation: none !important; }
   .cb-tut__spot, .cb-tut__card { transition: none; }
 }
+
+/* ───────── 소품 상자 ───────── */
+.cb-props { position: absolute; inset: 0; pointer-events: none; }
+.cb-propitem { position: absolute; display: grid; place-items: center; pointer-events: auto; cursor: grab; background: center bottom / 100% 100% no-repeat;
+  filter: drop-shadow(0 3px 2px rgb(0 0 0 / 45%)); transition: filter 0.15s ease-out; }
+.cb-propitem > i { font-size: 34px; color: var(--crafter-board-ink); opacity: 0.8; }
+.cb-propitem:hover { filter: drop-shadow(0 3px 2px rgb(0 0 0 / 45%)) var(--cb-hl); }
+.cb-propitem.is-lifted { opacity: 0.25; }
+.cb-propitem.is-ghost { position: absolute; z-index: 75; pointer-events: none; opacity: 0.9; filter: drop-shadow(0 10px 8px rgb(0 0 0 / 50%)); }
+.cb-propitem.is-ghost > i { font-size: 22px; }
+.has-art-prop-phone .cb-propitem.is-phone, .has-art-prop-mug .cb-propitem.is-mug, .has-art-prop-ashtray .cb-propitem.is-ashtray { background-color: transparent; }
+.has-art-prop-phone .cb-propitem.is-phone { background-image: var(--cb-art-prop-phone); }
+.has-art-prop-mug .cb-propitem.is-mug { background-image: var(--cb-art-prop-mug); }
+.has-art-prop-ashtray .cb-propitem.is-ashtray { background-image: var(--cb-art-prop-ashtray); }
+:is(.has-art-prop-phone .is-phone, .has-art-prop-mug .is-mug, .has-art-prop-ashtray .is-ashtray).cb-propitem > i { display: none; }
+.crafter-board-window.is-propping, .crafter-board-window.is-propping * { cursor: grabbing !important; }
+.cb-propbox {
+  position: absolute; left: 58px; bottom: 12px; z-index: 22; width: 330px; padding: 8px 10px 10px; display: grid; gap: 8px;
+  background: var(--crafter-surface); color: var(--crafter-text); border: 1px solid var(--crafter-border); border-radius: var(--crafter-radius); box-shadow: var(--crafter-shadow);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.cb-propbox.is-target { border-color: var(--crafter-accent); box-shadow: var(--crafter-shadow), 0 0 0 3px color-mix(in srgb, var(--crafter-accent) 40%, transparent); }
+.cb-propbox__head { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; }
+.cb-propbox__head span { flex: 1; font-size: 10.5px; font-weight: 400; color: var(--crafter-text-muted); }
+.crafter-board .cb-propbox__head button { width: 26px; height: 26px; padding: 0; }
+.cb-propbox__items { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.cb-propbox__slot { height: 86px; display: grid; grid-template-rows: 1fr auto; place-items: center; gap: 2px; padding: 6px 4px 4px; cursor: grab; user-select: none;
+  background: var(--crafter-surface-2); border: 1px dashed var(--crafter-border); border-radius: var(--crafter-radius-sm); font-size: 11px; }
+.cb-propbox__slot:hover:not(.is-empty) { border-color: var(--crafter-accent); }
+.cb-propbox__slot.is-empty { cursor: default; color: var(--crafter-text-muted); opacity: 0.55; }
+.cb-propbox__slot.is-empty > i { font-size: 22px; }
+.cb-propitem.is-thumb { position: relative; width: 78px; height: 54px; pointer-events: none; background-size: contain; }
+.cb-propitem.is-thumb > i { font-size: 22px; }
