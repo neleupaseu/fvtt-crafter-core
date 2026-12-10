@@ -24,7 +24,9 @@
       "A11y": "Accessibility",
       "Etc": "Other",
       "Session": "Session",
-      "Records": "Records"
+      "Records": "Records",
+      "GM": "GM Tools",
+      "Help": "Help"
     },
     "Theme": {
       "None": "Off (Foundry default)",

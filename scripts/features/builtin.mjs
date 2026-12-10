@@ -50,6 +50,8 @@ export function registerBuiltinFeatures() {
   registerCategory("records", "CRAFTER.Category.Records", 37);
   registerCategory("layout", "CRAFTER.Category.Layout", 40);
   registerCategory("a11y", "CRAFTER.Category.A11y", 50);
+  registerCategory("gm", "CRAFTER.Category.GM", 60);
+  registerCategory("help", "CRAFTER.Category.Help", 70);
   registerCategory("etc", "CRAFTER.Category.Etc", 999);
 
   /* ─────────── 한국어 ─────────── */
@@ -178,9 +180,9 @@ export function registerBuiltinFeatures() {
 
   /* ─────────── 기록 ─────────── */
   registerFeature({
-    id: "clue-board", category: "records", scope: "world", default: true,
-    title: "단서 보드",
-    description: "'발견한 단서 / 미해결 질문 / 해결됨' 세 칸에 카드를 적고 끌어서 옮겨요. GM 전용 카드도 둘 수 있어요. 왼쪽 아래 '기록' 버튼에서 열어요.",
+    id: "clue-board", category: "records", scope: "world", default: false,
+    title: "단서 보드 (예전 방식)",
+    description: "'발견한 단서 / 미해결 질문 / 해결됨' 세 칸 칸반이에요. 수사 보드로 합쳐지는 중이라 새 월드에서는 꺼져 있어요. GM은 단서 보드 창의 '수사 보드로 옮기기'로 단서를 보드 메모(미해결은 ? 도장, 해결됨은 O 도장)로 옮길 수 있어요. 도크 '기록' 버튼에서 열어요.",
     options: [{ key: "playersEdit", label: "플레이어도 카드 추가·이동", type: "boolean", default: true }],
     source: "Forien's Quest Log 아이디어를 탐사형에 맞게 재구성",
     ...clueBoardFeature
@@ -302,9 +304,9 @@ export function registerBuiltinFeatures() {
   });
 
   registerFeature({
-    id: "scene-defaults", category: "etc", scope: "world", default: true,
+    id: "scene-defaults", category: "gm", scope: "world", default: true,
     title: "장면 기본값 (GM)",
-    description: "잘 맞춰 둔 장면의 격자·여백·시야·조명·처음 화면 위치 등을 저장해 두면 새 장면에 자동으로 들어가요. 장면 목록 우클릭 메뉴나 기능 관리 > 도구 탭에서 저장해요. 복제하거나 가져온 장면은 건드리지 않아요.",
+    description: "잘 맞춰 둔 장면의 격자·여백·시야·조명·처음 화면 위치 등을 저장해 두면 새 장면에 자동으로 들어가요. 장면 목록 우클릭 메뉴나 기능 관리 > 도구 탭 > 바로 가기에서 저장해요. 복제하거나 가져온 장면은 건드리지 않아요.",
     ...sceneDefaultsFeature
   });
 
@@ -333,13 +335,6 @@ export function registerBuiltinFeatures() {
     ...settingsTidyFeature
   });
 
-  registerFeature({
-    id: "hide-logo", category: "layout",
-    title: "Foundry 로고 숨기기",
-    description: "왼쪽 위 Foundry 로고를 숨겨 화면을 넓게 씁니다. (v14는 로고가 원래 없어 효과가 없어요)",
-    source: "Minimal UI(MIT) 아이디어 참고",
-    ...cssFeature("crafter-hide-logo")
-  });
 
   /* ─────────── 접근성 ─────────── */
   registerFeature({
@@ -357,16 +352,16 @@ export function registerBuiltinFeatures() {
   });
 
   registerFeature({
-    id: "intro", category: "a11y", default: true,
+    id: "intro", category: "help", default: true,
     title: "처음 사용자 튜토리얼",
-    description: "처음 접속한 사람에게 켜진 기능의 버튼을 하나씩 비추며 쓰는 법을 알려 줘요. 도크의 ? 버튼이나 도구 탭에서 언제든 다시 볼 수 있어요.",
+    description: "처음 접속한 사람에게 켜진 기능의 버튼을 하나씩 비추며 쓰는 법을 알려 줘요. 화면 오른쪽 위 ? 버튼으로 언제든 다시 볼 수 있어요.",
     ...introFeature
   });
 
   registerFeature({
-    id: "diag-button", category: "etc", default: true,
+    id: "diag-button", category: "help", default: false,
     title: "자가 진단 버튼",
-    description: "화면 오른쪽 위에 청진기 버튼을 달아요. 누르면 바로 진단하고 결과를 요약해 보여 주며, 개발자에게 보낼 진단 파일(.txt)을 받을 수 있어요.",
+    description: "화면 오른쪽 위에 청진기 버튼을 달아요. 누르면 바로 진단하고 결과를 요약해 보여 주며, 개발자에게 보낼 진단 파일(.txt)을 받을 수 있어요. 버튼 없이도 기능 관리 > 도구 탭에서 진단할 수 있어요.",
     ...diagButtonFeature
   });
 }

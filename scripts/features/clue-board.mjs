@@ -4,10 +4,13 @@ import { esc, whenReady, formModal } from "../ui/overlay.mjs";
 import { floatingWindow } from "../ui/window.mjs";
 import { registerRecordEntry, refreshRecordsButton } from "./records.mjs";
 import { linkify } from "./wiki.mjs";
+import { board, openBoard } from "./board/board.mjs";
+import { newId as boardId } from "../net/world-store.mjs";
 
 /**
  * 단서 보드: 탐사형 세션용 칸반.
  * 발견한 단서 / 미해결 질문 / 해결됨, 세 칸 사이를 끌어서 옮긴다. GM 전용(비공개) 카드도 둘 수 있다.
+ * 0.29부터 수사 보드로 합치는 중: GM은 '수사 보드로 옮기기'로 단서를 보드 메모로 옮긴다(단서 보드 데이터는 그대로 남는다).
  */
 const FEATURE = "clue-board";
 const KEY = "clues";
@@ -42,6 +45,7 @@ function render() {
   win.body.innerHTML = `<div class="crafter-clues__bar">
       <input type="search" placeholder="단서 검색" value="${esc(filter)}" data-search>
       <span class="crafter-option__hint">${edit ? "카드를 끌어서 다른 칸으로 옮길 수 있어요." : "GM만 편집할 수 있어요."}</span>
+      ${game.user.isGM ? `<button type="button" data-to-board title="단서를 수사 보드의 메모로 옮겨요. 미해결은 ? 도장, 해결됨은 O 도장, GM 전용은 숨긴 카드가 돼요."><i class="fa-solid fa-thumbtack"></i> 수사 보드로 옮기기</button>` : ""}
     </div>
     <div class="crafter-clues__cols">${COLUMNS.map(col => {
       const list = cards.filter(c => (c.status ?? "clue") === col.id);
@@ -53,6 +57,7 @@ function render() {
     }).join("")}</div>`;
 
   const b = win.body;
+  b.querySelector("[data-to-board]")?.addEventListener("click", toBoard);
   b.querySelector("[data-search]").addEventListener("input", ev => {
     filter = ev.target.value;
     const pos = ev.target.selectionStart;
@@ -79,6 +84,33 @@ function render() {
     });
   });
   b.querySelectorAll(".crafter-clue__text").forEach(linkify);
+}
+
+/** 단서를 지금 사건의 수사 보드로 옮긴다: 칸마다 세로로 줄 세우고, 상태는 도장으로 */
+async function toBoard() {
+  const list = getItems(KEY);
+  if (!list.length) return ui.notifications.info("옮길 단서가 없어요.");
+  const ok = await formModal({ title: "수사 보드로 옮기기", icon: "fa-solid fa-thumbtack", tone: "info", submitLabel: "옮기기", fields: [],
+    intro: `단서 ${list.length}개를 수사 보드의 메모로 옮길까요? 미해결 질문은 ? 도장, 해결됨은 O 도장, GM 전용 단서는 숨긴 카드가 돼요. 단서 보드의 원래 내용은 그대로 남아요.` });
+  if (!ok) return;
+  const COLORS = { clue: "#FFF3A3", open: "#FFD6C9", solved: "#D8F0C8" };
+  const ops = [];
+  let z = Math.max(1, ...board.cards().map(c => c.z ?? 1)) + 1;
+  COLUMNS.forEach((col, ci) => {
+    list.filter(c => (c.status ?? "clue") === col.id).forEach((c, i) => {
+      const id = boardId();
+      const x = 120 + ci * 560 + (i % 2) * 250, y = 90 + Math.floor(i / 2) * 190;
+      ops.push({ op: "upsert", item: { id, kind: "card", type: "note", title: c.title ?? "", body: c.text ?? "", color: COLORS[col.id],
+        owner: c.createdBy ?? game.user.id, x: Math.min(x, 1700), y: Math.min(y, 780), w: 220, z: z++, rot: Math.round((Math.random() * 6 - 3) * 10) / 10,
+        pin: { style: "pushpin", color: "#D63A3A" }, createdAt: Date.now(), ...(c.secret ? { hidden: true } : {}) } });
+      if (col.id !== "clue") ops.push({ op: "upsert", item: { id: boardId(), kind: "stamp", stamp: col.id === "open" ? "question" : "ok", color: "#C0392B",
+        scale: 0.55, card: id, x: 150, y: 8, rot: -6, seed: 1, owner: game.user.id, createdAt: Date.now() } });
+    });
+  });
+  await board.batch(ops);
+  ui.notifications.info(`단서 ${list.length}개를 수사 보드로 옮겼어요.`);
+  win?.close?.();
+  openBoard();
 }
 
 function cardHTML(c) {
