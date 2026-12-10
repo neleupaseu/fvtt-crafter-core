@@ -1003,3 +1003,18 @@
 /* 서랍 창은 세로로 길게: 다 꺼냈을 때 서랍이 창 끝까지 내려온다 */
 .cb-overlay.is-drawer .cb-tray { height: min(96%, 990px); }
 .cb-overlay.is-drawer .cb-tray__box { --cabtop-h: 22%; }
+
+/* ═════════════ 누를 수 있는 물건: 마우스를 대면 윤곽이 은은하게 빛나고, 누르면 살짝 눌린다 ═════════════ */
+.cb-stage { --cb-hl: drop-shadow(0 0 2px rgb(255 244 214 / 95%)) drop-shadow(0 0 2px rgb(255 244 214 / 60%)) drop-shadow(0 0 9px color-mix(in srgb, var(--crafter-accent) 65%, transparent)); }
+:is(.cb-drawer, .cb-pile, .cb-typewriter, .cb-plaque) { transition: filter 0.15s ease-out, transform 0.12s ease-out; }
+.cb-drawer:hover:not(.is-hover, .is-taking), .cb-pile:hover:not(.is-hover), .cb-typewriter:hover:not(.is-hover, .is-typing), .cb-plaque:hover { filter: brightness(1.07) var(--cb-hl); }
+.cb-drawer:active:not(.is-taking) { transform: translateY(3px) scale(0.985); filter: brightness(0.96) var(--cb-hl); transition-duration: 0.06s; }
+.cb-pile { transform-origin: 50% 100%; }
+.cb-pile:active { transform: scale(0.97, 0.94); filter: brightness(0.97) var(--cb-hl); transition-duration: 0.06s; }
+.cb-typewriter:active:not(.is-typing) { transform: scale(0.97); filter: brightness(0.97) var(--cb-hl); transition-duration: 0.06s; }
+.cb-plaque:active { transform: translateX(-50%) scale(0.97); transition-duration: 0.06s; }
+.surface-wall .cb-plaque:active { transform: translateX(-50%) rotate(-1.2deg) scale(0.97); }
+/* 열린 창 안: 서랍 앞판 손잡이, 서류철 */
+.cb-lip:hover { filter: brightness(1.08) drop-shadow(0 0 5px color-mix(in srgb, var(--crafter-accent) 45%, transparent)); }
+.cb-overlay .cb-file:active .cb-file__in { filter: brightness(0.95); transition-duration: 0.05s; }
+@media (prefers-reduced-motion: reduce) { :is(.cb-drawer, .cb-pile, .cb-typewriter, .cb-plaque):active { transform: none; } }
