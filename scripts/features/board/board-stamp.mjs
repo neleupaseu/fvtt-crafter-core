@@ -1,3 +1,4 @@
+import { colorName } from "../../ui/string-art.mjs";
 import { esc } from "../../ui/overlay.mjs";
 import { registerBoardPart, board } from "./board.mjs";
 import { newId } from "../../net/world-store.mjs";
@@ -199,7 +200,7 @@ function setMode(next) {
       `<button type="button" data-kind="${k}" class="${pick.stamp === k && mode === "stamp" ? "is-on" : ""}" title="${esc(d.label)}">${stampSVG({ stamp: k, color: pick.color, text: pick.text, seed: 0 }, "is-mini")}</button>`).join("")}</div>
     <div class="cb-stampbar__row">
       <input type="text" data-text maxlength="18" placeholder="직접 쓸 글자 (예: WANTED)" value="${esc(pick.text)}">
-      ${STAMP_COLORS.map(c => `<button type="button" data-color="${c}" style="--sw:${c}" class="cb-stampbar__color ${!custom && pick.color === c ? "is-on" : ""}" aria-label="${c}"></button>`).join("")}
+      ${STAMP_COLORS.map(c => `<button type="button" data-color="${c}" style="--sw:${c}" class="cb-stampbar__color ${!custom && pick.color === c ? "is-on" : ""}" aria-label="${colorName(c)}" title="${colorName(c)}"></button>`).join("")}
       <label class="cb-stampbar__color is-custom ${custom ? "is-on" : ""}" title="잉크 색 직접 고르기" ${custom ? `style="--swc:${pick.color}"` : ""}><input type="color" data-custom-color value="${custom ? pick.color : "#b3261e"}"></label>
       <span class="cb-inkbar__sep"></span>
       ${[["작게", 0.7], ["보통", 1], ["크게", 1.4]].map(([l, k]) => `<button type="button" data-size="${k}" class="${pick.scale === k ? "is-on" : ""}">${l}</button>`).join("")}

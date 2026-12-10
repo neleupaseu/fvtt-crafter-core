@@ -1,3 +1,4 @@
+import { colorName } from "../../ui/string-art.mjs";
 import { MODULE_ID } from "../../constants.mjs";
 import { isEnabled } from "../registry.mjs";
 import { esc, whenReady, dockSlot, cleanupDock, playSound } from "../../ui/overlay.mjs";
@@ -259,12 +260,17 @@ function render() {
       el = root.ownerDocument.createElement("div");
       el.className = `cb-card type-${c.type}`;
       el.dataset.id = c.id;
+      el.tabIndex = 0;
+      el.setAttribute("role", "button");
       layer.append(el);
       // 처음 만들거나 가져온 카드: 쫙 붙고 압정이 탁 박힌다. 서랍에서 꺼낸 카드는 조용히 놓인다
       if (now - (c.createdAt ?? 0) < 4000) el.dataset.slam = "1";
       else if (now - (c.outAt ?? 0) < 4000) el.classList.add("is-placing");
     }
-    if (el.dataset.stamp !== stamp) { el.innerHTML = cardHTML(c); el.dataset.stamp = stamp; }
+    if (el.dataset.stamp !== stamp) {
+      el.innerHTML = cardHTML(c); el.dataset.stamp = stamp;
+      el.setAttribute("aria-label", `${TYPE_LABEL[c.type] ?? "카드"}: ${c.title || ""} · Enter 고치기, 화살표 옮기기, 메뉴 키 메뉴`);
+    }
     const p = pos(c);
     const gk = `${p.x}|${p.y}|${c.w || SIZE[c.type] || 220}|${overrides.get(c.id)?.dragging ? 4000 : (c.z ?? 1)}|${c.rot ?? 0}`;
     if (el.dataset.geo !== gk) {
@@ -480,9 +486,31 @@ function popMenu(html, clientX, clientY) {
   const rr = root.getBoundingClientRect();
   m.style.left = `${Math.max(4, Math.min(rr.width - 230, clientX - rr.left))}px`;
   m.style.top = `${Math.max(4, Math.min(rr.height - m.offsetHeight - 8, clientY - rr.top))}px`;
-  const close = () => { m.remove(); doc.removeEventListener("pointerdown", outside, true); };
+  const back = doc.activeElement;
+  const close = () => {
+    m.remove();
+    doc.removeEventListener("pointerdown", outside, true);
+    doc.removeEventListener("keydown", keys, true);
+    if (back?.isConnected && m.contains(doc.activeElement) === false && root.contains(back)) back.focus?.({ preventScroll: true });
+  };
   const outside = ev => { if (!ev.target.closest(".cb-menu")) close(); };
-  setTimeout(() => doc.addEventListener("pointerdown", outside, true), 0);
+  // 키보드: Esc 닫기, 위·아래 화살표로 항목 이동
+  const keys = ev => {
+    if (!m.isConnected) return doc.removeEventListener("keydown", keys, true);
+    if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); close(); return; }
+    if (ev.key !== "ArrowDown" && ev.key !== "ArrowUp") return;
+    const list = [...m.querySelectorAll("button:not([disabled]), input, select")];
+    if (!list.length) return;
+    ev.preventDefault(); ev.stopPropagation();
+    const i = list.indexOf(doc.activeElement);
+    list[(i + (ev.key === "ArrowDown" ? 1 : -1) + list.length) % list.length].focus();
+  };
+  m.setAttribute("role", "menu");
+  setTimeout(() => {
+    doc.addEventListener("pointerdown", outside, true);
+    doc.addEventListener("keydown", keys, true);
+    if (back && root.contains(back) && back !== doc.body) m.querySelector("button:not([disabled])")?.focus({ preventScroll: true });
+  }, 0);
   return { m, close };
 }
 
@@ -676,7 +704,7 @@ function stringMenu(l, ev) {
   live({ op: "pluck", id: l.id }, true);
   scheduleRender();
   const { m, close } = popMenu(`<div class="crafter-note-menu__label">실 색 · 실을 끌면 그 자리에서 새 실이 나와요</div>
-    <div class="crafter-note-menu__colors">${STRING_COLORS.map(c => `<button type="button" data-string="${c}" style="--sw:${c}" class="${l.color === c ? "is-on" : ""}" aria-label="${c}"></button>`).join("")}</div>
+    <div class="crafter-note-menu__colors">${STRING_COLORS.map(c => `<button type="button" data-string="${c}" style="--sw:${c}" class="${l.color === c ? "is-on" : ""}" aria-label="${colorName(c)}" title="${colorName(c)}"></button>`).join("")}</div>
     <button type="button" data-tag><i class="fa-solid fa-tag"></i> ${l.tag?.text ? "라벨 고치기" : "라벨 달기"}</button>
     ${l.tag?.text ? `<button type="button" data-untag><i class="fa-solid fa-tag"></i> 라벨 떼기</button>` : ""}
     <button type="button" data-cut class="is-danger"><i class="fa-solid fa-scissors"></i> 실 끊기</button>`, ev.clientX, ev.clientY + 8);
@@ -780,9 +808,14 @@ function startMove(ev, id) {
   const p0 = pos(c);
   let moved = false;
   let target = null;
+  // 꾹 누르기(0.55초)로도 메뉴: 오른쪽 클릭이 없는 터치 화면을 위해
+  let held = false;
+  const hold = setTimeout(() => { held = true; cardMenu(c, ev); }, 550);
   track(ev, e => {
+    if (held) return;
     const p = toStage(e.clientX, e.clientY);
     if (!moved && Math.hypot(p.x - start.x, p.y - start.y) * view.s < 4) return;
+    clearTimeout(hold);
     moved = true;
     const x = Math.round(Math.max(-40, Math.min(W - 60, p0.x + p.x - start.x)));
     const y = Math.round(Math.max(10, Math.min(H - 60, p0.y + p.y - start.y)));
@@ -793,6 +826,8 @@ function startMove(ev, id) {
     if (next?.key !== target?.key) { target?.part.highlight?.(null, board); next?.part.highlight?.(next, board); target = next; }
     scheduleRender();
   }, async e => {
+    clearTimeout(hold);
+    if (held) return;
     if (!moved) return;
     const o = overrides.get(id);
     lifted.delete(id);
@@ -810,6 +845,62 @@ function startMove(ev, id) {
     scheduleRender();
     press(id);
   });
+}
+
+/* ───────── 키보드 ───────── */
+
+const moveSave = new Map();   // 화살표로 옮긴 카드: 멈추면 저장
+function onKeyDown(ev) {
+  if (ev.target.closest(".cb-menu, .cb-modal, input, textarea, select, [contenteditable]")) return;
+  const el = ev.target.closest(".cb-card");
+  if (el) {
+    const c = board.item(el.dataset.id);
+    if (!c) return;
+    const r = el.getBoundingClientRect();
+    const fake = { clientX: r.left + r.width / 2, clientY: r.top + 20 };
+    if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); editCard(c); }
+    else if (ev.key === "ContextMenu" || (ev.key === "F10" && ev.shiftKey)) { ev.preventDefault(); cardMenu(c, fake); }
+    else if ((ev.key === "Delete" || ev.key === "Backspace") && canDelete(c)) { ev.preventDefault(); deleteCard(c); }
+    else if (ev.key.startsWith("Arrow")) {
+      ev.preventDefault();
+      const step = ev.shiftKey ? 60 : 12;
+      const p = pos(c);
+      const x = Math.max(-40, Math.min(W - 60, p.x + (ev.key === "ArrowLeft" ? -step : ev.key === "ArrowRight" ? step : 0)));
+      const y = Math.max(10, Math.min(H - 60, p.y + (ev.key === "ArrowUp" ? -step : ev.key === "ArrowDown" ? step : 0)));
+      overrides.set(c.id, { x, y, t: Date.now(), dragging: false });
+      live({ op: "move", id: c.id, x, y });
+      scheduleRender();
+      clearTimeout(moveSave.get(c.id));
+      moveSave.set(c.id, setTimeout(() => { moveSave.delete(c.id); save({ id: c.id, x, y }); live({ op: "release", id: c.id, x, y }, true); }, 450));
+    }
+    return;
+  }
+  // 서랍·서류 더미·타자기·이름판: Enter/Space로 연다
+  if (ev.key !== "Enter" && ev.key !== " ") return;
+  for (const p of parts) if (p.activate?.(ev.target, board)) { ev.preventDefault(); return; }
+}
+
+/** 멀리서 볼 때 카드에 마우스를 잠시 올리거나 Tab으로 가면 크게 보여 준다 */
+let peekTimer = 0;
+function peek(el, focus = false) {
+  root?.querySelector(".cb-peek")?.remove();
+  if (!el || !root || (view.s >= 0.7 && !focus)) return;
+  const c = board.item(el.dataset.id);
+  if (!c) return;
+  const host = root.querySelector(".crafter-board");
+  const hr = host.getBoundingClientRect(), r = el.getBoundingClientRect();
+  const w = c.w || SIZE[c.type] || 220;
+  const k = Math.min(1.1, 360 / w);
+  const box = root.ownerDocument.createElement("div");
+  box.className = "cb-peek";
+  box.setAttribute("aria-hidden", "true");
+  box.innerHTML = `<div class="cb-card type-${c.type} ${c.flipped && FLIPPABLE.has(c.type) ? "is-flipped" : ""}" style="width:${w}px;--rot:0deg;transform:scale(${k});transform-origin:0 0">${cardHTML(c)}</div>`;
+  host.append(box);
+  const bw = w * k, bh = box.firstElementChild.offsetHeight * k;
+  let x = r.right - hr.left + 14, y = r.top - hr.top;
+  if (x + bw > hr.width - 8) x = r.left - hr.left - bw - 14;
+  y = Math.max(8, Math.min(hr.height - bh - 8, y));
+  Object.assign(box.style, { left: `${Math.max(8, x)}px`, top: `${y}px`, width: `${bw}px`, height: `${bh}px` });
 }
 
 function dropTarget(p, card) {
@@ -983,6 +1074,16 @@ export function openBoard() {
     const c = el && board.item(el.dataset.id);
     if (c) cardMenu(c, ev);
   });
+  vp.addEventListener("keydown", onKeyDown);
+  vp.addEventListener("focusin", ev => { const el = ev.target.closest?.(".cb-card"); if (el && view.s < 0.7) peek(el, true); });
+  vp.addEventListener("focusout", ev => { if (ev.target.closest?.(".cb-card")) peek(null); });
+  vp.addEventListener("pointerover", ev => {
+    const el = ev.target.closest?.(".cb-card");
+    clearTimeout(peekTimer);
+    if (!el) return peek(null);
+    if (view.s < 0.7 && !overrides.get(el.dataset.id)?.dragging) peekTimer = setTimeout(() => peek(el), 600);
+  });
+  vp.addEventListener("pointerdown", () => { clearTimeout(peekTimer); peek(null); }, true);
   vp.addEventListener("dblclick", ev => {
     const el = ev.target.closest(".cb-card");
     const c = el && board.item(el.dataset.id);

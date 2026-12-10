@@ -219,3 +219,23 @@ export function hitString(geo, p, tolerance = 10, skip = null) {
   }
   return best;
 }
+
+/** 색 코드 → 사람이 읽는 이름 (화면 읽기 프로그램용 aria-label) */
+export function colorName(hex) {
+  const m = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(String(hex ?? "").trim());
+  if (!m) return "색";
+  const [r, g, b] = m.slice(1).map(h => parseInt(h, 16) / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+  if (d < 0.08) return l > 0.85 ? "흰색" : l < 0.2 ? "검정" : "회색";
+  const s = d / (1 - Math.abs(2 * l - 1));
+  let h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h = (h * 60 + 360) % 360;
+  if (h < 20 || h >= 340) return l < 0.35 && s < 0.7 ? "갈색" : (l > 0.75 ? "분홍" : "빨강");
+  if (h < 45) return l < 0.4 ? "갈색" : (s < 0.45 ? "황토색" : "주황");
+  if (h < 70) return l > 0.85 ? "연노랑" : "노랑";
+  if (h < 165) return "초록";
+  if (h < 200) return "청록";
+  if (h < 255) return l > 0.75 ? "하늘색" : "파랑";
+  if (h < 300) return "보라";
+  return "분홍";
+}

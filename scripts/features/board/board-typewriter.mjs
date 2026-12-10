@@ -46,6 +46,9 @@ function render(stage) {
   const el = box.ownerDocument.createElement("div");
   el.className = "cb-typewriter";
   el.dataset.typewriter = "1";
+  el.tabIndex = 0;
+  el.setAttribute("role", "button");
+  el.setAttribute("aria-label", "타자기로 양식 서류 만들기");
   el.style.cssText = `left:${TYPEWRITER.x}px;top:${twTop()}px;width:${TYPEWRITER.w}px;height:${TYPEWRITER.h}px`;
   el.title = "타자기: 양식 서류 만들기 · 메모를 끌어 놓으면 서류로 뽑아요";
   el.innerHTML = `${ART}<span class="cb-typewriter__tag">타자기</span>`;
@@ -191,6 +194,7 @@ registerBoardPart({
   id: "typewriter",
   render, pointerDown, dropTest, highlight, drop,
   editDoc: card => openTypewriter({ edit: card }),
+  activate: t => { if (!t.closest?.(".cb-typewriter")) return false; openTypewriter(); return true; },
   toolbar: () => `<button type="button" data-typewriter><i class="fa-solid fa-keyboard"></i> 서류 (타자기)</button>`,
   onToolbar: b => { if (b.hasAttribute("data-typewriter")) openTypewriter(); },
   cardMenu: c => c.type === "note" ? `<button type="button" data-totype><i class="fa-solid fa-keyboard"></i> 타자기로 서류 만들기</button>` : "",

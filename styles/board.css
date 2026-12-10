@@ -1254,3 +1254,26 @@
 /* 밝은 방에서는 스탠드 불빛 번짐이 얼룩처럼 보여서 끈다 */
 .crafter-board-window:is([data-mood="simple"], [data-mood="modern"]) .cb-lamp::after { display: none; }
 .crafter-board-window[data-mood="simple"] .cb-fade { background: linear-gradient(to bottom, transparent 0 190px, rgb(0 0 0 / 8%) 350px); }
+
+/* ═════════════ 접근성: 키보드 초점·멀리서 크게 보기·움직임 줄이기 ═════════════ */
+.cb-card:focus { outline: none; }
+.cb-card:focus-visible, .cb-drawer:focus-visible, .cb-pile:focus-visible, .cb-typewriter:focus-visible,
+.cb-plaque:focus-visible, .cb-propitem:focus-visible {
+  outline: 3px solid var(--crafter-accent); outline-offset: 4px; filter: none !important;
+}
+.cb-drawer:focus-visible { outline-offset: -3px; }
+.cb-peek {
+  position: absolute; z-index: 65; pointer-events: none; transform-origin: 0 0;
+  filter: drop-shadow(0 10px 24px rgb(0 0 0 / 55%)); animation: crafter-fade 0.15s ease-out both;
+}
+.cb-peek .cb-card { position: relative !important; left: 0 !important; top: 0 !important; }
+/* 멀리서 볼 때 이름표 글씨가 너무 작아지지 않게 */
+[data-zoom=far] .cb-drawer__label span { font-size: 21px; }
+[data-zoom=far] .cb-drawer__label small { font-size: 14px; }
+[data-zoom=far] .cb-pile__tag, [data-zoom=far] .cb-typewriter__tag { font-size: 1.25em; }
+@media (prefers-reduced-motion: reduce) {
+  .cb-tut__demo *, .cb-tut__demo *::before, .cb-tut__demo *::after { animation-play-state: paused !important; animation-delay: -0.6s !important; }
+  .cb-typewriter.is-typing, .cb-typewriter.is-tut-live, .cb-typewriter.is-tut-live * { animation: none !important; }
+  .is-tut-live { animation-iteration-count: 1 !important; }
+  .cb-propitem, .cb-typewriter, .cb-drawer, .cb-pile { transition: none !important; }
+}

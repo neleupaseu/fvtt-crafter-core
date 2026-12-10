@@ -1,3 +1,4 @@
+import { colorName } from "../../ui/string-art.mjs";
 import { MODULE_ID } from "../../constants.mjs";
 import { esc } from "../../ui/overlay.mjs";
 import { registerBoardPart, board } from "./board.mjs";
@@ -65,6 +66,8 @@ function render(stage) {
   const title = config().title ?? "";
   plaque.hidden = !title;
   if (plaque.textContent !== title) plaque.textContent = title;
+  if (plaque.tabIndex < 0) { plaque.tabIndex = 0; plaque.setAttribute("role", "button"); }
+  plaque.setAttribute("aria-label", `보드 제목: ${title} (누르면 바꾸기)`);
   drawInk(stage);
 }
 
@@ -178,7 +181,7 @@ function setMode(next) {
   const sf = SURFACES[surface()];
   if (!sf.ink.includes(pen.color)) pen.color = sf.ink[0];
   bar.innerHTML = `<span class="cb-inkbar__label"><i class="fa-solid fa-pen-nib"></i> ${surface() === "chalk" ? "분필" : "마커"}</span>
-    ${sf.ink.map(c => `<button type="button" data-ink="${c}" style="--sw:${c}" class="cb-inkbar__color ${mode === "pen" && pen.color === c ? "is-on" : ""}" aria-label="${c}"></button>`).join("")}
+    ${sf.ink.map(c => `<button type="button" data-ink="${c}" style="--sw:${c}" class="cb-inkbar__color ${mode === "pen" && pen.color === c ? "is-on" : ""}" aria-label="${colorName(c)}" title="${colorName(c)}"></button>`).join("")}
     <span class="cb-inkbar__sep"></span>
     ${Object.entries({ thin: "가늘게", mid: "보통", bold: "굵게" }).map(([k, l]) =>
       `<button type="button" data-width="${k}" class="${pen.w === k && mode === "pen" ? "is-on" : ""}" title="${l}"><i style="--bw:${WIDTHS[k] / 2 + 2}px"></i></button>`).join("")}
@@ -238,5 +241,6 @@ registerBoardPart({
     editTitle();
     return true;
   },
+  activate: t => { if (!t.closest?.(".cb-plaque")) return false; editTitle(); return true; },
   onClose: () => { mode = null; current = null; remoteInk.clear(); }
 });

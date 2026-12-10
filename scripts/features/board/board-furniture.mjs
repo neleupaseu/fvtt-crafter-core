@@ -56,7 +56,7 @@ function renderFurniture(stage) {
         <div class="cb-desk__leg is-l"></div><div class="cb-desk__leg is-r"></div>
       </div>
       <div class="cb-deco" aria-hidden="true"><i class="cb-lamp"></i></div>
-      <div class="cb-pile" data-container="desk" style="left:${PILE.x}px;top:${DESK.y}px;width:${PILE.w}px">
+      <div class="cb-pile" data-container="desk" tabindex="0" role="button" aria-label="책상 위 서류 더미 열기" style="left:${PILE.x}px;top:${DESK.y}px;width:${PILE.w}px">
         <div class="cb-pile__stack"></div>
         <div class="cb-pile__tray"></div>
         <div class="cb-pile__tag"></div>
@@ -78,7 +78,7 @@ function renderFurniture(stage) {
   if (holder.dataset.n !== stampD) {
     holder.dataset.n = stampD;
     const h = drawerH();
-    holder.innerHTML = list.map((d, i) => `<div class="cb-drawer" data-container="${d.id}" style="top:${drawerY(i) - CAB.y}px;height:${h}px;--dh:${h}px">
+    holder.innerHTML = list.map((d, i) => `<div class="cb-drawer" data-container="${d.id}" tabindex="0" role="button" style="top:${drawerY(i) - CAB.y}px;height:${h}px;--dh:${h}px">
         <button type="button" class="cb-drawer__label" data-rename="${d.id}" title="이름표 바꾸기"><span></span><small></small></button>
         <div class="cb-drawer__pull"></div>
       </div>`).join("");
@@ -89,6 +89,7 @@ function renderFurniture(stage) {
     el.querySelector(".cb-drawer__label span").textContent = containerName(d.id);
     el.querySelector(".cb-drawer__label small").textContent = n ? `${n}` : "";
     el.title = `${containerName(d.id)} 서랍 · 파일 ${n}개 · 누르면 열기`;
+    el.setAttribute("aria-label", `${containerName(d.id)} 서랍 열기, 파일 ${n}개`);
   }
   box.querySelector("[data-drawer-add]").disabled = list.length >= MAX_DRAWERS;
   box.querySelector("[data-drawer-remove]").disabled = list.length <= MIN_DRAWERS;
@@ -415,7 +416,8 @@ function wave(files, ev) {
   let hot = -1, best = Infinity;
   rects.forEach((r, i) => { const d = Math.abs(ev.clientY - (r.top + r.height / 2)); if (d < best) { best = d; hot = i; } });
   const bx = files.getBoundingClientRect();
-  const sway = ((ev.clientX - bx.left) / bx.width - 0.5) * 6;
+  const calm = files.ownerDocument.defaultView?.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const sway = calm ? 0 : ((ev.clientX - bx.left) / bx.width - 0.5) * 6;
   items.forEach((b, i) => {
     const d = i - hot;
     const near = Math.max(0, 1 - Math.abs(d) / 3);
@@ -528,5 +530,11 @@ function onCardMenu(b, c) {
 registerBoardPart({
   id: "furniture",
   render: stage => { renderFurniture(stage); fillContainer(); },
-  dropTest, highlight, drop, slotPoint, pulse, pointerDown, cardMenu, onCardMenu
+  dropTest, highlight, drop, slotPoint, pulse, pointerDown, cardMenu, onCardMenu,
+  activate: t => {
+    const el = t.closest?.(".cb-drawer, .cb-pile");
+    if (!el || t.closest(".cb-drawer__label")) return false;
+    openContainer(el.dataset.container);
+    return true;
+  }
 });

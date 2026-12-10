@@ -20,7 +20,7 @@ const sizeOf = p => { const d = PROPS[p.prop], k = p.scale ?? 1; return { w: d.w
 
 function propHTML(p) {
   const d = PROPS[p.prop], { w, h } = sizeOf(p);
-  return `<div class="cb-propitem is-${p.prop}" data-prop-id="${p.id}" title="${d.label} · 끌어서 옮기기, 오른쪽 클릭으로 크기·치우기"
+  return `<div class="cb-propitem is-${p.prop}" data-prop-id="${p.id}" tabindex="0" role="button" aria-label="${d.label} (메뉴 키로 크기·치우기)" title="${d.label} · 끌어서 옮기기, 오른쪽 클릭으로 크기·치우기"
     style="left:${(p.x - w / 2).toFixed(1)}px;top:${(p.y - h).toFixed(1)}px;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px"><i class="fa-solid ${d.icon}"></i></div>`;
 }
 
@@ -90,17 +90,23 @@ function drag(ev, { prop, scale = 1, id = null, src = null }) {
   const w = board.win();
   const sx = ev.clientX, sy = ev.clientY;
   let ghost = null;
+  // 터치: 움직이지 않고 꾹 누르면 메뉴
+  const hold = id && src ? setTimeout(() => { if (!ghost) { cleanup(); onMenu({ target: src, clientX: sx, clientY: sy, preventDefault() {}, stopPropagation() {} }); } }, 550) : 0;
   const box = () => board.root?.querySelector(".cb-propbox");
   const mv = e => {
     if (!ghost && Math.hypot(e.clientX - sx, e.clientY - sy) < 4) return;
-    if (!ghost) { ghost = makeGhost(prop, scale); src?.classList.add("is-lifted"); board.root.classList.add("is-propping"); }
+    if (!ghost) { clearTimeout(hold); ghost = makeGhost(prop, scale); src?.classList.add("is-lifted"); board.root.classList.add("is-propping"); }
     ghost.move(e.clientX, e.clientY);
     box()?.classList.toggle("is-target", !!id && overBox(e.clientX, e.clientY));
   };
-  const up = e => {
+  const cleanup = () => {
+    clearTimeout(hold);
     w.removeEventListener("pointermove", mv);
     w.removeEventListener("pointerup", up);
     w.removeEventListener("pointercancel", up);
+  };
+  const up = e => {
+    cleanup();
     board.root?.classList.remove("is-propping");
     box()?.classList.remove("is-target");
     src?.classList.remove("is-lifted");
@@ -158,5 +164,12 @@ registerBoardPart({
   render, capturePointer,
   toolbar: () => `<button type="button" data-props-toggle><i class="fa-solid fa-box-open"></i> 소품</button>`,
   onToolbar: b => { if (b.hasAttribute("data-props-toggle")) { open = !open; renderBox(); } },
+  activate: t => {
+    const el = t.closest?.(".cb-props .cb-propitem");
+    if (!el) return false;
+    const r = el.getBoundingClientRect();
+    onMenu({ target: el, clientX: r.left + r.width / 2, clientY: r.bottom, preventDefault() {}, stopPropagation() {} });
+    return true;
+  },
   onClose: () => { open = false; }
 });

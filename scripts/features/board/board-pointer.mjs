@@ -1,3 +1,4 @@
+import { colorName } from "../../ui/string-art.mjs";
 import { esc } from "../../ui/overlay.mjs";
 import { registerBoardPart, board } from "./board.mjs";
 
@@ -203,7 +204,7 @@ function setMode(on) {
   const cur = myColor();
   const custom = !COLORS.includes(cur);
   bar.innerHTML = `<span class="cb-inkbar__label"><i class="fa-solid fa-location-crosshairs"></i> 포인터</span>
-    ${COLORS.map(c => `<button type="button" data-pc="${c}" style="--sw:${c}" class="cb-inkbar__color ${c === cur ? "is-on" : ""}" aria-label="${c}"></button>`).join("")}
+    ${COLORS.map(c => `<button type="button" data-pc="${c}" style="--sw:${c}" class="cb-inkbar__color ${c === cur ? "is-on" : ""}" aria-label="${colorName(c)}" title="${colorName(c)}"></button>`).join("")}
     <label class="cb-stampbar__color is-custom ${custom ? "is-on" : ""}" title="불빛 색 직접 고르기" ${custom ? `style="--swc:${esc(cur)}"` : ""}><input type="color" data-pc-custom value="${/^#[0-9a-f]{6}$/i.test(cur) ? cur : "#4dd2ff"}"></label>
     <span class="cb-inkbar__sep"></span>
     <span class="cb-pointerbar__hint">클릭: 불빛 · 끌기: 레이저 · 언제든 <kbd>휠 클릭</kbd> 또는 <kbd>Q</kbd> (누르고 있으면 레이저)</span>
