@@ -899,8 +899,11 @@
 .cb-laser__dot { fill: #fff; stroke: var(--pc); stroke-width: 4; filter: drop-shadow(0 0 8px var(--pc)); }
 .cb-laser__name { font: 700 18px var(--crafter-font); fill: var(--pc); paint-order: stroke; stroke: rgb(0 0 0 / 60%); stroke-width: 4px; }
 .crafter-board-window.is-pointing .cb-viewport { cursor: crosshair; }
-.cb-pointerbar__hint { font-size: 11.5px; color: var(--crafter-text-muted); white-space: nowrap; }
-.cb-pointerbar__hint kbd { padding: 0 4px; border-radius: 3px; border: 1px solid var(--crafter-border); font: 600 11px var(--crafter-font); }
+/* 도구 줄 설명은 줄 안에 끼워 넣지 않고, 줄 바로 아래에 작고 흐린 글씨로 */
+.cb-pointerbar__hint { position: absolute; top: calc(100% + 5px); left: 50%; transform: translateX(-50%); pointer-events: none;
+  font-size: 11px; line-height: 1.3; color: var(--crafter-text-muted); opacity: 0.75; white-space: nowrap;
+  text-shadow: 0 1px 2px var(--crafter-bg), 0 0 6px var(--crafter-bg); }
+.cb-pointerbar__hint kbd { padding: 0 3px; border-radius: 3px; border: 1px solid color-mix(in srgb, var(--crafter-border) 70%, transparent); font: 600 10.5px var(--crafter-font); }
 @media (prefers-reduced-motion: reduce) { .cb-ping i { animation-duration: 0.01s; } }
 .cb-pointerbar .cb-stampbar__color.is-custom { width: 26px; min-width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--crafter-border); }
 
@@ -1480,3 +1483,4 @@ html.crafter-reduce-motion .cb-propitem, html.crafter-reduce-motion .cb-typewrit
 .cb-slash.is-done { opacity: 0; transition: opacity 0.25s; }
 .crafter-board-window.is-slashing .cb-viewport { cursor: crosshair; }
 .crafter-board-window .cs-line.is-slashed .cs-base { opacity: 0.25; }
+.crafter-board .cb-pointerbar { bottom: 28px; }   /* 아래 설명 글씨 자리 */
