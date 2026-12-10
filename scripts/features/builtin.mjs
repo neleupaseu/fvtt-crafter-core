@@ -142,7 +142,7 @@ export function registerBuiltinFeatures() {
   registerFeature({
     id: "chat-images", category: "chat", scope: "world", default: true,
     title: "채팅 이미지",
-    description: "채팅 입력란에 이미지를 붙여넣거나 끌어다 놓으면, 여러 장이어도 한 번만 '채팅에 올리기 / 화면에 띄우기'를 골라 보내요. 채팅 속 이미지 링크도 그림으로 보여 줘요.",
+    description: "채팅 입력란에 이미지를 붙여넣거나 끌어다 놓아 보내요. 여러 장이어도 '채팅에 올리기 / 화면에 띄우기'를 한 번만 골라요. 채팅 속 이미지 링크도 그림으로 보여 줘요.",
     options: [{ key: "ask", label: "보낼 곳 묻기 (끄면 항상 채팅에 올림)", type: "boolean", default: true }],
     source: "Chat Images 아이디어 참고, v14용으로 새로 작성",
     ...chatImagesFeature
@@ -208,7 +208,7 @@ export function registerBuiltinFeatures() {
   registerFeature({
     id: "dice-stats", category: "records", scope: "world", default: true,
     title: "주사위 통계",
-    description: "채팅에 올라온 굴림을 사람별·주사위별로 모아 평균, 결과 구간(대성공·대실패 등) 횟수, 분포를 보여 주고 '오늘의 행운아'를 뽑아요. 판정 기준은 룰 프로필(도구 탭)을 따라요. '기록' 버튼에서 열어요. 블라인드 굴림은 세지 않아요.",
+    description: "채팅에 올라온 굴림을 모아 사람별 통계와 '오늘의 행운아'를 보여 줘요. 주사위별 평균, 결과 구간(대성공·대실패 등) 횟수, 분포를 볼 수 있어요. 판정 기준은 룰 프로필(도구 탭)을 따라요. '기록' 버튼에서 열어요. 블라인드 굴림은 세지 않아요.",
     options: [
       { key: "playersView", label: "플레이어도 보기", type: "boolean", default: true }
     ],
@@ -219,14 +219,14 @@ export function registerBuiltinFeatures() {
   registerFeature({
     id: "handout-share", category: "session", scope: "world", default: true,
     title: "핸드아웃 빠른 공개",
-    description: "저널·저널 페이지·이미지 창 위쪽의 '빠른 공개' 버튼(또는 저널 목록 우클릭)으로 전체, 특정 플레이어 여럿, 태그 묶음에게 바로 보여 줘요. 직접 닫기 또는 몇 초 뒤 자동 닫기를 고를 수 있어요.",
+    description: "저널·이미지를 버튼 하나로 원하는 사람에게 바로 보여 줘요. 저널·저널 페이지·이미지 창 위쪽의 '빠른 공개' 버튼(또는 저널 목록 우클릭)으로 전체, 특정 플레이어 여럿, 태그 묶음을 골라요. 직접 닫기 또는 몇 초 뒤 자동 닫기를 고를 수 있어요.",
     ...handoutFeature
   });
 
   registerFeature({
     id: "safety-cards", category: "session", scope: "world", default: true,
     title: "안전·진행 카드",
-    description: "왼쪽 아래 '카드' 버튼으로 X카드(익명, 전체 또는 GM에게만), 자리비움(사유·예상 시간, 복귀 버튼), 쉬는시간(요청, GM 공지 시 일시정지와 타이머)을 냅니다.",
+    description: "도크 '진행' 버튼으로 X카드·자리비움·쉬는시간을 내요. X카드는 익명으로 전체 또는 GM에게만, 자리비움은 사유·예상 시간과 복귀 버튼, 쉬는시간은 요청과 GM 공지(일시정지·타이머)를 지원해요.",
     options: [
       { key: "xAutoClose", label: "X카드 자동 닫힘 (초)", type: "number", default: 0, min: 0, max: 60, step: 5,
         hint: "0이면 각자 확인을 눌러 닫아요." },
@@ -249,7 +249,7 @@ export function registerBuiltinFeatures() {
   registerFeature({
     id: "recap", category: "session", scope: "world", default: true,
     title: "지난 이야기",
-    description: "'카드' 메뉴에서 줄거리를 입력하면 모두의 화면에 영화 크레딧처럼 문단씩 떠올랐다 사라져요. 속도 조절, BGM 자동 재생. 보상을 켜면 재생한 플레이어가 룰 프로필에 정한 어드밴티지(예: 🎲 보너스 주사위, ✨ 영감)를 받아요.",
+    description: "도크 '진행' 메뉴에서 줄거리를 입력하면 모두의 화면에 영화 크레딧처럼 문단씩 떠올랐다 사라져요. 속도 조절, BGM 자동 재생. 보상을 켜면 재생한 플레이어가 룰 프로필에 정한 어드밴티지(예: 🎲 보너스 주사위, ✨ 영감)를 받아요.",
     options: [
       { key: "speed", label: "기본 속도", type: "select", default: "normal", choices: { slow: "느리게", normal: "보통", fast: "빠르게" } },
       { key: "bgm", label: "BGM 파일 경로", type: "string", default: "", hint: "비우면 음악 없이 재생해요. 예: music/recap.ogg (Foundry 데이터 폴더 기준)" },
@@ -257,7 +257,7 @@ export function registerBuiltinFeatures() {
       { key: "rewardEnabled", label: "재생 보상 (어드밴티지) 주기", type: "boolean", default: false,
         hint: "보상 이름·아이콘·개수는 룰마다 달라서 도구 탭 > 룰 프로필에서 정해요." },
       { key: "rewardCooldown", label: "보상 간격 (시간)", type: "number", default: 6, min: 0, max: 72, step: 1,
-        hint: "한 번 보상하면 이 시간 동안은 다시 주지 않아요. 0이면 재생할 때마다 줘요. 카드 > 어드밴티지에서 초기화할 수 있어요." }
+        hint: "한 번 보상하면 이 시간 동안은 다시 주지 않아요. 0이면 재생할 때마다 줘요. 진행 > 어드밴티지에서 초기화할 수 있어요." }
     ],
     ...recapFeature
   });
@@ -328,7 +328,7 @@ export function registerBuiltinFeatures() {
   registerFeature({
     id: "settings-tidy", category: "layout", default: true,
     title: "설정 창 정리",
-    description: "설정 창 맨 위에 모든 분류를 한 번에 찾는 검색창을 붙이고, 모듈 관리 창에서 켜진 모듈 목록을 파일로 내보내거나 불러올 수 있게 해요. 룰별 월드를 새로 만들 때 편해요.",
+    description: "설정 창 맨 위에 모든 분류를 한 번에 찾는 검색창을 붙여요. 모듈 관리 창에서는 켜진 모듈 목록을 파일로 내보내거나 불러올 수 있어요. 룰별 월드를 새로 만들 때 편해요.",
     source: "Tidy UI Game Settings 아이디어 참고",
     ...settingsTidyFeature
   });
@@ -366,7 +366,7 @@ export function registerBuiltinFeatures() {
   registerFeature({
     id: "diag-button", category: "etc", default: true,
     title: "자가 진단 버튼",
-    description: "도크 끝에 청진기 아이콘을 달아요. 누르면 바로 진단하고 결과를 요약해 보여 주며, 개발자에게 보낼 진단 파일(.txt)을 받을 수 있어요.",
+    description: "화면 오른쪽 위에 청진기 버튼을 달아요. 누르면 바로 진단하고 결과를 요약해 보여 주며, 개발자에게 보낼 진단 파일(.txt)을 받을 수 있어요.",
     ...diagButtonFeature
   });
 }

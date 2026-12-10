@@ -50,6 +50,25 @@ export function dockSlot(name) {
   return getDock().querySelector(`[data-slot="${name}"]`);
 }
 
+/**
+ * 도크 메뉴 키보드: ↑↓(Home/End)로 항목 이동, Esc로 닫고 버튼으로 초점 돌려주기, Tab이면 닫기.
+ * 열 때 첫 항목에 초점을 준다 (마우스로 열면 초점 테두리는 보이지 않는다).
+ */
+export function bindMenuKeys(menu, btn, close) {
+  const items = () => [...menu.querySelectorAll("button:not([disabled])")];
+  menu.addEventListener("keydown", ev => {
+    const list = items();
+    const i = list.indexOf(document.activeElement);
+    if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); close(); btn?.focus(); }
+    else if (ev.key === "Tab") close();
+    else if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+      ev.preventDefault();
+      list[(i + (ev.key === "ArrowDown" ? 1 : -1) + list.length) % list.length]?.focus();
+    } else if (ev.key === "Home" || ev.key === "End") { ev.preventDefault(); (ev.key === "Home" ? list[0] : list.at(-1))?.focus(); }
+  });
+  items()[0]?.focus({ preventScroll: true });
+}
+
 /* ───────── 오른쪽 위 모서리: 접속 상태·도움말·진단처럼 늘 떠 있는 작은 버튼 ───────── */
 let corner = null;
 let cornerObserver = null;
@@ -123,7 +142,9 @@ export function cleanupDock() {
   }
 }
 
-/* ───────── 토스트: 화면 위쪽 가운데, 잠깐 보였다 사라짐 ───────── */
+/* ───────── 토스트: 화면 위쪽 가운데, 잠깐 보였다 사라짐 ─────────
+ * 알림 기준: 세션 소식(다른 사람의 행동, 복귀, 시간 끝, 보상, 버튼이 필요한 안내)은 토스트.
+ * 내가 방금 한 조작의 결과·오류는 Foundry 기본 알림(ui.notifications). */
 export function toast({ icon = "fa-solid fa-circle-info", title, body = "", tone = "info", duration = 6000, actions = [] }) {
   let box = document.getElementById("crafter-toasts");
   if (!box) {
@@ -168,7 +189,7 @@ export function centerPanel({ id, html, className = "", dim = true }) {
  * 간단한 입력 창. fields: [{ name, label, type: "text"|"textarea"|"number"|"checkbox"|"radio", ... }]
  * @returns {Promise<object|null>} 확인 시 값, 취소 시 null
  */
-export function formModal({ title, icon, tone = "info", intro = "", fields, submitLabel = "보내기" }) {
+export function formModal({ title, icon, tone = "info", intro = "", hint = "", fields, submitLabel = "보내기" }) {
   return new Promise(resolve => {
     const id = "crafter-form-modal";
     document.getElementById(id)?.remove();
@@ -186,6 +207,7 @@ export function formModal({ title, icon, tone = "info", intro = "", fields, subm
     wrap.innerHTML = `<form class="crafter-center__panel crafter-form tone-${tone}" role="dialog" aria-modal="true">
       <header><i class="${icon}"></i><h2>${esc(title)}</h2></header>
       ${intro ? `<p class="crafter-form__intro">${esc(intro)}</p>` : ""}
+      ${hint ? `<p class="crafter-form__hint">${esc(hint)}</p>` : ""}
       ${fieldHtml}
       <footer><button type="button" data-cancel>취소</button><button type="submit" class="is-primary">${esc(submitLabel)}</button></footer>
     </form>`;
@@ -207,8 +229,16 @@ export function formModal({ title, icon, tone = "info", intro = "", fields, subm
       }
       done(out);
     });
-    form.querySelector("input:not([type=radio]):not([type=checkbox]), textarea")?.focus();
+    (form.querySelector("input:not([type=radio]):not([type=checkbox]), textarea") ?? form.querySelector("button[type=submit]"))?.focus();
   });
+}
+
+/**
+ * 확인 창: 모듈 전체가 같은 모양을 쓴다 (Foundry 기본 대화상자 대신).
+ * @returns {Promise<boolean>}
+ */
+export async function confirmBox({ title, icon = "fa-solid fa-circle-question", text, hint = "", confirmLabel = "확인", danger = false }) {
+  return !!(await formModal({ title, icon, tone: danger ? "danger" : "info", intro: text, hint, fields: [], submitLabel: confirmLabel }));
 }
 
 /** 효과음 (코어 기본 알림음) */

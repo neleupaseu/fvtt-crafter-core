@@ -11,7 +11,7 @@ const SETTING = "introSeen";
 
 const STEPS = [
   { title: "어서 오세요!", text: "이 테이블에서 쓸 수 있는 기능을 하나씩 보여 드릴게요. ← → 키로 넘기고, Esc로 언제든 닫을 수 있어요." },
-  { f: ["safety-cards", "recap"], sel: "#crafter-cards-btn", title: "카드", text: "X카드(익명으로 장면 넘기기), 자리비움, 쉬는시간, 지난 이야기를 여기서 내요. 불편한 장면은 이유 없이 X카드를 내도 괜찮아요." },
+  { f: ["safety-cards", "recap"], sel: "#crafter-cards-btn", title: "진행", text: "X카드(익명으로 장면 넘기기), 자리비움, 쉬는시간, 지난 이야기를 여기서 내요. 불편한 장면은 이유 없이 X카드를 내도 괜찮아요." },
   { f: ["clue-board", "wiki", "notes", "dice-stats"], sel: "#crafter-records-btn", title: "기록", text: "단서 보드, 위키, 나만 보는 메모, 주사위 통계를 여기서 열어요." },
   { f: "spotlight", sel: "#crafter-stage-btn", title: "연출", text: "보이스로 대사할 때 내 캐릭터를 화면에 크게 띄워요. 내 토큰을 Alt+클릭하거나 Alt+V를 눌러도 돼요. 한 번 더 하면 내려가요." },
   { f: "timer", sel: "#crafter-tools-btn", title: "도구", text: "타이머 같은 진행 도구를 여기서 꺼내요. 진행 중인 타이머는 도크 위에 작게 떠요." },

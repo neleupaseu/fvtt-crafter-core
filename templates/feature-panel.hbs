@@ -50,7 +50,8 @@
               <span class="crafter-badge {{scopeClass}}">{{scopeLabel}}</span>
               {{#if module}}<span class="crafter-badge module">{{module}}</span>{{/if}}
             </div>
-            <p class="crafter-feature__desc">{{description}}</p>
+            <p class="crafter-feature__desc">{{lead}}</p>
+            {{#if more}}<details class="crafter-feature__moreinfo"><summary>자세히</summary><p>{{more}}</p></details>{{/if}}
           </div>
           <label class="crafter-switch" title="{{#if locked}}{{localize "CRAFTER.Features.GMOnly"}}{{/if}}">
             <input type="checkbox" data-toggle="{{id}}" {{#if enabled}}checked{{/if}} {{#if locked}}disabled{{/if}} aria-label="{{title}}">

@@ -2,7 +2,7 @@ import { MODULE_ID } from "../constants.mjs";
 import { applyPreset as applyBuiltin } from "../features/registry.mjs";
 import { registerStore, getItems, upsertItem, removeItem, storeHook, newId } from "../net/world-store.mjs";
 import { onSocket, emitSocket } from "../net/socket.mjs";
-import { toast, formModal, esc } from "../ui/overlay.mjs";
+import { toast, formModal, confirmBox, esc } from "../ui/overlay.mjs";
 import { download } from "./backup.mjs";
 
 /**
@@ -89,7 +89,7 @@ export async function saveCurrentPreset() {
 export async function deletePreset(id) {
   const p = findPreset(id);
   if (!p || p.builtin) return;
-  const ok = await foundry.applications.api.DialogV2.confirm({ window: { title: "프리셋 삭제" }, content: `<p>'${esc(p.name)}' 프리셋을 지울까요?</p>` });
+  const ok = await confirmBox({ title: "프리셋 삭제", icon: "fa-solid fa-trash", text: `'${p.name}' 프리셋을 지울까요?`, confirmLabel: "지우기", danger: true });
   if (!ok) return;
   if (p.shared) await removeItem(KEY, id);
   else {

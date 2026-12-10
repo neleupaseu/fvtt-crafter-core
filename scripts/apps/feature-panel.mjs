@@ -18,9 +18,17 @@ import { getTheme, currentThemeId, THEMES_CHANGED } from "../api/themes.mjs";
 import { exportChat, defaultTitle } from "../tools/chat-export.mjs";
 import { openTagEditor } from "../features/handout.mjs";
 
+import { confirmBox } from "../ui/overlay.mjs";
+
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 const loc = s => (s ? game.i18n.localize(s) : "");
+
+/** 기능 설명: 첫 문장만 늘 보이고 나머지는 '자세히'를 펼쳐 본다 (목록을 한눈에 훑기 쉽게) */
+function splitDesc(text) {
+  const m = /^(.+?[.!?])\s+(\S[\s\S]*)$/.exec(text ?? "");
+  return m ? { lead: m[1], more: m[2] } : { lead: text ?? "", more: "" };
+}
 
 /**
  * 인게임 기능 관리 창.
@@ -95,6 +103,7 @@ export class FeaturePanel extends HandlebarsApplicationMixin(ApplicationV2) {
           id: f.id,
           title: loc(f.title),
           description: loc(f.description),
+          ...splitDesc(loc(f.description)),
           source: f.source ?? "",
           module: f.module !== MODULE_ID ? (game.modules.get(f.module)?.title ?? f.module) : "",
           scopeLabel: loc(f.scope === "world" ? "CRAFTER.Panel.ScopeWorld" : "CRAFTER.Panel.ScopeClient"),
@@ -234,11 +243,9 @@ export class FeaturePanel extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #onPresetApply() {
     const id = this.#preset;
     const name = this.element.querySelector("select[name=crafter-preset] option:checked")?.textContent ?? "";
-    const ok = await foundry.applications.api.DialogV2.confirm({
-      window: { title: `프리셋 적용: ${name}` },
-      content: `<p>내가 바꿀 수 있는 기능 전체에 <strong>${name}</strong> 프리셋을 적용할까요?</p>
-        <p class="hint">${game.user.isGM ? "기본 제공 프리셋은 월드 기능(모두에게 적용)도 함께 바꿔요." : "내 화면에만 적용돼요."}</p>`
-    });
+    const ok = await confirmBox({ title: `프리셋 적용: ${name}`, icon: "fa-solid fa-wand-magic-sparkles",
+      text: `내가 바꿀 수 있는 기능 전체에 '${name}' 프리셋을 적용할까요?`,
+      hint: game.user.isGM ? "기본 제공 프리셋은 월드 기능(모두에게 적용)도 함께 바꿔요." : "내 화면에만 적용돼요.", confirmLabel: "적용" });
     if (ok) await applySavedPreset(id);
   }
 

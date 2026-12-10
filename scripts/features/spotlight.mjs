@@ -1,6 +1,6 @@
 import { isEnabled, getFeatureState } from "./registry.mjs";
 import { onSocket, emitSocket } from "../net/socket.mjs";
-import { esc, dockSlot, cleanupDock, whenReady } from "../ui/overlay.mjs";
+import { esc, dockSlot, cleanupDock, whenReady, bindMenuKeys } from "../ui/overlay.mjs";
 
 /**
  * 캐릭터 강조 (비주얼 노벨 연출).
@@ -190,6 +190,8 @@ function toggleMenu() {
     toggleSpotlight(c.actor, c.token);
   });
   setTimeout(() => document.addEventListener("mousedown", outside), 0);
+  menu.setAttribute("role", "menu");
+  bindMenuKeys(menu, btn, closeMenu);
 }
 function outside(ev) { if (!ev.target.closest("#crafter-stage-menu, #crafter-stage-btn")) closeMenu(); }
 function closeMenu() {

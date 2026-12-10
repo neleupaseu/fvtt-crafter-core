@@ -2,7 +2,7 @@ import { MODULE_ID } from "../constants.mjs";
 import { isEnabled, getFeatureState } from "./registry.mjs";
 import { onSocket, emitSocket } from "../net/socket.mjs";
 import { getUserData, setUserData, USER_DATA_CHANGED } from "../net/user-data.mjs";
-import { esc, whenReady, toast } from "../ui/overlay.mjs";
+import { esc, whenReady } from "../ui/overlay.mjs";
 import { chatInputRoots, chatInputRoot, chatInput, chatInputBox, splitParagraph } from "../ui/chat-input.mjs";
 
 /**
@@ -227,7 +227,7 @@ function onChatMessage(chatLog, message) {
   expanding = true;
   Promise.resolve()
     .then(() => log.processMessage(next))
-    .catch(err => { console.error("crafter-core | 명령어 별칭", err); toast({ icon: "fa-solid fa-triangle-exclamation", title: "명령어를 보내지 못했어요", body: String(next), tone: "danger" }); })
+    .catch(err => { console.error("crafter-core | 명령어 별칭", err); ui.notifications.error(`명령어를 보내지 못했어요: ${String(next).slice(0, 80)}`); })
     .finally(() => { expanding = false; });
   return false;
 }
@@ -417,7 +417,7 @@ export function openChatSettings() {
       const unique = [...new Map(rows.map(c => [c.alias, c])).values()];
       await game.settings.set(MODULE_ID, CMD_SETTING, unique);
     }
-    toast({ icon: "fa-solid fa-check", title: "채팅 설정을 저장했어요", duration: 2500 });
+    ui.notifications.info("채팅 설정을 저장했어요.");
     close();
   });
   preview();

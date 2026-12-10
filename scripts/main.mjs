@@ -108,7 +108,7 @@ Hooks.once("init", () => {
   // 단축키: Alt+V 캐릭터 강조
   game.keybindings.register(MODULE_ID, "spotlight", {
     name: "캐릭터 강조 (연출) 켜기/끄기",
-    hint: "내 캐릭터(또는 선택한 토큰)를 화면에 크게 띄워요.",
+    hint: "내 캐릭터(또는 선택한 토큰)를 화면에 크게 띄워요. 다른 단축키와 겹치면 여기서 바꾸세요.",
     editable: [{ key: "KeyV", modifiers: ["Alt"] }],
     onDown: () => { toggleOwnSpotlight(); return true; }
   });
@@ -116,6 +116,7 @@ Hooks.once("init", () => {
   // 단축키: Alt+P 채팅 팔레트
   game.keybindings.register(MODULE_ID, "palette", {
     name: "채팅 팔레트 열기",
+    hint: "브라우저·운영체제 메뉴 단축키와 겹치면 여기서 다른 키로 바꾸세요.",
     editable: [{ key: "KeyP", modifiers: ["Alt"] }],
     onDown: () => { openPalette(); return true; }
   });
@@ -123,6 +124,7 @@ Hooks.once("init", () => {
   // 단축키: Alt+B 수사 보드
   game.keybindings.register(MODULE_ID, "board", {
     name: "수사 보드 열기·닫기",
+    hint: "브라우저·운영체제 메뉴 단축키와 겹치면 여기서 다른 키로 바꾸세요.",
     editable: [{ key: "KeyB", modifiers: ["Alt"] }],
     onDown: () => { openBoard(); return true; }
   });

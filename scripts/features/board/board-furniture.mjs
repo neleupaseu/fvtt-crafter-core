@@ -204,7 +204,7 @@ function setupCorner(cab) {
   tools.addEventListener("pointerleave", () => { hide = setTimeout(() => cab.classList.remove("is-tools"), 700); });
 }
 
-const saveConfig = patch => board.save({ id: "board-config", kind: "config", ...(board.item("board-config") ?? {}), ...patch });
+const saveConfig = patch => board.saveConfig(patch);
 
 function addDrawer() {
   const n = drawerCount();

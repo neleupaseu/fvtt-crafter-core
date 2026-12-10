@@ -22,8 +22,8 @@ export const SURFACES = {
 };
 const WIDTHS = { thin: 4, mid: 8, bold: 14 };
 
-const config = () => board.item("board-config") ?? {};
-const saveConfig = patch => board.save({ id: "board-config", kind: "config", ...config(), ...patch });
+const config = () => board.config();
+const saveConfig = patch => board.saveConfig(patch);
 const surface = () => SURFACES[config().surface] ? config().surface : "cork";
 
 let mode = null;            // null | "pen" | "eraser"

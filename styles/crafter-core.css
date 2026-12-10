@@ -221,6 +221,9 @@ html.crafter-reduce-motion *::after {
 .crafter-feature__text { flex: 1; min-width: 0; }
 .crafter-feature__title { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-weight: 700; font-size: 1.05em; }
 .crafter-feature__desc { margin: 4px 0 0; color: var(--p-muted); line-height: 1.55; font-size: 0.92em; }
+.crafter-feature__moreinfo { margin: 2px 0 0; color: var(--p-muted); font-size: 0.92em; line-height: 1.55; }
+.crafter-feature__moreinfo summary { width: fit-content; cursor: pointer; color: var(--crafter-accent); font-size: 12px; list-style-position: inside; }
+.crafter-feature__moreinfo p { margin: 4px 0 0; }
 
 .crafter-badge {
   display: inline-block; padding: 1px 7px; border-radius: 999px;
@@ -453,10 +456,12 @@ html.crafter-reduce-motion *::after {
 .crafter-form.tone-break { border-top-color: var(--crafter-break); }
 .crafter-form.tone-recap { border-top-color: var(--crafter-recap); }
 .crafter-form.tone-info { border-top-color: var(--crafter-accent); }
+.crafter-form.tone-danger { border-top-color: var(--crafter-danger); --tone: var(--crafter-danger); }
 .crafter-form header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .crafter-form header i { font-size: 22px; color: var(--tone); }
 .crafter-form header h2 { margin: 0; border: none; font-size: 1.3em; }
 .crafter-form__intro { margin: 0 0 10px !important; font-size: 0.9em; }
+.crafter-form__hint { margin: -4px 0 10px !important; font-size: 12px; color: var(--crafter-text-muted); }
 .crafter-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; position: relative; }
 .crafter-field span { font-size: 0.9em; color: var(--o-mu); }
 .crafter-field input, .crafter-field textarea {
@@ -481,7 +486,7 @@ html.crafter-reduce-motion *::after {
 .crafter-form footer button.is-primary { border: 1px solid transparent; background: var(--tone, var(--crafter-accent)); color: var(--crafter-accent-text); font-weight: 700; }
 .crafter-form footer button:hover { border-color: var(--tone, var(--crafter-accent)); }
 .crafter-form footer button.is-primary:hover { filter: brightness(1.08); }
-.crafter-form.tone-x footer button.is-primary, .crafter-form.tone-away footer button.is-primary { color: #fff; }
+.crafter-form.tone-x footer button.is-primary, .crafter-form.tone-away footer button.is-primary, .crafter-form.tone-danger footer button.is-primary { color: #fff; }
 .crafter-form.tone-break footer button.is-primary { color: var(--crafter-accent-text); }
 
 /* ═════════════ X카드 (전체 화면) ═════════════ */

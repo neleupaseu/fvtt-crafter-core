@@ -1,7 +1,7 @@
 import { MODULE_ID } from "../constants.mjs";
 import { isEnabled, getFeatureState } from "./registry.mjs";
 import { onSocket, emitSocket, gmIds } from "../net/socket.mjs";
-import { esc, toast, formModal, playSound, serverNow, whenReady, dockSlot, cleanupDock } from "../ui/overlay.mjs";
+import { esc, toast, formModal, confirmBox, playSound, serverNow, whenReady, dockSlot, cleanupDock } from "../ui/overlay.mjs";
 import { registerCard, refreshCardsButton } from "./safety-cards.mjs";
 import { getRuleProfile, PROFILE_CHANGED } from "../api/rule-profiles.mjs";
 
@@ -272,10 +272,8 @@ function renderChip() {
     dockSlot("row").append(item);
     btn = item.querySelector("button");
     btn.addEventListener("click", async () => {
-      const ok = await foundry.applications.api.DialogV2.confirm({
-        window: { title: "어드밴티지 사용" },
-        content: `<p>${esc(reward().icon || "🎲")} <strong>${esc(reward().label || "어드밴티지")}</strong> 1개를 사용할까요?</p><p class="hint">채팅에 사용 기록이 남아요.</p>`
-      });
+      const ok = await confirmBox({ title: "어드밴티지 사용", icon: "fa-solid fa-dice",
+        text: `${reward().icon || "🎲"} ${reward().label || "어드밴티지"} 1개를 사용할까요?`, hint: "채팅에 사용 기록이 남아요.", confirmLabel: "사용하기" });
       if (ok) useAdvantage();
     });
   }

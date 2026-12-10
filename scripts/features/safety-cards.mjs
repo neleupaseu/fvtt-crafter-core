@@ -2,8 +2,7 @@ import { MODULE_ID } from "../constants.mjs";
 import { isEnabled, getFeatureState } from "./registry.mjs";
 import { onSocket, emitSocket, gmIds } from "../net/socket.mjs";
 import {
-  esc, dockSlot, cleanupDock, toast, centerPanel, formModal, playSound, serverNow, formatClock, whenReady
-} from "../ui/overlay.mjs";
+  esc, dockSlot, cleanupDock, toast, centerPanel, formModal, playSound, serverNow, formatClock, whenReady, bindMenuKeys } from "../ui/overlay.mjs";
 
 const FEATURE = "safety-cards";
 const BREAK_SETTING = "breakState";
@@ -80,7 +79,7 @@ export function refreshCardsButton() {
   item.className = "crafter-dock__item";
   item.innerHTML = `<button type="button" id="crafter-cards-btn" class="crafter-dock-btn" aria-haspopup="true" aria-expanded="false"
       data-tooltip="안전·진행 카드">
-      <i class="fa-solid fa-layer-group"></i><span>카드</span></button>`;
+      <i class="fa-solid fa-layer-group"></i><span>진행</span></button>`;
   dockSlot("row").prepend(item);
   item.querySelector("button").addEventListener("click", toggleMenu);
 }
@@ -105,7 +104,7 @@ function toggleMenu() {
     list.find(c => c.id === id)?.open();
   });
   setTimeout(() => document.addEventListener("mousedown", outsideClose), 0);
-  menu.querySelector("button")?.focus();
+  bindMenuKeys(menu, btn, closeMenu);
 }
 
 function outsideClose(ev) {

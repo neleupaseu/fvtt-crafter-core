@@ -65,6 +65,9 @@ export const board = {
   remove: id => drop(id),
   batch: ops => saveMany(ops),
   lock: () => lockLevel(),
+  /** 보드 설정 한 벌 (이름판, 재질, 분위기, 서랍 칸 수, 잠금, 사건, 스탠드) */
+  config: () => cached().byId.get("board-config") ?? {},
+  saveConfig: patch => save({ id: "board-config", kind: "config", ...(cached().byId.get("board-config") ?? {}), ...patch }),
   centerOn: c => centerOn(c), raw: () => cached().raw, caseId: () => cached().cur, clearSelection: () => { selected.clear(); scheduleRender(); },
   mayEdit: (item, op) => mayEdit(item, op),
   toStage, cardEl: id => root?.querySelector(`.cb-card[data-id="${id}"]`),
@@ -1312,7 +1315,7 @@ export function openBoard() {
       <div class="cb-toolgroup" data-group="add" role="group" aria-label="붙이기">
         <button type="button" data-add="note"><i class="fa-solid fa-note-sticky"></i> 메모</button>
         <button type="button" data-add="image"><i class="fa-solid fa-image"></i> 사진·지도</button>
-        <button type="button" data-add="import"><i class="fa-solid fa-file-import"></i> 내 메모 가져오기</button>
+        <button type="button" data-add="import"><i class="fa-solid fa-paste"></i> 내 메모 가져오기</button>
       </div>
       <div class="cb-toolgroup" data-group="tool" role="group" aria-label="도구"></div>
       <div class="cb-toolgroup" data-group="room" role="group" aria-label="방 꾸미기"></div>

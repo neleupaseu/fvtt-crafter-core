@@ -368,8 +368,7 @@ export const notesFeature = {
       refreshList();
     });
     Hooks.on("userConnected", () => { if (game.ready && isEnabled(FEATURE)) scheduleMirror(); });
-    registerRecordEntry({ feature: FEATURE, icon: "fa-solid fa-note-sticky", title: "새 메모", sub: "화면에 메모 붙이기", open: () => createNote() });
-    registerRecordEntry({ feature: FEATURE, icon: "fa-solid fa-list", title: "메모 목록", sub: "보이기·공개·삭제, 공개받은 메모", open: openList });
+    registerRecordEntry({ feature: FEATURE, icon: "fa-solid fa-note-sticky", title: "메모", sub: "새 메모 붙이기, 보이기·공개·삭제", open: openList });
   },
   enable() {
     whenReady(() => {

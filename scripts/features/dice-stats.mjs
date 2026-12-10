@@ -1,7 +1,7 @@
 import { MODULE_ID } from "../constants.mjs";
 import { isEnabled, getFeatureState } from "./registry.mjs";
 import { getRuleProfile, diceRuleFor, PROFILE_CHANGED } from "../api/rule-profiles.mjs";
-import { esc } from "../ui/overlay.mjs";
+import { esc, confirmBox } from "../ui/overlay.mjs";
 import { floatingWindow, bringToFront } from "../ui/window.mjs";
 import { registerRecordEntry, refreshRecordsButton } from "./records.mjs";
 
@@ -101,8 +101,9 @@ export function openDiceStats() {
     if (b.dataset.profile != null) return (await import("../tools/profile-editor.mjs")).openProfileEditor();
     if (b.dataset.reset) {
       const all = b.dataset.reset === "all";
-      const ok = await foundry.applications.api.DialogV2.confirm({ window: { title: all ? "전체 기록 지우기" : "새 세션 시작" },
-        content: `<p>${all ? "이번 세션과 전체 누적 기록을 모두 지울까요?" : "이번 세션 기록을 비우고 새로 시작할까요? 전체 누적 기록은 남아요."}</p>` });
+      const ok = await confirmBox({ title: all ? "전체 기록 지우기" : "새 세션 시작", icon: all ? "fa-solid fa-trash" : "fa-solid fa-rotate",
+        text: all ? "이번 세션과 전체 누적 기록을 모두 지울까요?" : "이번 세션 기록을 비우고 새로 시작할까요? 전체 누적 기록은 남아요.",
+        confirmLabel: all ? "모두 지우기" : "새로 시작", danger: all });
       if (ok) await reset(all ? "all" : "session");
     }
     renderWindow();

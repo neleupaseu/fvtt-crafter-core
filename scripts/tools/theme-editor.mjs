@@ -5,7 +5,7 @@ import {
 import { getActiveRuleset } from "../api/rulesets.mjs";
 import { getFeatureState, setFeatureOption, isEnabled } from "../features/registry.mjs";
 import { registerStore, getItems, upsertItem, removeItem, storeHook, newId } from "../net/world-store.mjs";
-import { esc, formModal } from "../ui/overlay.mjs";
+import { esc, formModal, confirmBox } from "../ui/overlay.mjs";
 import { floatingWindow } from "../ui/window.mjs";
 import { download } from "./backup.mjs";
 
@@ -144,7 +144,7 @@ async function onClick(ev) {
   else if (b.dataset.export != null) download({ kind: "crafter-theme", version: game.modules.get(MODULE_ID)?.version, theme: { label: draft.label, vars: draft.vars } }, `crafter-테마-${draft.label}.json`);
   else if (b.dataset.import != null) importTheme();
   else if (b.dataset.delete != null) {
-    const ok = await foundry.applications.api.DialogV2.confirm({ window: { title: "테마 삭제" }, content: `<p>'${esc(draft.label)}' 테마를 지울까요?</p>` });
+    const ok = await confirmBox({ title: "테마 삭제", icon: "fa-solid fa-trash", text: `'${draft.label}' 테마를 지울까요?`, confirmLabel: "지우기", danger: true });
     if (!ok) return;
     if (draft.owner === "shared") await removeItem(STORE, draft.id);
     else { const mine = foundry.utils.deepClone(game.settings.get(MODULE_ID, MY_THEMES) ?? {}); delete mine[draft.id]; await game.settings.set(MODULE_ID, MY_THEMES, mine); }

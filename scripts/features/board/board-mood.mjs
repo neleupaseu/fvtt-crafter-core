@@ -25,8 +25,8 @@ export const MOODS = {
 const LIGHTS = { "transparent": "없음", "rgb(255 185 100 / 13%)": "따뜻한 백열등", "rgb(170 205 255 / 9%)": "차가운 형광등", "rgb(120 255 190 / 5%)": "초록 촛불", "rgb(255 90 70 / 9%)": "붉은 경고등" };
 const VIGNETTES = { "0": "없음", "0.18": "약하게", "0.32": "보통", "0.5": "강하게", "0.7": "아주 어둡게" };
 
-const config = () => board.item("board-config") ?? {};
-const saveConfig = patch => board.save({ id: "board-config", kind: "config", ...config(), ...patch });
+const config = () => board.config();
+const saveConfig = patch => board.saveConfig(patch);
 const moodId = () => MOODS[config().mood] ? config().mood : "noir";
 
 /** 지금 분위기의 최종 값(프리셋 + 직접 고친 값) */
