@@ -62,6 +62,7 @@ export const board = {
   toStage, cardEl: id => root?.querySelector(`.cb-card[data-id="${id}"]`),
   menu: (...a) => popMenu(...a), modal: (...a) => modal(...a), render: () => scheduleRender(),
   doc: () => root?.ownerDocument ?? document, win: () => root?.ownerDocument?.defaultView ?? window,
+  resetPos: id => { overrides.delete(id); scheduleRender(); },
   canDelete, cardHTML: c => cardHTML(c), live: (p, f) => live(p, f), onLive: fn => liveHandlers.push(fn), save
 };
 const liveHandlers = [];
@@ -624,7 +625,8 @@ function startMove(ev, id) {
     if (!moved) return;
     const o = overrides.get(id);
     lifted.delete(id);
-    live({ op: "release", id, x: o.x, y: o.y }, true);
+    // 타자기처럼 카드가 제자리로 돌아가는 곳이면 위치는 보내지 않는다
+    live({ op: "release", id, ...(target?.returnCard ? {} : { x: o.x, y: o.y }) }, true);
     target?.part.highlight?.(null, board);
     if (target) {
       // 놓은 자리에서 들어가는 연출이 시작되도록 위치를 잠깐 붙잡아 둔다

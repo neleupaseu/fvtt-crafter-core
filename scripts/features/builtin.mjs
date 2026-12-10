@@ -17,6 +17,7 @@ import { spotlightFeature } from "./spotlight.mjs";
 import { timerFeature } from "./timer.mjs";
 import { boardFeature } from "./board/board.mjs";
 import "./board/board-furniture.mjs";
+import "./board/board-typewriter.mjs";
 import { calculatorFeature } from "./calculator.mjs";
 import { chatPaletteFeature } from "./chat-palette.mjs";
 import { sceneDefaultsFeature } from "./scene-defaults.mjs";
