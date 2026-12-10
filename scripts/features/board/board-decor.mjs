@@ -87,11 +87,18 @@ function drawInk(stage) {
   const chalky = s => s.tool === "chalk";
   const line = (pts, color, w, chalk, attrs = "") =>
     `<path ${attrs} d="${pathOf(pts)}" class="cb-stroke ${chalk ? "is-chalk" : ""}" style="stroke:${esc(color)};stroke-width:${WIDTHS[w] ?? 8}"/>`;
-  const parts = strokes.map(s => line(s.pts ?? [], s.color, s.w, chalky(s), `data-stroke="${s.id}"`));
-  for (const r of remoteInk.values()) parts.push(line(r.pts, r.color, r.w, r.chalk, `data-live="1"`));
-  if (current) parts.push(line(current.pts, current.color, current.w, current.chalk));
-  const html = `<defs><filter id="cb-chalk-fx" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="1.2" numOctaves="1" seed="4"/><feDisplacementMap in="SourceGraphic" scale="4"/></filter></defs>${parts.join("")}`;
-  if (svg.dataset.html !== html) { svg.innerHTML = html; svg.dataset.html = html; }
+  // 저장된 선은 바뀔 때만 다시 만들고, 지금 긋는 선만 따로 고친다
+  let saved = svg.querySelector(":scope > .cb-ink__saved"), live = svg.querySelector(":scope > .cb-ink__live");
+  if (!saved) {
+    svg.innerHTML = `<defs><filter id="cb-chalk-fx" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="1.2" numOctaves="1" seed="4"/><feDisplacementMap in="SourceGraphic" scale="4"/></filter></defs><g class="cb-ink__saved"></g><g class="cb-ink__live"></g>`;
+    saved = svg.querySelector(".cb-ink__saved"); live = svg.querySelector(".cb-ink__live");
+  }
+  const key = strokes.map(s => `${s.id}:${s.updatedAt ?? 0}:${s.color}:${s.w}`).join(",");
+  if (saved._key !== key) { saved._key = key; saved.innerHTML = strokes.map(s => line(s.pts ?? [], s.color, s.w, chalky(s), `data-stroke="${s.id}"`)).join(""); }
+  const now = [...remoteInk.values()].map(r => line(r.pts, r.color, r.w, r.chalk, `data-live="1"`));
+  if (current) now.push(line(current.pts, current.color, current.w, current.chalk));
+  const html = now.join("");
+  if (live._html !== html) { live._html = html; live.innerHTML = html; }
 }
 
 function capturePointer(ev) {

@@ -1218,3 +1218,6 @@
 .cb-propbox__slot.is-empty > i { font-size: 22px; }
 .cb-propitem.is-thumb { position: relative; width: 78px; height: 54px; pointer-events: none; background-size: contain; }
 .cb-propitem.is-thumb > i { font-size: 22px; }
+
+/* 멀리서 볼 때(배율 0.7 미만)는 실 꼬임 무늬를 생략: 보이지 않는 잔무늬를 그리느라 느려지지 않게 */
+.crafter-board-window[data-zoom="far"] :is(.cs-twist, .cs-fiber) { display: none; }

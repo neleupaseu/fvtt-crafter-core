@@ -1124,7 +1124,7 @@ html.crafter-reduce-motion .crafter-recap__para { animation: crafter-credit-fade
 /* 꼰 실 (수사 보드) */
 .cs-line path { fill: none; stroke-linecap: round; }
 .cs-hit { stroke: transparent; stroke-width: 16; pointer-events: stroke; cursor: pointer; }
-.cs-shadow { stroke: rgb(0 0 0 / 32%); stroke-width: 3.6; transform: translate(1.5px, 3px); filter: blur(1px); }
+.cs-shadow { stroke: rgb(0 0 0 / 22%); stroke-width: 4.4; stroke-linecap: round; transform: translate(1.5px, 3px); }
 .cs-base { stroke: var(--string); stroke-width: 2.6; }
 .cs-twist { stroke: color-mix(in srgb, var(--string) 55%, #fff); stroke-width: 1.3; stroke-dasharray: 1.6 2.6; opacity: 0.85; }
 .cs-fiber { stroke: color-mix(in srgb, var(--string) 60%, #000); stroke-width: 2.8; stroke-dasharray: 0.9 3.3; stroke-dashoffset: 2.1; opacity: 0.55; }

@@ -56,9 +56,9 @@ const parts = [];              // 가구 등 덧붙는 부품
 export const board = {
   get root() { return root; },
   get stage() { return root?.querySelector(".cb-stage"); },
-  items: () => getItems(STORE),
-  item: id => getItem(STORE, id),
-  cards: () => getItems(STORE).filter(i => i.kind === "card"),
+  items: () => cached().list,
+  item: id => cached().byId.get(id),
+  cards: () => cached().cards,
   upsert: item => save(item),
   remove: id => removeItem(STORE, id),
   toStage, cardEl: id => root?.querySelector(`.cb-card[data-id="${id}"]`),
@@ -68,6 +68,16 @@ export const board = {
   canDelete, cardHTML: c => cardHTML(c), live: (p, f) => live(p, f), onLive: fn => liveHandlers.push(fn), save
 };
 const liveHandlers = [];
+
+/* 저장소 읽기는 바뀔 때까지 한 벌만 만든다 (그릴 때마다 보드 전체를 다시 읽지 않게) */
+let cache = null;
+function cached() {
+  if (!cache) {
+    const list = getItems(STORE);
+    cache = { list, byId: new Map(list.map(i => [i.id, i])), cards: list.filter(i => i.kind === "card") };
+  }
+  return cache;
+}
 
 /**
  * 부품 등록. part = { id, render(stageEl, board), dropTest(p, card) → 대상|null, drop(target, card, p), highlight(target|null) }
@@ -95,6 +105,8 @@ function applyView() {
   const st = root?.querySelector(".cb-stage");
   if (st) st.style.transform = `translate(${view.px}px, ${view.py}px) scale(${view.s})`;
   root?.style.setProperty("--cb-scale", String(view.s));
+  // 멀리서 볼 때는 실의 꼬임 무늬처럼 안 보이는 잔무늬를 빼서 가볍게 그린다
+  if (root) root.dataset.zoom = view.s < 0.7 ? "far" : "near";
 }
 
 function fitView() {
@@ -198,9 +210,11 @@ function render() {
   const layer = stage.querySelector(".cb-cards");
   const pins = stage.querySelector(".cb-pins");
   const seen = new Set();
+  const cardEls = new Map([...layer.children].filter(e => !e.classList.contains("is-stowing")).map(e => [e.dataset.id, e]));
+  const pinEls = new Map([...pins.children].filter(e => !e.classList.contains("is-leaving")).map(e => [e.dataset.id, e]));
   for (const c of cards) {
     seen.add(c.id);
-    let el = layer.querySelector(`.cb-card[data-id="${c.id}"]`);
+    let el = cardEls.get(c.id);
     const stamp = JSON.stringify([c.type, c.title, c.body, c.color, c.img, c.fields, c.form, c.w, c.uuid, c.back]);
     if (!el) {
       el = root.ownerDocument.createElement("div");
@@ -213,15 +227,19 @@ function render() {
     }
     if (el.dataset.stamp !== stamp) { el.innerHTML = cardHTML(c); el.dataset.stamp = stamp; }
     const p = pos(c);
-    el.style.left = `${p.x}px`;
-    el.style.top = `${p.y}px`;
-    el.style.width = `${c.w || SIZE[c.type] || 220}px`;
-    el.style.zIndex = String(overrides.get(c.id)?.dragging ? 4000 : (c.z ?? 1));
-    el.style.setProperty("--rot", `${c.rot ?? 0}deg`);
+    const gk = `${p.x}|${p.y}|${c.w || SIZE[c.type] || 220}|${overrides.get(c.id)?.dragging ? 4000 : (c.z ?? 1)}|${c.rot ?? 0}`;
+    if (el.dataset.geo !== gk) {
+      el.dataset.geo = gk;
+      el.style.left = `${p.x}px`;
+      el.style.top = `${p.y}px`;
+      el.style.width = `${c.w || SIZE[c.type] || 220}px`;
+      el.style.zIndex = String(overrides.get(c.id)?.dragging ? 4000 : (c.z ?? 1));
+      el.style.setProperty("--rot", `${c.rot ?? 0}deg`);
+    }
     el.classList.toggle("is-dragging", !!overrides.get(c.id)?.dragging);
     el.classList.toggle("is-flipped", !!c.flipped && FLIPPABLE.has(c.type));
     // 압정
-    let pin = pins.querySelector(`.cb-pin[data-id="${c.id}"]`);
+    let pin = pinEls.get(c.id);
     const style = PIN_STYLES[c.pin?.style] ? c.pin.style : "pushpin";
     if (!pin) {
       pin = root.ownerDocument.createElement("button");
@@ -235,10 +253,14 @@ function render() {
     pin.classList.toggle("is-lifted", lifted.has(c.id));
     el.classList.toggle("is-held", lifted.has(c.id));
     if (el.dataset.slam) { delete el.dataset.slam; slam(el, pin, c); }
-    pin.style.setProperty("--pin", c.pin?.color || PIN_COLORS[0]);
     const b = pinBox(c);
-    pin.style.left = `${b.x}px`;
-    pin.style.top = `${b.y}px`;
+    const pgeo = `${b.x}|${b.y}|${c.pin?.color || PIN_COLORS[0]}`;
+    if (pin.dataset.geo !== pgeo) {
+      pin.dataset.geo = pgeo;
+      pin.style.setProperty("--pin", c.pin?.color || PIN_COLORS[0]);
+      pin.style.left = `${b.x}px`;
+      pin.style.top = `${b.y}px`;
+    }
   }
   // 보드에서 사라진 카드: 서랍·서류 더미에 들어갔으면 들어가는 연출 뒤에 지운다
   layer.querySelectorAll(".cb-card:not(.is-stowing)").forEach(el => {
@@ -320,18 +342,39 @@ function drawStrings() {
   sway.active = false;
   geo = solveLinks(links, id => { const c = cards.get(id); return c ? pinPoint(c) : null; }, sway);
   sway.forget(new Set(geo.keys()));
-  const out = [];
+  // 실마다 <g> 하나를 두고, 모양이 바뀐 실의 선만 고친다
+  let lineBox = svg.querySelector(":scope > .cb-lines"), ghostBox = svg.querySelector(":scope > .cb-ghosts");
+  if (!lineBox) {
+    svg.innerHTML = `<g class="cb-lines"></g><g class="cb-ghosts"></g>`;
+    lineBox = svg.firstElementChild; ghostBox = svg.lastElementChild;
+  }
+  const have = new Map([...lineBox.children].map(g => [g.dataset.link, g]));
   for (const l of links) {
     const g = geo.get(l.id);
-    if (g) out.push(stringSVG(curvePath(g.a, g.c, g.b), l.color, { id: l.id }));
+    if (!g) continue;
+    const d = curvePath(g.a, g.c, g.b);
+    const color = l.color || STRING_COLORS[0];
+    let el = have.get(l.id);
+    have.delete(l.id);
+    if (!el) {
+      lineBox.insertAdjacentHTML("beforeend", stringSVG(d, color, { id: l.id }));
+      el = lineBox.lastElementChild;
+      el._d = d; el._c = color;
+      continue;
+    }
+    if (el._d !== d) { el._d = d; for (const path of el.children) path.setAttribute("d", d); }
+    if (el._c !== color) { el._c = color; el.style.setProperty("--string", color); }
   }
+  for (const el of have.values()) el.remove();
+  const out = [];
   const ghost = (from, p, color, cls) => {
     const a = endPoint(from, cards);
     if (a && p) out.push(stringSVG(curvePath(a, { x: (a.x + p.x) / 2, y: (a.y + p.y) / 2 + 22 }, p), color, { cls, hit: false }));
   };
   for (const [uid, d] of remoteDraw) ghost(d.from, d.p, d.color, `is-drawing is-remote u-${uid}`);
   if (drawing?.moved) ghost(drawing.from, drawing.p, drawing.color, "is-drawing");
-  svg.innerHTML = out.join("");
+  const gh = out.join("");
+  if (ghostBox._html !== gh) { ghostBox._html = gh; ghostBox.innerHTML = gh; }
   const tags = links.map(l => tagHTML(l, geo.get(l.id))).join("");
   const tl = root.querySelector(".cb-tags");
   if (tl && tl.dataset.html !== tags) { tl.innerHTML = tags; tl.dataset.html = tags; }
@@ -351,8 +394,9 @@ function renderViewers() {
   const now = Date.now();
   for (const [id, t] of viewers) if (now - t > 45000) viewers.delete(id);
   const ids = [me(), ...[...viewers.keys()].filter(id => id !== me())];
-  box.innerHTML = ids.map(id => game.users.get(id)).filter(Boolean).map(u =>
+  const html = ids.map(id => game.users.get(id)).filter(Boolean).map(u =>
     `<span class="cb-viewer" style="--who:${esc(u.color?.css ?? u.color ?? "#888")}" title="${esc(u.name)}님이 보드를 보고 있어요">${esc(u.name.slice(0, 1))}</span>`).join("");
+  if (box._html !== html) { box._html = html; box.innerHTML = html; }
 }
 
 /* ───────── 실시간 신호 ───────── */
@@ -936,7 +980,7 @@ export const boardFeature = {
         return true;
       }
     });
-    Hooks.on(storeHook(STORE), () => { if (root) scheduleRender(); });
+    Hooks.on(storeHook(STORE), () => { cache = null; if (root) scheduleRender(); });
     onSocket("boardLive", onLive);
     setInterval(() => { if (root) live({ op: "here" }, true); }, 30000);
   },
