@@ -57,7 +57,6 @@ function renderFurniture(stage) {
         <div class="cb-desk__top"></div><div class="cb-desk__apron"><span></span><span></span></div>
         <div class="cb-desk__leg is-l"></div><div class="cb-desk__leg is-r"></div>
       </div>
-      <div class="cb-deco"><i class="cb-lamp" tabindex="0" role="button" aria-label="스탠드 켜고 끄기" title="스탠드 켜고 끄기"></i></div>
       <div class="cb-pile" data-container="desk" tabindex="0" role="button" aria-label="책상 위 서류 더미 열기" style="left:${PILE.x}px;top:${DESK.y}px;width:${PILE.w}px">
         <div class="cb-pile__stack"></div>
         <div class="cb-pile__tray"></div>
@@ -81,7 +80,7 @@ function renderFurniture(stage) {
     holder.dataset.n = stampD;
     const h = drawerH();
     holder.innerHTML = list.map((d, i) => `<div class="cb-drawer" data-container="${d.id}" tabindex="0" role="button" style="top:${drawerY(i) - CAB.y}px;height:${h}px;--dh:${h}px">
-        <button type="button" class="cb-drawer__label" data-rename="${d.id}" title="이름표 바꾸기"><span></span><small></small></button>
+        <button type="button" class="cb-drawer__label" data-rename="${d.id}" title="이름표 바꾸기"><span></span><small class="cb-drawer__count"></small></button>
         <div class="cb-drawer__pull"></div>
       </div>`).join("");
   }
@@ -157,11 +156,7 @@ function pulse(container) {
 
 /* ───────── 누르기: 서랍 열기·이름표 ───────── */
 
-/** 스탠드: 눌러서 켜고 끈다 (모두에게 같이) */
-const toggleLamp = () => saveConfig({ lampOff: !board.item("board-config")?.lampOff });
-
 function pointerDown(ev) {
-  if (ev.target.closest(".cb-lamp")) { ev.preventDefault(); toggleLamp(); return true; }
   const tool = ev.target.closest(".cb-cabinet__tools button");
   if (tool) {
     ev.preventDefault();
@@ -259,13 +254,13 @@ function openContainer(id) {
       </header>
       <div class="cb-tray__box">${isPile ? "" : `<div class="cb-cabtop" aria-hidden="true"></div>`}<div class="cb-tray__inner"><div class="cb-tray__files"></div></div>${isPile ? "" : `<div class="cb-lip" aria-hidden="true"><i></i></div>`}</div>
       <p class="cb-tray__hint">${isPile
-        ? "책상에 눕혀 쌓은 서류철이에요. 누르면 펼치고, 창 밖으로 끌어 놓으면 보드에 꺼내 붙여요."
-        : "서랍을 아래로 끌거나 휠을 아래로 굴리면 열리고, 위로 올리면 닫혀요. 파일을 누르면 펼치고, 창 밖으로 끌어 놓으면 보드에 꺼내 붙여요. 이름표를 꾹 누르면 자리를 옮겨요. Esc로 닫아요."}</p>
+        ? "책상에 눕혀 쌓은 서류철이에요. 누르면 펼치고, 창 안에서 끌면 순서를 바꾸고, 창 밖으로 끌어 놓으면 보드에 꺼내 붙여요."
+        : "휠을 굴리거나 바탕을 위아래로 끌면 서랍이 열리고 닫혀요(창 밖에서도 돼요). 파일을 누르면 펼치고, 창 안에서 끌면 순서를 바꾸고, 창 밖으로 끌어 놓으면 보드에 꺼내 붙여요. 이름표를 꾹 누르면 자리를 옮겨요. Esc로 닫아요."}</p>
     </div>`;
   root.append(el);
   fillContainer();
   requestAnimationFrame(() => el.classList.add("is-open"));
-  el.addEventListener("pointerdown", ev => { if (ev.target === el) closeContainer(); });
+  el.addEventListener("pointerdown", ev => { if (ev.target === el && isPile) closeContainer(); });
   el.querySelector("[data-close]").addEventListener("click", closeContainer);
   el.querySelector("[data-rename]")?.addEventListener("click", () => rename(id));
   const files = el.querySelector(".cb-tray__files");
@@ -334,7 +329,22 @@ function setupPull(el) {
     if (!smooth) kick(pull - prev);
   };
   el._pull = apply;
-  box.addEventListener("wheel", ev => { ev.preventDefault(); apply(pull + ev.deltaY * 0.8); }, { passive: false });
+  // 휠: 커서가 서랍 창 밖(어두운 바탕)에 있어도 서랍이 열리고 닫힌다. 펼친 파일철이 떠 있으면 건드리지 않는다
+  el.addEventListener("wheel", ev => {
+    if (el.querySelector(".cb-open") || ev.target.closest?.(".cb-modal")) return;
+    ev.preventDefault();
+    apply(pull + ev.deltaY * 0.8);
+  }, { passive: false });
+  // 바탕을 잡고 끌어도 서랍을 여닫는다. 거의 안 움직이고 놓으면 지금처럼 창을 닫는다
+  el.addEventListener("pointerdown", ev => {
+    if (ev.target !== el || ev.button !== 0) return;
+    ev.stopImmediatePropagation();
+    const y0 = ev.clientY, x0 = ev.clientX, p0 = pull;
+    let moved = false;
+    const move = e => { if (!moved && Math.hypot(e.clientX - x0, e.clientY - y0) < 6) return; moved = true; apply(p0 + (e.clientY - y0) * 1.3); };
+    const up = () => { w.removeEventListener("pointermove", move); w.removeEventListener("pointerup", up); if (!moved) closeContainer(); };
+    w.addEventListener("pointermove", move); w.addEventListener("pointerup", up);
+  });
   // 손잡이(앞판)나 서랍 안 빈 곳을 잡고 아래로 끌면 열리고, 위로 올리면 닫힌다
   box.addEventListener("pointerdown", ev => {
     if (ev.button !== 0 || ev.target.closest(".cb-file")) return;
@@ -431,11 +441,12 @@ function dragOut(overlay, ev) {
       ghost.innerHTML = `<div class="cb-card type-${c.type}" style="width:${wd}px;--rot:-3deg">${board.cardHTML(c)}</div>`;
       board.root.append(ghost);
       btn.classList.add("is-dragging-out");
-      overlay.classList.add("is-dragout");
     }
     const hr = board.root.getBoundingClientRect();
     ghost.style.transform = `translate(${e.clientX - hr.left - 40}px, ${e.clientY - hr.top - 24}px) scale(0.55)`;
     ghost.classList.toggle("is-out", outside(e));
+    overlay.classList.toggle("is-dragout", outside(e));
+    markSlot(overlay, outside(e) ? null : e, btn);
   };
   const up = e => {
     w.removeEventListener("pointermove", move);
@@ -445,9 +456,11 @@ function dragOut(overlay, ev) {
     btn.dataset.moved = "1";
     setTimeout(() => delete btn.dataset.moved, 300);
     ghost.remove();
+    markSlot(overlay, null);
     btn.classList.remove("is-dragging-out");
     overlay.classList.remove("is-dragout");
-    if (e.type === "pointercancel" || !outside(e)) return;
+    if (e.type === "pointercancel") return;
+    if (!outside(e)) return reorder(overlay, c, e);
     const p = board.toStage(e.clientX - 40, e.clientY - 20);
     board.save({ id: c.id, in: null, outAt: Date.now(), x: Math.round(p.x), y: Math.round(p.y) });
     if (!inside(openId).filter(k => k.id !== c.id).length) closeContainer();
@@ -455,6 +468,36 @@ function dragOut(overlay, ev) {
   w.addEventListener("pointermove", move);
   w.addEventListener("pointerup", up);
   w.addEventListener("pointercancel", up);
+}
+
+/* ───────── 창 안에서 끌어 놓으면 파일철 순서 바꾸기 ───────── */
+
+/** 화면에서 위→아래 순서로 본 파일철과, 커서가 들어갈 자리(그 앞 칸 번호) */
+function slotAt(overlay, e, btn) {
+  const files = [...overlay.querySelectorAll(".cb-tray__files .cb-file")].filter(b => b !== btn)
+    .map(b => ({ b, r: b.getBoundingClientRect() })).sort((a, b) => a.r.top - b.r.top);
+  let at = files.findIndex(f => e.clientY < f.r.top + f.r.height / 2);
+  if (at < 0) at = files.length;
+  return { files, at };
+}
+function markSlot(overlay, e, btn) {
+  overlay.querySelectorAll(".cb-file.is-slot-before, .cb-file.is-slot-after").forEach(b => b.classList.remove("is-slot-before", "is-slot-after"));
+  if (!e) return;
+  const { files, at } = slotAt(overlay, e, btn);
+  if (files[at]) files[at].b.classList.add("is-slot-before");
+  else files.at(-1)?.b.classList.add("is-slot-after");
+}
+function reorder(overlay, c, e) {
+  const btn = overlay.querySelector(`.cb-file[data-card="${c.id}"]`);
+  const { files, at } = slotAt(overlay, e, btn);
+  const seen = files.map(f => f.b.dataset.card);
+  seen.splice(at, 0, c.id);
+  // 서랍은 아래(앞)부터 쌓여 보이므로 저장 순서는 화면 순서의 반대
+  const order = openId === "desk" ? seen : seen.reverse();
+  const list = inside(openId);
+  if (order.every((id, i) => list[i]?.id === id)) return;
+  const base = Math.min(...list.map(k => k.inAt ?? 0)) || Date.now() - order.length;
+  board.batch(order.map((id, i) => ({ op: "upsert", item: { id, inAt: base + i } })));
 }
 
 /** 마우스 쪽 파일이 들리고 주변 파일이 조금씩 비켜 선다 */
@@ -522,7 +565,7 @@ function showFolder(c) {
       <div class="cb-open__page"></div>
       <div class="cb-open__desk"><div class="cb-open__canvas" style="width:${SHEET_DESK.w}px;height:${SHEET_DESK.h}px"></div></div>
     </div>
-    <p class="cb-open__hint">${can ? "끌어서 옮기고 오른쪽 아래 모서리로 크기를 바꿔요. 두 번 누르면 고칠 수 있어요." : "보기만 할 수 있어요."}</p>
+    <p class="cb-open__hint">${can ? "끌어서 옮기고, 왼쪽·오른쪽·아래 가장자리를 끌어 크기를 바꿔요. 두 번 누르면 고치고, ✕로 버려요." : "보기만 할 수 있어요."}</p>
     <div class="cb-open__actions">
       <button type="button" data-out class="is-primary"><i class="fa-solid fa-thumbtack"></i> 보드에 꺼내 붙이기</button>
       ${can ? `<button type="button" data-sheet><i class="fa-solid fa-file-circle-plus"></i> 종이 추가</button>
@@ -564,22 +607,24 @@ function paintDesk(el, can) {
   const c = board.item(el.dataset.card);
   const canvas = el.querySelector(".cb-open__canvas");
   if (!c || !canvas || el._drag) return;
-  const stamp = JSON.stringify([c.type, c.title, c.body, c.color, c.img, c.fields, c.form, c.w, c.back, c.flipped, c.folder?.mx, c.folder?.my, c.sheets]);
+  const stamp = JSON.stringify([c.type, c.title, c.body, c.color, c.img, c.fields, c.form, c.w, c.h, c.back, c.flipped, c.folder?.mx, c.folder?.my, c.sheets]);
   if (canvas.dataset.stamp === stamp) return;
   canvas.dataset.stamp = stamp;
   const m = mainAt(c);
-  const tools = (sheet) => can ? `<span class="cb-sheetitem__tools">
+  const isNote = sheet => sheet || c.type === "note";
+  const tools = sheet => can ? `<span class="cb-sheetitem__tools">
       <button type="button" data-edit title="고치기" aria-label="고치기"><i class="fa-solid fa-pen"></i></button>
-      ${sheet ? `<button type="button" data-drop title="이 종이 버리기" aria-label="이 종이 버리기"><i class="fa-solid fa-xmark"></i></button>` : ""}
-    </span><span class="cb-sheetitem__grip" data-grip title="크기 바꾸기"></span>` : "";
+      ${sheet || board.canDelete(c) ? `<button type="button" data-drop title="${sheet ? "이 종이 버리기" : "이 메모 버리기"}" aria-label="${sheet ? "이 종이 버리기" : "이 메모 버리기"}"><i class="fa-solid fa-xmark"></i></button>` : ""}
+    </span><span class="cb-sheetitem__edge is-l" data-edge="l"></span><span class="cb-sheetitem__edge is-r" data-edge="r"></span>${isNote(sheet)
+      ? `<span class="cb-sheetitem__edge is-b" data-edge="b"></span><span class="cb-sheetitem__edge is-bl" data-edge="lb"></span><span class="cb-sheetitem__edge is-br" data-edge="rb"></span>` : ""}` : "";
   canvas.innerHTML = sheetsOf(c).map((s, i) => `<div class="cb-sheetitem" data-sheet="${esc(s.id)}" tabindex="0" role="button" aria-label="덧붙인 종이: ${esc(s.title || "")}"
-      style="left:${s.x}px;top:${s.y}px;width:${s.w}px;z-index:${i + 1};--rot:${s.rot ?? 0}deg">${sheetHTML(s)}${tools(true)}</div>`).join("")
+      style="left:${s.x}px;top:${s.y}px;width:${s.w}px;z-index:${i + 1};--rot:${s.rot ?? 0}deg">${board.noteHTML({ ...s, color: s.color || "#F4EBDD" }, s.w)}${tools(true)}</div>`).join("")
     + `<div class="cb-sheetitem is-main type-${c.type} ${c.flipped ? "is-flipped" : ""}" data-main tabindex="0" role="button" aria-label="본문: ${esc(c.title || TYPE_LABEL[c.type])}"
-      style="left:${m.x}px;top:${m.y}px;width:${c.w || 260}px;z-index:${sheetsOf(c).length + 2}">${board.cardHTML(c)}${tools(false)}</div>`;
+      style="left:${m.x}px;top:${m.y}px;width:${cardW(c)}px;z-index:${sheetsOf(c).length + 2}">${board.cardHTML(c)}${tools(false)}</div>`;
+  board.fitNotes(canvas);
 }
+const cardW = c => c.w || ({ note: 220, doc: 300, image: 260, map: 420, handout: 220 })[c.type] || 220;
 
-const sheetHTML = s => `<div class="cb-paper cb-note" style="--paper:${esc(s.color || "#F4EBDD")}">
-    ${s.title ? `<h4>${esc(s.title)}</h4>` : ""}<p>${esc(s.body || "").replace(/\n/g, "<br>")}</p></div>`;
 
 function bindDesk(el) {
   const canvas = el.querySelector(".cb-open__canvas");
@@ -595,17 +640,23 @@ function bindDesk(el) {
   canvas.addEventListener("click", ev => {
     const it = ev.target.closest(".cb-sheetitem");
     if (!it) return;
+    if (ev.target.closest("[data-note-page]")) { turnNote(ev.target.closest("[data-note-page]")); return; }
     if (ev.target.closest("[data-edit]")) editItem(card(), it);
     else if (ev.target.closest("[data-drop]")) {
       const c = card();
-      board.save({ id: c.id, sheets: sheetsOf(c).filter(s => s.id !== it.dataset.sheet) });
+      if (it.dataset.main != null) dropMain(el, c);
+      else board.save({ id: c.id, sheets: sheetsOf(c).filter(s => s.id !== it.dataset.sheet) });
     }
   });
   canvas.addEventListener("pointerdown", ev => {
     const it = ev.target.closest(".cb-sheetitem");
     if (!it || ev.button !== 0 || ev.target.closest("button")) return;
     ev.preventDefault();
-    const grip = !!ev.target.closest("[data-grip]");
+    const edge = ev.target.closest("[data-edge]")?.dataset.edge ?? "";
+    const grip = !!edge;
+    const pad = it.querySelector(":scope > .cb-notepad"), note = pad?.querySelector(".cb-note");
+    const h0 = note?.offsetHeight ?? 0;
+    let h = null;
     const k = Number(canvas.dataset.k) || 1;
     const sx = ev.clientX, sy = ev.clientY;
     const x0 = parseFloat(it.style.left), y0 = parseFloat(it.style.top), w0 = parseFloat(it.style.width);
@@ -619,8 +670,19 @@ function bindDesk(el) {
       const dx = (e.clientX - sx) / k, dy = (e.clientY - sy) / k;
       if (!moved && Math.hypot(dx, dy) < 3) return;
       moved = true;
-      if (grip) it.style.width = `${Math.round(Math.max(SHEET_W[0], Math.min(SHEET_W[1], w0 + dx)))}px`;
-      else {
+      if (grip) {
+        let w = w0, x = x0;
+        if (edge.includes("r")) w = Math.round(Math.max(SHEET_W[0], Math.min(SHEET_W[1], w0 + dx)));
+        if (edge.includes("l")) { w = Math.round(Math.max(SHEET_W[0], Math.min(SHEET_W[1], w0 - dx))); x = x0 + (w0 - w); }
+        if (edge.includes("b") && note) {
+          h = Math.round(Math.max(120, Math.min(SHEET_DESK.h - 20, h0 + dy)));
+          note.classList.add("has-h");
+          pad.style.setProperty("--nh", `${h}px`);
+        }
+        it.style.width = `${w}px`;
+        it.style.left = `${x}px`;
+        if (pad) board.fitNotes(it);
+      } else {
         it.style.left = `${Math.round(Math.max(-w0 * 0.6, Math.min(SHEET_DESK.w - w0 * 0.4, x0 + dx)))}px`;
         it.style.top = `${Math.round(Math.max(-20, Math.min(SHEET_DESK.h - 40, y0 + dy)))}px`;
       }
@@ -634,12 +696,12 @@ function bindDesk(el) {
       const c = card();
       if (!moved || !c) { it.style.zIndex = z0; return; }
       const x = parseFloat(it.style.left), y = parseFloat(it.style.top), w = parseFloat(it.style.width);
-      if (it.dataset.main != null) board.save(grip ? { id: c.id, w } : { id: c.id, folder: { ...(c.folder ?? {}), mx: x, my: y } });
+      if (it.dataset.main != null) board.save({ id: c.id, ...(grip ? { w, ...(h ? { h } : {}) } : {}), folder: { ...(c.folder ?? {}), mx: x, my: y } });
       else {
         // 옮긴 종이는 맨 위 장으로 올린다
         const list = sheetsOf(c);
         const s = list.find(q => q.id === it.dataset.sheet);
-        if (s) board.save({ id: c.id, sheets: [...list.filter(q => q !== s), { ...s, x, y, w }] });
+        if (s) board.save({ id: c.id, sheets: [...list.filter(q => q !== s), { ...s, x, y, w, ...(h ? { h } : {}) }] });
       }
     };
     board.win().addEventListener("pointermove", move);
@@ -673,11 +735,38 @@ async function addSheet(id) {
   const m = mainAt(c);
   const n = list.length;
   const left = m.x > SHEET_DESK.w / 2 - 60;
-  const s = { id: board.newId?.() ?? `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, ...v, w: 220,
+  const s = { id: `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, ...v, w: 220, at: Date.now(),
     x: Math.round(left ? 50 + (n % 3) * 70 + Math.random() * 30 : SHEET_DESK.w / 2 + 40 + (n % 3) * 60),
     y: Math.round(30 + (n % 4) * 55 + Math.random() * 25),
     rot: Math.round((Math.random() * 8 - 4) * 10) / 10 };
   board.save({ id: c.id, sheets: [...sheetsOf(board.item(id) ?? c), s] });
+}
+
+const turnNote = btn => {
+  const pad = btn.closest(".cb-notepad");
+  if (!pad) return;
+  pad.dataset.page = String((Number(pad.dataset.page) || 0) + 1);
+  board.fitNotes(pad.parentElement);
+};
+
+/** 본문(맨 처음 메모)을 버린다: 덧붙인 종이가 남아 있으면 가장 최근에 만든 종이가 새 본문이 되고, 하나도 없으면 파일철째 사라진다 */
+async function dropMain(el, c) {
+  if (!c || !board.canDelete(c)) return;
+  const list = sheetsOf(c);
+  if (!list.length) {
+    const ok = await board.modal({ title: "파일 버리기", icon: "fa-solid fa-trash", submit: "버리기",
+      extra: `<p class="cb-modal__hint">안에 남은 메모가 없어서 파일철째 사라져요. Ctrl+Z로 되돌릴 수 있어요.</p>` });
+    if (!ok) return;
+    const was = c.in;
+    closeFolder(el, true);
+    await board.remove(c.id);
+    if (openId === was && !inside(was).length) setTimeout(closeContainer, 350);
+    return;
+  }
+  const newest = list.reduce((a, b, i) => (b.at ?? i) >= (a.at ?? list.indexOf(a)) ? b : a);
+  board.save({ id: c.id, type: "note", title: newest.title ?? "", body: newest.body ?? "", color: newest.color ?? null,
+    w: newest.w ?? 220, h: newest.h ?? null, img: null, fields: null, form: null, uuid: null, back: null, flipped: false,
+    sheets: list.filter(s => s !== newest), folder: { ...(c.folder ?? {}), mx: newest.x, my: newest.y } });
 }
 
 function closeFolder(el, taken = false) {
@@ -722,7 +811,6 @@ registerBoardPart({
   render: stage => { renderFurniture(stage); fillContainer(); board.root?.querySelector(".cb-open.is-shown")?._paint?.(); },
   dropTest, highlight, drop, slotPoint, pulse, pointerDown, cardMenu, onCardMenu,
   activate: t => {
-    if (t.closest?.(".cb-lamp")) { toggleLamp(); return true; }
     const el = t.closest?.(".cb-drawer, .cb-pile");
     if (!el || t.closest(".cb-drawer__label")) return false;
     openContainer(el.dataset.container);

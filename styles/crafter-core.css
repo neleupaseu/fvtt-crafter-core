@@ -1218,3 +1218,17 @@ html.crafter-reduce-motion .crafter-recap__para { animation: crafter-credit-fade
 .crafter-scenedef__group input { margin: 3px 0 0; }
 .crafter-scenedef__group span { display: flex; flex-direction: column; }
 .crafter-scenedef__group small { color: var(--crafter-text-muted); font-size: 12px; }
+
+/* ═════════════ 설명 상자 (마우스를 올리면 뜨는 말풍선) ═════════════
+ * scripts/ui/tip.mjs가 title 대신 띄운다. 테마 토큰을 따른다. */
+.crafter-tip {
+  position: fixed; z-index: 100000; max-width: 300px; padding: 7px 11px; pointer-events: none;
+  border: 1px solid var(--crafter-border); border-left: 3px solid var(--crafter-accent); border-radius: var(--crafter-radius-sm, 6px);
+  background: color-mix(in srgb, var(--crafter-surface) 96%, transparent); color: var(--crafter-text);
+  font: 500 13px/1.45 var(--crafter-font); letter-spacing: -0.01em; word-break: keep-all; overflow-wrap: anywhere;
+  box-shadow: var(--crafter-shadow-lg, 0 8px 24px rgb(0 0 0 / 40%));
+  opacity: 0; transform: translateY(-3px); transition: opacity 0.14s ease-out, transform 0.14s ease-out; visibility: hidden;
+}
+.crafter-tip.is-shown { opacity: 1; transform: none; visibility: visible; }
+html.crafter-reduce-motion .crafter-tip { transition: none; }
+@media (prefers-reduced-motion: reduce) { .crafter-tip { transition: none; } }

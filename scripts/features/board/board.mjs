@@ -1,3 +1,4 @@
+import { installTips, removeTips } from "../../ui/tip.mjs";
 import { colorName } from "../../ui/string-art.mjs";
 import { MODULE_ID } from "../../constants.mjs";
 import { isEnabled } from "../registry.mjs";
@@ -75,7 +76,7 @@ export const board = {
   doc: () => root?.ownerDocument ?? document, win: () => root?.ownerDocument?.defaultView ?? window,
   resetPos: id => { overrides.delete(id); scheduleRender(); },
   onOptions: fn => artHooks.push(fn),
-  canDelete, cardHTML: c => cardHTML(c), editCard: c => editCard(c), live: (p, f) => live(p, f), onLive: fn => liveHandlers.push(fn), save
+  canDelete, cardHTML: c => cardHTML(c), editCard: c => editCard(c), noteHTML: (n, w) => noteHTML(n, w), fitNotes: scope => fitNotes(scope), live: (p, f) => live(p, f), onLive: fn => liveHandlers.push(fn), save
 };
 const liveHandlers = [];
 const artHooks = [];   // 기능 옵션(그림 모드)이 바뀌면 부르는 함수들
@@ -331,8 +332,46 @@ function sheetsHTML(c) {
     const rot = clamp((s.rot ?? 0) * 1.4 + jitter(s.id, 3) * 7, -9, 9);
     const sw = clamp(s.w || 220, w * 0.7, w * 1.15);
     return `<div class="cb-sheet" style="left:${((w - sw) / 2 + dx).toFixed(1)}px;top:${dy.toFixed(1)}px;width:${sw.toFixed(0)}px;--srot:${rot.toFixed(1)}deg;z-index:${i}">
-      <div class="cb-paper cb-note" style="--paper:${esc(s.color || "#F4EBDD")}">${s.title ? `<h4>${esc(s.title)}</h4>` : ""}<p>${esc(s.body || "").replace(/\n/g, "<br>")}</p></div></div>`;
+      ${noteHTML({ ...s, color: s.color || "#F4EBDD" }, sw)}</div>`;
   }).join("")}</div>`;
+}
+
+/** 메모지: 글이 길면 무한정 늘어나지 않고 여러 장(최대 4장) 겹친 모습이 된다. 아래 단추로 장을 넘겨 읽는다.
+ *  h가 있으면 그 높이로 고정, 없으면 너비에 비례한 높이까지만 자란다. */
+function noteHTML(n, w = 220) {
+  return `<div class="cb-notepad" style="--paper:${esc(n.color || PAPER_COLORS[0])};--nh:${n.h || Math.round(w * 1.25)}px">
+    <i class="cb-notepad__under" data-u="3"></i><i class="cb-notepad__under" data-u="2"></i><i class="cb-notepad__under" data-u="1"></i>
+    <div class="cb-paper cb-note ${n.h ? "has-h" : ""}"><div class="cb-note__text"><div class="cb-note__flow">${n.title ? `<h4>${esc(n.title)}</h4>` : ""}<p>${nl(n.body ?? "")}</p></div></div></div>
+    <button type="button" class="cb-note__page" data-note-page hidden title="다음 장 보기" aria-label="다음 장 보기"></button></div>`;
+}
+const NOTE_PAGES = 4;
+/** 메모지 쪽 나누기: 줄 단위로 끊어 장마다 보여 줄 자리를 정한다 */
+function fitNote(pad, page = Number(pad.dataset.page) || 0) {
+  const note = pad.querySelector(".cb-note"), text = note?.querySelector(".cb-note__text"), flow = text?.firstElementChild;
+  if (!flow || !pad.isConnected) return;
+  note.style.height = ""; text.style.height = ""; text.style.flex = ""; flow.style.transform = "";
+  const btn = pad.querySelector("[data-note-page]");
+  const avail = text.clientHeight, total = flow.scrollHeight;
+  if (!avail || total <= avail + 2) { pad.dataset.pages = "1"; pad.dataset.page = "0"; if (btn) btn.hidden = true; return; }
+  const p = flow.querySelector("p");
+  const lh = parseFloat((p.ownerDocument.defaultView ?? window).getComputedStyle(p).lineHeight) || 23;
+  const titleH = p.offsetTop;
+  const first = Math.max(1, Math.floor((avail - titleH) / lh)), rest = Math.max(1, Math.floor(avail / lh));
+  const pages = Math.min(NOTE_PAGES, 1 + Math.ceil(Math.max(1, total - titleH - first * lh - 1) / (rest * lh)));
+  page = ((page % pages) + pages) % pages;
+  note.style.height = `${note.offsetHeight}px`;
+  const off = page === 0 ? 0 : titleH + first * lh + (page - 1) * rest * lh;
+  text.style.flex = "none";
+  text.style.height = `${page === 0 ? titleH + first * lh : rest * lh}px`;
+  flow.style.transform = `translateY(${-off}px)`;
+  pad.dataset.pages = String(pages);
+  pad.dataset.page = String(page);
+  if (btn) { btn.hidden = false; btn.innerHTML = `${page + 1} / ${pages} <i class="fa-solid fa-caret-right"></i>`; }
+}
+const fitNotes = scope => scope?.querySelectorAll(".cb-notepad").forEach(pad => fitNote(pad));
+function turnPage(btn) {
+  const pad = btn.closest(".cb-notepad");
+  if (pad) fitNote(pad, (Number(pad.dataset.page) || 0) + 1);
 }
 
 /** 뒤집을 수 있는 카드(사진·지도·핸드아웃·서류): 뒷면에 메모 */
@@ -370,9 +409,46 @@ function frontHTML(c) {
         ${c.uuid ? `<button type="button" class="cb-handout__open" data-open-doc><i class="fa-solid fa-up-right-from-square"></i> 열기</button>` : ""}
       </div>`;
     default:
-      return `<div class="cb-paper cb-note" style="--paper:${esc(c.color || PAPER_COLORS[0])}">
-        <h4>${title}</h4><p>${nl(c.body)}</p></div>`;
+      return noteHTML({ title: c.title || TYPE_LABEL.note, body: c.body, color: c.color, h: c.h }, c.w || SIZE.note);
   }
+}
+
+/** 좌·우·아래 가장자리를 끌어 크기를 바꾼다 (윗부분은 압정·옮기기 자리라 뺀다). 높이는 메모지만 */
+const edgesHTML = c => `<span class="cb-edge is-l" data-edge="l" aria-hidden="true"></span><span class="cb-edge is-r" data-edge="r" aria-hidden="true"></span>${c.type === "note"
+  ? `<span class="cb-edge is-b" data-edge="b" aria-hidden="true"></span><span class="cb-edge is-bl" data-edge="lb" aria-hidden="true"></span><span class="cb-edge is-br" data-edge="rb" aria-hidden="true"></span>` : ""}`;
+const CARD_W = [120, 640], NOTE_H = [120, 900];
+function startResize(ev, id, edge) {
+  const c = board.item(id);
+  const el = root.querySelector(`.cb-card[data-id="${id}"]`);
+  if (!c || !el) return;
+  ev.preventDefault();
+  if (!mayEdit(c)) return warnLocked();
+  const s0 = toStage(ev.clientX, ev.clientY), p0 = pos(c);
+  const w0 = c.w || SIZE[c.type] || 220;
+  const pad = el.querySelector(":scope > .cb-notepad"), note = pad?.querySelector(".cb-note");
+  const h0 = note?.offsetHeight ?? 0;
+  let w = w0, h = null, x = p0.x, moved = false;
+  el.classList.add("is-resizing");
+  track(ev, e => {
+    const p = toStage(e.clientX, e.clientY);
+    const dx = p.x - s0.x, dy = p.y - s0.y;
+    if (!moved && Math.hypot(dx, dy) * view.s < 3) return;
+    moved = true;
+    if (edge.includes("l")) { w = Math.round(Math.max(CARD_W[0], Math.min(CARD_W[1], w0 - dx))); x = p0.x + (w0 - w); }
+    if (edge.includes("r")) w = Math.round(Math.max(CARD_W[0], Math.min(CARD_W[1], w0 + dx)));
+    if (edge.includes("b") && note) {
+      h = Math.round(Math.max(NOTE_H[0], Math.min(NOTE_H[1], h0 + dy)));
+      note.classList.add("has-h");
+      pad.style.setProperty("--nh", `${h}px`);
+    }
+    el.style.width = `${w}px`;
+    el.style.left = `${x}px`;
+    if (pad) fitNote(pad);
+  }, () => {
+    el.classList.remove("is-resizing");
+    if (!moved) return;
+    save({ id, w, x: Math.round(x), ...(h ? { h } : {}) });
+  });
 }
 
 /** 카드 위 압정 상자 위치(무대 좌표)와 실이 감기는 점 */
@@ -424,7 +500,7 @@ function render() {
   for (const c of cards) {
     seen.add(c.id);
     let el = cardEls.get(c.id);
-    const stamp = JSON.stringify([c.type, c.title, c.body, c.color, c.img, c.fields, c.form, c.w, c.uuid, c.back, c.sheets, c.folder?.mx, c.folder?.my]);
+    const stamp = JSON.stringify([c.type, c.title, c.body, c.color, c.img, c.fields, c.form, c.w, c.h, c.uuid, c.back, c.sheets, c.folder?.mx, c.folder?.my]);
     if (!el) {
       el = root.ownerDocument.createElement("div");
       el.className = `cb-card type-${c.type}`;
@@ -437,7 +513,9 @@ function render() {
       else if (now - (c.outAt ?? 0) < 4000) el.classList.add("is-placing");
     }
     if (el.dataset.stamp !== stamp) {
-      el.innerHTML = sheetsHTML(c) + cardHTML(c); el.dataset.stamp = stamp;
+      el.innerHTML = sheetsHTML(c) + cardHTML(c) + edgesHTML(c); el.dataset.stamp = stamp;
+      const pad = el.querySelector(":scope > .cb-notepad");
+      if (pad) fitNote(pad);
       el.setAttribute("aria-label", `${TYPE_LABEL[c.type] ?? "카드"}: ${c.title || ""} · Enter 고치기, 화살표 옮기기, 메뉴 키 메뉴`);
     }
     const p = pos(c);
@@ -979,6 +1057,9 @@ function onPointerDown(ev) {
   for (const p of parts) if (p.capturePointer?.(ev, board)) return;
   if (t.closest("[data-open-doc]")) return openDoc(t.closest(".cb-card")?.dataset.id);
   if (t.closest("[data-flip]")) { const c = board.item(t.closest(".cb-card")?.dataset.id); if (c) flipCard(c); return; }
+  if (t.closest("[data-note-page]")) { turnPage(t.closest("[data-note-page]")); return; }
+  const edge = t.closest(".cb-card > .cb-edge");
+  if (edge && ev.button === 0) return startResize(ev, edge.closest(".cb-card").dataset.id, edge.dataset.edge);
   const tagEl = t.closest(".cb-tag");
   if (tagEl && ev.button === 0) return startTag(ev, tagEl.dataset.tag);
   const pin = t.closest(".cb-pin");
@@ -1333,9 +1414,12 @@ export function openBoard() {
   win = floatingWindow({
     id: WIN_ID, title: "수사 보드", icon: "fa-solid fa-thumbtack", className: "crafter-board-window",
     x: 10, y: 10, w: Math.max(640, right - 20), h: Math.max(420, window.innerHeight - 20),
-    onClose: () => { closeTutorial(); selected.clear(); live({ op: "bye" }, true); parts.forEach(p => p.onClose?.()); root = null; win = null; }
+    onClose: () => { removeTips(root); closeTutorial(); selected.clear(); live({ op: "bye" }, true); parts.forEach(p => p.onClose?.()); root = null; win = null; }
   });
   root = win.el;
+  installTips(root);
+  // 손글씨 글꼴이 늦게 오면 메모지 쪽 나누기를 다시 한다
+  root.ownerDocument.fonts?.ready?.then(() => root && fitNotes(root));
   root.classList.add("is-entering");
   setTimeout(() => root?.classList.remove("is-entering"), 600);
   win.body.innerHTML = `<div class="crafter-board">
