@@ -439,9 +439,34 @@
 .cb-open.style-clear .cb-open__cover::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 18px; border-radius: 8px 0 0 8px; background: linear-gradient(90deg, color-mix(in srgb, var(--fc) 60%, #fff), var(--fc), color-mix(in srgb, var(--fc) 60%, #000)); }
 .cb-open.style-clear .cb-open__page { background: linear-gradient(80deg, rgb(255 255 255 / 25%), rgb(230 240 255 / 15%)); border: 1px solid rgb(255 255 255 / 45%); }
 .cb-open.style-kraft .cb-open__cover, .cb-open.style-kraft .cb-open__page { background-image: repeating-linear-gradient(90deg, transparent 0 7px, rgb(0 0 0 / 5%) 7px 8px, transparent 8px 19px, rgb(255 255 255 / 6%) 19px 20px), linear-gradient(100deg, color-mix(in srgb, var(--fc) 92%, #fff), color-mix(in srgb, var(--fc) 88%, #000)); }
-.cb-open.style-bundle .cb-open__folder { grid-template-columns: 1fr; width: min(460px, 92%); }
+.cb-open.style-bundle .cb-open__folder { grid-template-columns: 1fr; }
 .cb-open.style-bundle .cb-open__cover { display: none; }
 .cb-open.style-bundle .cb-open__page { border-radius: 4px; background: color-mix(in srgb, var(--fc) 92%, #000); }
+/* 펼친 파일철 위 책상: 양쪽 면 전체를 쓴다 */
+.cb-open__folder { position: relative; }
+.cb-open__desk { position: absolute; inset: 0; z-index: 2; overflow: hidden; opacity: 0; transition: opacity 0.25s 0.45s; }
+.cb-open.is-shown .cb-open__desk { opacity: 1; }
+.cb-open__canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.cb-sheetitem { position: absolute; transform: rotate(var(--rot, 0deg)); transform-origin: 50% 0; cursor: grab; touch-action: none;
+  filter: drop-shadow(0 3px 4px rgb(0 0 0 / 32%)) drop-shadow(0 8px 12px rgb(0 0 0 / 18%)); transition: filter 0.15s; }
+.cb-sheetitem.is-main { --rot: 0deg; }
+.cb-sheetitem:hover, .cb-sheetitem:focus-visible { filter: drop-shadow(0 6px 8px rgb(0 0 0 / 38%)) drop-shadow(0 14px 18px rgb(0 0 0 / 22%)); }
+.cb-sheetitem:focus-visible { outline: 3px solid var(--crafter-accent); outline-offset: 4px; }
+.cb-sheetitem.is-dragging { cursor: grabbing; transform: rotate(calc(var(--rot, 0deg) * 0.5)) scale(1.02); }
+.cb-sheetitem .cb-handout__open, .cb-sheetitem .cb-card__flip { pointer-events: none; }
+.cb-sheetitem.is-flipped .cb-flip { transform: perspective(1100px) rotateY(180deg); }
+.cb-sheetitem__tools { position: absolute; top: -14px; right: -10px; display: flex; gap: 4px; opacity: 0; transition: opacity 0.15s; }
+.cb-sheetitem:hover .cb-sheetitem__tools, .cb-sheetitem:focus-within .cb-sheetitem__tools { opacity: 1; }
+.cb-sheetitem__tools button { width: 30px; height: 30px; padding: 0; border-radius: 50%; font-size: 13px; box-shadow: var(--crafter-shadow-sm); }
+.cb-sheetitem__grip { position: absolute; right: -6px; bottom: -6px; width: 22px; height: 22px; cursor: nwse-resize; border-radius: 4px;
+  background: linear-gradient(135deg, transparent 45%, var(--crafter-board-ink) 45% 55%, transparent 55% 65%, var(--crafter-board-ink) 65% 75%, transparent 75%);
+  opacity: 0.35; }
+.cb-sheetitem:hover .cb-sheetitem__grip { opacity: 0.8; }
+.cb-open__hint { margin: 0; padding: 4px 12px; border-radius: 6px; background: rgb(0 0 0 / 70%); color: #f2efe8; font: 13px var(--crafter-font); }
+/* 보드 위: 덧붙인 종이가 본문 뒤로 한 압정에 겹쳐 보인다 */
+.cb-sheets { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.cb-sheet { position: absolute; transform: rotate(var(--srot, 0deg)); transform-origin: 50% 8px; filter: drop-shadow(0 2px 3px rgb(0 0 0 / 28%)); }
+.cb-sheet .cb-note { min-height: 120px; }
 .cb-open__actions { display: flex; gap: 8px; }
 .cb-open__actions button { box-shadow: var(--crafter-shadow-sm); }
 
@@ -449,7 +474,6 @@
   .cb-tray__inner, .cb-open__cover, .cb-open__folder { transition: none !important; }
   .cb-card.is-stowing, .cb-file.is-pulled, .cb-drawer.is-taking { animation-duration: 0.01s !important; }
 }
-.cb-open.style-bundle .cb-open__folder { height: auto; max-height: 74%; }
 .cb-open.style-bundle .cb-open__page { min-height: 240px; }
 
 /* ═════════════ 타자기 ═════════════ */

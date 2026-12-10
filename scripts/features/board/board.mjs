@@ -75,7 +75,7 @@ export const board = {
   doc: () => root?.ownerDocument ?? document, win: () => root?.ownerDocument?.defaultView ?? window,
   resetPos: id => { overrides.delete(id); scheduleRender(); },
   onOptions: fn => artHooks.push(fn),
-  canDelete, cardHTML: c => cardHTML(c), live: (p, f) => live(p, f), onLive: fn => liveHandlers.push(fn), save
+  canDelete, cardHTML: c => cardHTML(c), editCard: c => editCard(c), live: (p, f) => live(p, f), onLive: fn => liveHandlers.push(fn), save
 };
 const liveHandlers = [];
 const artHooks = [];   // 기능 옵션(그림 모드)이 바뀌면 부르는 함수들
@@ -157,7 +157,7 @@ async function undo() {
 /* ───────── 숨긴 카드의 비밀 보관 ─────────
  * 월드 설정은 모든 접속자에게 전해지므로, 숨긴 카드의 내용(제목·본문·그림 등)은 GM만 볼 수 있는
  * 저널 문서(소유권 없음)의 플래그에 옮겨 둔다. 보드 저장소에는 위치·모양만 남는다. 공개하면 다시 합친다. */
-const SECRET_KEYS = ["title", "body", "back", "fields", "form", "img", "uuid"];
+const SECRET_KEYS = ["title", "body", "back", "fields", "form", "img", "uuid", "sheets"];
 const SECRET_NAME = "Crafter 수사 보드 비밀 (GM 전용 · 지우지 마세요)";
 const secretDoc = () => game.journal?.find(j => j.getFlag?.(MODULE_ID, "boardSecrets"));
 function secrets() { return (game.user.isGM && secretDoc()?.getFlag(MODULE_ID, "cards")) || {}; }
@@ -315,6 +315,26 @@ function zoomAt(clientX, clientY, factor) {
 const pos = c => overrides.get(c.id) ?? c;
 const nl = s => esc(s).replace(/\n/g, "<br>");
 
+/** 파일철에 덧붙인 종이: 보드에서는 본문 뒤로 한 압정에 겹쳐 보인다.
+ *  파일철 안에서 놓은 방향을 줄여 따르고, 장마다 조금씩 다르게 비틀어 딱딱한 계단처럼 보이지 않게 한다 */
+const jitter = (id, n) => { let h = 0; for (const ch of `${id}:${n}`) h = (h * 31 + ch.charCodeAt(0)) | 0; return ((h >>> 0) % 1000) / 1000 - 0.5; };
+function sheetsHTML(c) {
+  const list = Array.isArray(c.sheets) ? c.sheets.slice(-6) : [];
+  if (!list.length) return "";
+  const w = c.w || SIZE[c.type] || 220;
+  const mx = c.folder?.mx ?? 450 + Math.max(10, (450 - Math.min(w, 400)) / 2), my = c.folder?.my ?? 30;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  return `<div class="cb-sheets" aria-hidden="true">${list.map((s, i) => {
+    const depth = list.length - i;
+    const dx = clamp((s.x - mx) * 0.22 + jitter(s.id, 1) * 26, -w * 0.32, w * 0.32);
+    const dy = clamp((s.y - my) * 0.18 + depth * 7 + jitter(s.id, 2) * 14, -18, 70);
+    const rot = clamp((s.rot ?? 0) * 1.4 + jitter(s.id, 3) * 7, -9, 9);
+    const sw = clamp(s.w || 220, w * 0.7, w * 1.15);
+    return `<div class="cb-sheet" style="left:${((w - sw) / 2 + dx).toFixed(1)}px;top:${dy.toFixed(1)}px;width:${sw.toFixed(0)}px;--srot:${rot.toFixed(1)}deg;z-index:${i}">
+      <div class="cb-paper cb-note" style="--paper:${esc(s.color || "#F4EBDD")}">${s.title ? `<h4>${esc(s.title)}</h4>` : ""}<p>${esc(s.body || "").replace(/\n/g, "<br>")}</p></div></div>`;
+  }).join("")}</div>`;
+}
+
 /** 뒤집을 수 있는 카드(사진·지도·핸드아웃·서류): 뒷면에 메모 */
 const FLIPPABLE = new Set(["image", "map", "handout", "doc"]);
 function cardHTML(c) {
@@ -404,7 +424,7 @@ function render() {
   for (const c of cards) {
     seen.add(c.id);
     let el = cardEls.get(c.id);
-    const stamp = JSON.stringify([c.type, c.title, c.body, c.color, c.img, c.fields, c.form, c.w, c.uuid, c.back]);
+    const stamp = JSON.stringify([c.type, c.title, c.body, c.color, c.img, c.fields, c.form, c.w, c.uuid, c.back, c.sheets, c.folder?.mx, c.folder?.my]);
     if (!el) {
       el = root.ownerDocument.createElement("div");
       el.className = `cb-card type-${c.type}`;
@@ -417,7 +437,7 @@ function render() {
       else if (now - (c.outAt ?? 0) < 4000) el.classList.add("is-placing");
     }
     if (el.dataset.stamp !== stamp) {
-      el.innerHTML = cardHTML(c); el.dataset.stamp = stamp;
+      el.innerHTML = sheetsHTML(c) + cardHTML(c); el.dataset.stamp = stamp;
       el.setAttribute("aria-label", `${TYPE_LABEL[c.type] ?? "카드"}: ${c.title || ""} · Enter 고치기, 화살표 옮기기, 메뉴 키 메뉴`);
     }
     const p = pos(c);

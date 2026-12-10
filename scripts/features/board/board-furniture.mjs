@@ -1,5 +1,5 @@
 import { esc } from "../../ui/overlay.mjs";
-import { registerBoardPart, board, TYPE_LABEL, CORK } from "./board.mjs";
+import { registerBoardPart, board, TYPE_LABEL, CORK, PAPER_COLORS } from "./board.mjs";
 import { formOf } from "./board-forms.mjs";
 
 /**
@@ -501,52 +501,187 @@ function pullOut(btn) {
   setTimeout(() => showFolder(c), 260);
 }
 
+/* 펼친 파일철: 양쪽 면을 한 장의 책상처럼 쓴다. 본문 카드와 덧붙인 종이를 끌어 옮기고, 모서리로 크기를 바꾸고, 두 번 눌러 고친다 */
+const SHEET_DESK = { w: 900, h: 580 };
+const SHEET_W = [140, 480];
+const sheetsOf = c => Array.isArray(c.sheets) ? c.sheets : [];
+const mainAt = c => ({ x: c.folder?.mx ?? SHEET_DESK.w / 2 + Math.max(10, (SHEET_DESK.w / 2 - Math.min(c.w || 260, 400)) / 2), y: c.folder?.my ?? 30 });
+
 function showFolder(c) {
   const overlay = board.root?.querySelector(".cb-overlay");
   if (!overlay) return;
   overlay.querySelector(".cb-open")?.remove();
   const f = folderOf(c);
-  const w = c.w || 260;
-  const scale = Math.min(1.25, 380 / w);
   const el = board.doc().createElement("div");
   el.className = `cb-open style-${f.style}`;
+  el.dataset.card = c.id;
   el.style.setProperty("--fc", f.color);
+  const can = board.mayEdit(c);
   el.innerHTML = `<div class="cb-open__folder">
       <div class="cb-open__cover"><span class="cb-open__tabtext">${esc(c.title || TYPE_LABEL[c.type])}</span></div>
-      <div class="cb-open__page"><div class="cb-open__card" style="width:${w}px;transform:scale(${scale.toFixed(3)})">${board.cardHTML(c)}</div></div>
+      <div class="cb-open__page"></div>
+      <div class="cb-open__desk"><div class="cb-open__canvas" style="width:${SHEET_DESK.w}px;height:${SHEET_DESK.h}px"></div></div>
     </div>
+    <p class="cb-open__hint">${can ? "끌어서 옮기고 오른쪽 아래 모서리로 크기를 바꿔요. 두 번 누르면 고칠 수 있어요." : "보기만 할 수 있어요."}</p>
     <div class="cb-open__actions">
       <button type="button" data-out class="is-primary"><i class="fa-solid fa-thumbtack"></i> 보드에 꺼내 붙이기</button>
-      <button type="button" data-style><i class="fa-solid fa-folder"></i> 파일철 바꾸기</button>
-      ${board.canDelete(c) ? `<button type="button" data-del class="is-danger"><i class="fa-solid fa-trash"></i></button>` : ""}
+      ${can ? `<button type="button" data-sheet><i class="fa-solid fa-file-circle-plus"></i> 종이 추가</button>
+      <button type="button" data-style><i class="fa-solid fa-folder"></i> 파일철 바꾸기</button>` : ""}
+      ${board.canDelete(c) ? `<button type="button" data-del class="is-danger" title="파일 버리기" aria-label="파일 버리기"><i class="fa-solid fa-trash"></i></button>` : ""}
       <button type="button" data-back><i class="fa-solid fa-rotate-left"></i> 다시 넣기</button>
     </div>`;
   overlay.append(el);
-  const inner = el.querySelector(".cb-open__card");
-  requestAnimationFrame(() => {
-    // 내용이 길면 펼친 쪽 높이에 맞게 더 줄인다
-    const page = el.querySelector(".cb-open__page");
-    const h = inner.offsetHeight * scale;
-    if (h > page.clientHeight - 20) inner.style.transform = `scale(${(scale * (page.clientHeight - 20) / h).toFixed(3)})`;
-    el.classList.add("is-shown");
-  });
+  const desk = el.querySelector(".cb-open__desk");
+  const canvas = el.querySelector(".cb-open__canvas");
+  const fit = () => { const k = Math.min(desk.clientWidth / SHEET_DESK.w, desk.clientHeight / SHEET_DESK.h) || 1; canvas.style.transform = `scale(${k.toFixed(4)})`; canvas.dataset.k = k; };
+  el._paint = () => paintDesk(el, can);
+  requestAnimationFrame(() => { fit(); el._paint(); el.classList.add("is-shown"); });
+  const ro = new (board.win().ResizeObserver)(fit);
+  ro.observe(desk);
+  el._unobserve = () => ro.disconnect();
+  if (can) bindDesk(el);
   el.querySelector("[data-back]").addEventListener("click", () => closeFolder(el));
   el.querySelector("[data-out]").addEventListener("click", () => {
     closeFolder(el, true);
     const n = board.cards().filter(k => !k.in).length;
-    board.save({ id: c.id, in: null, outAt: Date.now(), x: CORK.x + 200 + (n % 8) * 60, y: CORK.y + CORK.h - 330 - (n % 3) * 30 });
+    const was = c.in;
+    Promise.resolve(board.save({ id: c.id, in: null, outAt: Date.now(), x: CORK.x + 200 + (n % 8) * 60, y: CORK.y + CORK.h - 330 - (n % 3) * 30 }))
+      .then(() => { if (openId === was && !inside(was).length) setTimeout(closeContainer, 350); });
   });
-  el.querySelector("[data-style]").addEventListener("click", ev => styleMenu(c, ev));
+  el.querySelector("[data-sheet]")?.addEventListener("click", () => addSheet(c.id));
+  el.querySelector("[data-style]")?.addEventListener("click", ev => styleMenu(c, ev));
   el.querySelector("[data-del]")?.addEventListener("click", async () => {
     const ok = await board.modal({ title: "파일 버리기", icon: "fa-solid fa-trash", submit: "버리기",
-      extra: `<p class="cb-modal__hint">'${esc(c.title || TYPE_LABEL[c.type])}'을(를) 버릴까요? 되돌릴 수 없어요.</p>` });
+      extra: `<p class="cb-modal__hint">'${esc(c.title || TYPE_LABEL[c.type])}'을(를) 버릴까요? 덧붙인 종이도 함께 버려져요. Ctrl+Z로 되돌릴 수 있어요.</p>` });
     if (!ok) return;
     closeFolder(el, true);
     board.remove(c.id);
   });
 }
 
+/** 데이터가 바뀌었으면 책상 위를 다시 그린다 (끌고 있는 동안은 건드리지 않는다) */
+function paintDesk(el, can) {
+  const c = board.item(el.dataset.card);
+  const canvas = el.querySelector(".cb-open__canvas");
+  if (!c || !canvas || el._drag) return;
+  const stamp = JSON.stringify([c.type, c.title, c.body, c.color, c.img, c.fields, c.form, c.w, c.back, c.flipped, c.folder?.mx, c.folder?.my, c.sheets]);
+  if (canvas.dataset.stamp === stamp) return;
+  canvas.dataset.stamp = stamp;
+  const m = mainAt(c);
+  const tools = (sheet) => can ? `<span class="cb-sheetitem__tools">
+      <button type="button" data-edit title="고치기" aria-label="고치기"><i class="fa-solid fa-pen"></i></button>
+      ${sheet ? `<button type="button" data-drop title="이 종이 버리기" aria-label="이 종이 버리기"><i class="fa-solid fa-xmark"></i></button>` : ""}
+    </span><span class="cb-sheetitem__grip" data-grip title="크기 바꾸기"></span>` : "";
+  canvas.innerHTML = sheetsOf(c).map((s, i) => `<div class="cb-sheetitem" data-sheet="${esc(s.id)}" tabindex="0" role="button" aria-label="덧붙인 종이: ${esc(s.title || "")}"
+      style="left:${s.x}px;top:${s.y}px;width:${s.w}px;z-index:${i + 1};--rot:${s.rot ?? 0}deg">${sheetHTML(s)}${tools(true)}</div>`).join("")
+    + `<div class="cb-sheetitem is-main type-${c.type} ${c.flipped ? "is-flipped" : ""}" data-main tabindex="0" role="button" aria-label="본문: ${esc(c.title || TYPE_LABEL[c.type])}"
+      style="left:${m.x}px;top:${m.y}px;width:${c.w || 260}px;z-index:${sheetsOf(c).length + 2}">${board.cardHTML(c)}${tools(false)}</div>`;
+}
+
+const sheetHTML = s => `<div class="cb-paper cb-note" style="--paper:${esc(s.color || "#F4EBDD")}">
+    ${s.title ? `<h4>${esc(s.title)}</h4>` : ""}<p>${esc(s.body || "").replace(/\n/g, "<br>")}</p></div>`;
+
+function bindDesk(el) {
+  const canvas = el.querySelector(".cb-open__canvas");
+  const card = () => board.item(el.dataset.card);
+  canvas.addEventListener("dblclick", ev => {
+    const it = ev.target.closest(".cb-sheetitem");
+    if (it) editItem(card(), it);
+  });
+  canvas.addEventListener("keydown", ev => {
+    const it = ev.target.closest?.(".cb-sheetitem");
+    if (it && ev.target === it && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); editItem(card(), it); }
+  });
+  canvas.addEventListener("click", ev => {
+    const it = ev.target.closest(".cb-sheetitem");
+    if (!it) return;
+    if (ev.target.closest("[data-edit]")) editItem(card(), it);
+    else if (ev.target.closest("[data-drop]")) {
+      const c = card();
+      board.save({ id: c.id, sheets: sheetsOf(c).filter(s => s.id !== it.dataset.sheet) });
+    }
+  });
+  canvas.addEventListener("pointerdown", ev => {
+    const it = ev.target.closest(".cb-sheetitem");
+    if (!it || ev.button !== 0 || ev.target.closest("button")) return;
+    ev.preventDefault();
+    const grip = !!ev.target.closest("[data-grip]");
+    const k = Number(canvas.dataset.k) || 1;
+    const sx = ev.clientX, sy = ev.clientY;
+    const x0 = parseFloat(it.style.left), y0 = parseFloat(it.style.top), w0 = parseFloat(it.style.width);
+    let moved = false;
+    el._drag = true;
+    it.classList.add("is-dragging");
+    // 집어 든 종이는 맨 위로
+    const z0 = it.style.zIndex;
+    it.style.zIndex = "999";
+    const move = e => {
+      const dx = (e.clientX - sx) / k, dy = (e.clientY - sy) / k;
+      if (!moved && Math.hypot(dx, dy) < 3) return;
+      moved = true;
+      if (grip) it.style.width = `${Math.round(Math.max(SHEET_W[0], Math.min(SHEET_W[1], w0 + dx)))}px`;
+      else {
+        it.style.left = `${Math.round(Math.max(-w0 * 0.6, Math.min(SHEET_DESK.w - w0 * 0.4, x0 + dx)))}px`;
+        it.style.top = `${Math.round(Math.max(-20, Math.min(SHEET_DESK.h - 40, y0 + dy)))}px`;
+      }
+    };
+    const up = () => {
+      const win = board.win();
+      win.removeEventListener("pointermove", move);
+      win.removeEventListener("pointerup", up);
+      it.classList.remove("is-dragging");
+      el._drag = false;
+      const c = card();
+      if (!moved || !c) { it.style.zIndex = z0; return; }
+      const x = parseFloat(it.style.left), y = parseFloat(it.style.top), w = parseFloat(it.style.width);
+      if (it.dataset.main != null) board.save(grip ? { id: c.id, w } : { id: c.id, folder: { ...(c.folder ?? {}), mx: x, my: y } });
+      else {
+        // 옮긴 종이는 맨 위 장으로 올린다
+        const list = sheetsOf(c);
+        const s = list.find(q => q.id === it.dataset.sheet);
+        if (s) board.save({ id: c.id, sheets: [...list.filter(q => q !== s), { ...s, x, y, w }] });
+      }
+    };
+    board.win().addEventListener("pointermove", move);
+    board.win().addEventListener("pointerup", up);
+  });
+}
+
+async function editItem(c, it) {
+  if (!c) return;
+  if (it.dataset.main != null) return board.editCard(c);
+  const list = sheetsOf(c);
+  const s = list.find(q => q.id === it.dataset.sheet);
+  if (!s) return;
+  const v = await sheetModal(s, "종이 고치기");
+  if (v) board.save({ id: c.id, sheets: sheetsOf(board.item(c.id) ?? c).map(q => q.id === s.id ? { ...q, ...v } : q) });
+}
+
+const sheetModal = (s, title) => board.modal({ title, icon: "fa-solid fa-file-lines", fields: [
+  { name: "title", label: "제목", value: s.title ?? "" },
+  { name: "body", label: "내용", type: "textarea", value: s.body ?? "" },
+  { name: "color", label: "종이 색", type: "swatch", choices: PAPER_COLORS, value: s.color ?? PAPER_COLORS[4] }] });
+
+/** 새 종이: 본문 옆 빈 자리에 살짝 비뚤게 놓는다 */
+async function addSheet(id) {
+  const c = board.item(id);
+  if (!c) return;
+  const list = sheetsOf(c);
+  if (list.length >= 12) return ui.notifications.warn("한 파일철에는 종이를 12장까지 넣을 수 있어요.");
+  const v = await sheetModal({ color: PAPER_COLORS[(list.length + 4) % PAPER_COLORS.length] }, "종이 추가");
+  if (!v) return;
+  const m = mainAt(c);
+  const n = list.length;
+  const left = m.x > SHEET_DESK.w / 2 - 60;
+  const s = { id: board.newId?.() ?? `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, ...v, w: 220,
+    x: Math.round(left ? 50 + (n % 3) * 70 + Math.random() * 30 : SHEET_DESK.w / 2 + 40 + (n % 3) * 60),
+    y: Math.round(30 + (n % 4) * 55 + Math.random() * 25),
+    rot: Math.round((Math.random() * 8 - 4) * 10) / 10 };
+  board.save({ id: c.id, sheets: [...sheetsOf(board.item(id) ?? c), s] });
+}
+
 function closeFolder(el, taken = false) {
+  el._unobserve?.();
   el.classList.remove("is-shown");
   el.classList.add("is-hiding");
   setTimeout(() => el.remove(), 320);
@@ -584,7 +719,7 @@ function onCardMenu(b, c) {
 
 registerBoardPart({
   id: "furniture",
-  render: stage => { renderFurniture(stage); fillContainer(); },
+  render: stage => { renderFurniture(stage); fillContainer(); board.root?.querySelector(".cb-open.is-shown")?._paint?.(); },
   dropTest, highlight, drop, slotPoint, pulse, pointerDown, cardMenu, onCardMenu,
   activate: t => {
     if (t.closest?.(".cb-lamp")) { toggleLamp(); return true; }
