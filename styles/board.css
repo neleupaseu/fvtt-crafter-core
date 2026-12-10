@@ -875,7 +875,7 @@
   background: radial-gradient(closest-side, rgb(255 214 140 / 38%), rgb(255 200 120 / 12%) 60%, transparent); mix-blend-mode: screen;
 }
 .has-art-prop-mug .cb-prop.is-mug { display: block; left: 258px; top: 1074px; width: 85px; height: 64px; background-image: var(--cb-art-prop-mug); }
-.has-art-prop-phone .cb-prop.is-phone { display: block; left: 968px; top: 1050px; width: 131px; height: 88px; background-image: var(--cb-art-prop-phone); }
+.has-art-prop-phone .cb-prop.is-phone { display: block; left: 971px; top: 1050px; width: 125px; height: 88px; background-image: var(--cb-art-prop-phone); }
 .has-art-prop-ashtray .cb-prop.is-ashtray { display: block; left: 1580px; top: 1094px; width: 80px; height: 44px; background-image: var(--cb-art-prop-ashtray); }
 .cb-deco > i { filter: drop-shadow(0 3px 2px rgb(0 0 0 / 45%)); }
 
