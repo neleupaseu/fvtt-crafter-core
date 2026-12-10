@@ -243,7 +243,7 @@ function showHandout({ title, blocks, autoClose, from }) {
       <button type="button" class="crafter-handout__close" aria-label="닫기"><i class="fa-solid fa-xmark"></i></button>
     </header>
     <div class="crafter-handout__body">${blocks.map(b => {
-      if (b.kind === "image") return `<figure><img src="${esc(b.src)}" alt="${esc(b.caption || title)}">${b.caption ? `<figcaption>${esc(b.caption)}</figcaption>` : ""}</figure>`;
+      if (b.kind === "image") return `<figure><img src="${esc(b.src)}" alt="${esc(b.caption || title)}"${/^\d{1,3}vh$/.test(b.maxH ?? "") ? ` style="max-height:${b.maxH};width:auto;margin:0 auto"` : ""}>${b.caption ? `<figcaption>${esc(b.caption)}</figcaption>` : ""}</figure>`;
       if (b.kind === "video") return `<video src="${esc(b.src)}" controls playsinline></video>`;
       return `<div class="crafter-handout__text">${b.html}</div>`;   // GM이 만든 저널 내용
     }).join("")}</div>

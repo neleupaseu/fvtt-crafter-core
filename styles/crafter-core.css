@@ -1278,3 +1278,20 @@ body[data-cc-cink="eraser"] #board { cursor: cell; }
 .cc-cinkbar .cc-cinkbar__color.is-custom { background: conic-gradient(from 0deg, red, yellow, lime, cyan, blue, magenta, red); }
 .cc-cinkbar .cc-cinkbar__color.is-custom::after { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: var(--sw); }
 .cc-cinkbar .cc-cinkbar__color input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+/* 채팅 이미지: 보낼 때 고른 크기(--ci-h)와 이름 */
+.crafter-chat-images.size-s .crafter-chat-img { max-height: 120px; }
+.crafter-chat-images.size-l .crafter-chat-img { max-height: 420px; }
+.crafter-chat-images.size-full .crafter-chat-img { max-height: none; }
+.crafter-chat-images.size-s .crafter-chat-img { flex: 0 1 auto; }
+.crafter-chat-fig { display: flex; flex-direction: column; gap: 2px; margin: 0; flex: 1 1 calc(50% - 2px); min-width: 0; }
+.crafter-chat-fig:only-child { flex-basis: 100%; }
+.crafter-chat-fig .crafter-chat-img { max-width: 100% !important; flex: 0 0 auto; align-self: flex-start; }
+.crafter-chat-fig figcaption { font-size: 11.5px; color: var(--crafter-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crafter-imgpick__thumb { display: flex; flex-direction: column; gap: 4px; width: 112px; }
+.crafter-imgpick__thumb img { width: 100%; }
+.crafter-imgpick__thumb input[type=text] { box-sizing: border-box; min-width: 0; width: 100%; min-height: 24px; font-size: 12px; padding: 0 6px; }
+.crafter-imgpick__size { display: flex; align-items: center; gap: 4px; margin: 2px 0 8px; }
+.crafter-imgpick__size > span { margin-right: 4px; font-size: 12px; color: var(--crafter-text-muted); }
+.crafter-imgpick__size button { height: 26px; padding: 0 10px; font-size: 12px; }
+.crafter-imgpick__size button.is-on { border-color: var(--crafter-accent); color: var(--crafter-accent); box-shadow: 0 0 0 1px var(--crafter-accent); }
