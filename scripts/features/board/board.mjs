@@ -1516,10 +1516,15 @@ function openSheets(c) {
 }
 
 /** PDF 카드: 떠 있는 창 안에서 바로 읽는다(브라우저 PDF 보기). 안 보이면 새 창으로 */
+/** 공유 저장에서 온 주소라 javascript: 같은 것을 막는다: http(s)·상대 경로·data:application/pdf·blob만 연다 */
+const safePdf = u => (/^(https?:\/\/|blob:|data:application\/pdf[;,])/i.test(u) || /^(?![a-z][a-z0-9+.-]*:)[^\s]+$/i.test(u)) ? u : "";
+
 function openPdf(c) {
+  const src = safePdf(String(c.pdf ?? "").trim());
+  if (!src) return ui.notifications?.warn("열 수 없는 PDF 주소예요.");
   const win = floatingWindow({ id: `crafter-pdf-${c.id}`, title: c.title || "PDF 문서", icon: "fa-solid fa-file-pdf", w: 720, h: Math.min(900, window.innerHeight - 60), className: "crafter-pdfview" });
-  win.body.innerHTML = `<iframe src="${esc(c.pdf)}" title="${esc(c.title || "PDF 문서")}"></iframe>
-    <p class="crafter-pdfview__alt">안 보이면 <a href="${esc(c.pdf)}" target="_blank" rel="noopener">새 창으로 열기</a></p>`;
+  win.body.innerHTML = `<iframe src="${esc(src)}" title="${esc(c.title || "PDF 문서")}"></iframe>
+    <p class="crafter-pdfview__alt">안 보이면 <a href="${esc(src)}" target="_blank" rel="noopener">새 창으로 열기</a></p>`;
 }
 
 /* ───────── Foundry 문서 끌어다 놓기 → 핸드아웃 ───────── */

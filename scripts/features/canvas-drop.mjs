@@ -91,9 +91,8 @@ window.addEventListener("paste", async ev => {
   await useImages(got, pointer);
 }, true);
 
-// 기능이 꺼져 있어도 진단 기록은 남도록, 불러오는 즉시 창 전체(capture)에 건다
+// 기능이 꺼져 있어도 진단 기록(debug)은 남도록, 불러오는 즉시 창 전체(capture)에 건다
 window.addEventListener("dragenter", onDragOver, true);
 window.addEventListener("dragover", onDragOver, true);
 window.addEventListener("drop", onDrop, true);
-console.info("crafter-core | 끌기 감지 준비됨 (그림 끌어다 놓기)");
 export function setCanvasDrop(enabled) { on = enabled; }

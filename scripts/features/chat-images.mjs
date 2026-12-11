@@ -37,6 +37,7 @@ let picker = null;
 /* 보낼 크기: 채팅 속 그림 높이 · 화면에 띄울 때 그림 높이 한도 */
 const SIZES = { s: { label: "작게", h: 120, pop: "35vh" }, m: { label: "보통", h: 240, pop: "60vh" }, l: { label: "크게", h: 420, pop: "80vh" }, full: { label: "원본", h: 0, pop: "" } };
 let size = localStorage.getItem(`${MODULE_ID}.chatImageSize`) || "m";
+if (!(size in SIZES)) size = "m";
 const nameOf = it => it instanceof File && !/^(image|clipboard|unknown)(\.[a-z0-9]+)?$/i.test(it.name) ? it.name.replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " ").trim().slice(0, 60)
   : typeof it === "string" ? decodeURIComponent(it.split(/[?#]/)[0].split("/").pop() || "").replace(/\.[a-z0-9]+$/i, "").slice(0, 60) : "";
 

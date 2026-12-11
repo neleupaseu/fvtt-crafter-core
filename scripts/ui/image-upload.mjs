@@ -71,9 +71,13 @@ export function imagesFrom(dt) {
   return { files, urls, pdfs, pdfUrls };
 }
 
+/** 진단 기록은 평소엔 끄고, 콘솔에서 localStorage.setItem("crafter-core.debug","1") 하면 켠다 */
+export const debugOn = () => { try { return localStorage.getItem("crafter-core.debug") === "1"; } catch { return false; } };
+
 /** 끌어다 놓기 진단: 콘솔(F12)에 'crafter-core | 끌기'로 무엇이 들어왔고 받았는지 짧게 남긴다(1.5초에 한 번) */
 let dragLogAt = 0;
 export function logDrag(where, ev, accepted) {
+  if (!debugOn()) return;
   const now = Date.now();
   if (ev.type !== "drop" && now - dragLogAt < 1500) return;
   dragLogAt = now;
@@ -100,7 +104,7 @@ export async function readClipboardImages() {
         if (isImageUrl(s)) out.urls.push(s);
       }
     }
-  } catch (err) { console.info("crafter-core | 클립보드를 읽지 못했어요(권한 또는 그림 아님).", err?.message ?? err); }
+  } catch (err) { if (debugOn()) console.info("crafter-core | 클립보드를 읽지 못했어요(권한 또는 그림 아님).", err?.message ?? err); }
   return out;
 }
 export const isPasteKey = ev => (ev.ctrlKey || ev.metaKey) && !ev.altKey && !ev.shiftKey && ev.code === "KeyV";
