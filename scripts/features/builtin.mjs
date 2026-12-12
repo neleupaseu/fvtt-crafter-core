@@ -33,6 +33,7 @@ import { sceneDefaultsFeature } from "./scene-defaults.mjs";
 import { diceStatsFeature } from "./dice-stats.mjs";
 import { diagButtonFeature } from "../tools/diagnostics.mjs";
 import { chatStyleFeature, typingFeature, commandsFeature } from "./chat-tools.mjs";
+import { cocoChatFeature } from "./coco-chat/index.mjs";
 
 /** 초상화 모양은 html 속성으로 바꿔서 이미 표시된 메시지에도 바로 반영되게 한다. */
 function withShape(base) {
@@ -130,6 +131,15 @@ export function registerBuiltinFeatures() {
     source: "Chat Portrait 아이디어 참고, v14 API로 새로 작성",
     setup: setupChatPortrait,
     ...withShape(cssFeature("crafter-chat-portrait", { size: "--crafter-portrait-size-px" }))
+  });
+
+  registerFeature({
+    id: "coco-chat", category: "chat", scope: "world", default: true,
+    title: "코코포리아식 채팅",
+    description: "채팅을 코코포리아처럼 바꿔요. 메시지는 왼쪽 프사 + 이름·시간 한 줄, 주사위는 한 줄 결과(누르면 자세히), 채팅 탭(추가·삭제·이름 바꾸기, 안 읽은 수), 프사를 눌러 내 캐릭터 고르기·이름 직접 입력, GM 메시지 배경색을 써요. 귓속말은 채팅 대신 왼쪽 아래 말풍선 단추의 귓속말 창에서 주고받고, 오면 알림이 떠요. 공개 범위 고르기는 없어지고 항상 공개로 보내요(/gr 같은 명령어는 그대로 돼요).",
+    options: [{ key: "toast", label: "귓속말이 오면 왼쪽 아래 알림 띄우기", type: "boolean", default: true }],
+    source: "코코포리아 채팅 화면 참고, v14용으로 새로 작성",
+    ...cocoChatFeature
   });
 
   registerFeature({

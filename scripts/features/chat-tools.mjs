@@ -36,7 +36,7 @@ let scheduled = false;
 function watchChatInput() {
   if (observer) return;
   const run = () => { scheduled = false; decorateInputs(); };
-  const ours = n => n.nodeType === 1 && (n.closest?.(".crafter-typing, .crafter-chat-gear, .crafter-center, #crafter-dock, #crafter-toasts, .crafter-handout"));
+  const ours = n => n.nodeType === 1 && (n.closest?.(".crafter-typing, .crafter-chat-gear, .crafter-center, #crafter-dock, #crafter-toasts, .crafter-handout, .cc-chat-tabs, .cc-pop"));
   const kick = () => { if (!scheduled) { scheduled = true; requestAnimationFrame(run); } };
   observer = new MutationObserver(records => {
     if (records.every(r => ours(r.target))) return;
@@ -69,9 +69,15 @@ function decorateInputs() {
     if (!box) continue;
     box.classList.add("crafter-chatbox");
     // v14: 채팅 입력 위 버튼 줄(💾 🗑 자리)에 나란히 넣는다. 그 줄이 없으면 입력칸 오른쪽 위에 띄운다
-    const bar = box.querySelector("#chat-controls .control-buttons, .chat-controls .control-buttons, .control-buttons")
+    // 코코포리아식 입력란이 있으면 그 도구 칸에 넣는다
+    const bar = box.querySelector(".cc-composer__tools")
+      ?? box.querySelector("#chat-controls .control-buttons, .chat-controls .control-buttons, .control-buttons")
       ?? box.parentElement?.querySelector("#chat-controls .control-buttons, .chat-controls .control-buttons")
       ?? root.closest(".chat-popout, #chat, .chat-sidebar, .tab")?.querySelector("#chat-controls .control-buttons, #chat-controls");
+    // 입력란 모양이 바뀌면(코코포리아식 켜고 끄기) 예전 자리에 남은 단추는 치운다
+    root.closest(".chat-popout, #chat, .chat-sidebar, .tab, #chat-notifications")?.querySelectorAll(".crafter-chat-gear")
+      .forEach(b => { if (bar && b.parentElement !== bar && !box.contains(b)) b.remove(); });
+    box.querySelectorAll(".crafter-chat-gear").forEach(b => { if (bar && b.parentElement !== bar) b.remove(); });
     const existing = box.querySelector(".crafter-chat-gear:not([id])") ?? bar?.querySelector(".crafter-chat-gear:not([id])");
     if (anyChatFeature() && !existing) {
       const btn = document.createElement("button");
