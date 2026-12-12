@@ -1,6 +1,6 @@
 import { whenReady } from "../../ui/overlay.mjs";
 import { on } from "./shared.mjs";
-import { decorateMessage, rerenderLog } from "./messages.mjs";
+import { decorateMessage, rerenderLog, watchRise } from "./messages.mjs";
 import { setupComposer, enableComposer, decorateComposers, removeComposers } from "./composer.mjs";
 import { setupTabs, renderTabs, countNew, onChatShown, refreshTabsState } from "./tabs.mjs";
 import { onNewMessage, refreshDM, renderLauncher, closeDM } from "./dm.mjs";
@@ -44,6 +44,7 @@ export const cocoChatFeature = {
     const later = game.ready;   // 처음 불러올 때는 이미 훅으로 꾸며지니 다시 그리지 않는다
     whenReady(() => {
       watch();
+      watchRise();
       enableComposer();
       renderTabs();
       renderLauncher();

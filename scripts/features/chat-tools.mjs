@@ -79,7 +79,10 @@ function decorateInputs() {
       .forEach(b => { if (bar && b.parentElement !== bar && !box.contains(b)) b.remove(); });
     box.querySelectorAll(".crafter-chat-gear").forEach(b => { if (bar && b.parentElement !== bar) b.remove(); });
     const existing = box.querySelector(".crafter-chat-gear:not([id])") ?? bar?.querySelector(".crafter-chat-gear:not([id])");
-    if (anyChatFeature() && !existing) {
+    // 코코포리아식 입력란에서는 채팅 설정을 ⋮ 메뉴로 옮겼으니 톱니를 만들지 않는다
+    const cocoBar = bar?.classList.contains("cc-composer__tools");
+    if (cocoBar) existing?.remove();
+    if (anyChatFeature() && !existing && !cocoBar) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = bar ? "crafter-chat-gear is-inline ui-control icon" : "crafter-chat-gear";
@@ -88,7 +91,7 @@ function decorateInputs() {
       btn.innerHTML = `<i class="fa-solid fa-palette"></i>`;
       btn.addEventListener("click", ev => { ev.preventDefault(); openChatSettings(); });
       if (bar) bar.prepend(btn); else box.append(btn);
-    } else if (!anyChatFeature()) {
+    } else if (!anyChatFeature() && !cocoBar) {
       existing?.remove();
     }
     // 다른 기능이 등록한 버튼 (채팅 팔레트 등)

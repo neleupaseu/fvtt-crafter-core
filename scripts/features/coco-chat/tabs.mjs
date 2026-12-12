@@ -44,10 +44,10 @@ const badge = n => n > 0 ? `<span class="cc-count" aria-label="안 읽은 메시
 
 export function tabsHTML() {
   const cur = activeTab();
-  return listTabs().map(t => `<button type="button" class="cc-chat-tab${t.id === cur ? " is-on" : ""}" role="tab" aria-selected="${t.id === cur}"
-      data-tab="${esc(t.id)}" data-tooltip="${t.id === MAIN ? "더블클릭: 이름 바꾸기 · 우클릭: 메뉴" : "더블클릭: 이름 바꾸기 · 우클릭: 메뉴"}">
+  return `<div class="cc-chat-tabs__scroll" role="tablist" aria-label="채팅 탭">` + listTabs().map(t => `<button type="button" class="cc-chat-tab${t.id === cur ? " is-on" : ""}" role="tab" aria-selected="${t.id === cur}"
+      data-tab="${esc(t.id)}" data-tooltip="${esc(t.name)} — 더블클릭: 이름 바꾸기 · 우클릭: 메뉴" data-tooltip-direction="UP">
       <span class="cc-chat-tab__name">${esc(t.name)}</span>${muted.has(t.id) ? `<i class="fa-solid fa-bell-slash cc-chat-tab__mute" aria-label="알림 꺼짐"></i>` : badge(unread.get(t.id) ?? 0)}</button>`).join("")
-    + `<button type="button" class="cc-chat-tab-add" data-tab-add aria-label="탭 추가" data-tooltip="탭 추가"><i class="fa-solid fa-plus"></i></button>`;
+    + `</div><button type="button" class="cc-chat-tab-add" data-tab-add aria-label="탭 추가" data-tooltip="탭 추가"><i class="fa-solid fa-plus"></i></button>`;
 }
 
 export function renderTabs() {
@@ -57,9 +57,23 @@ export function renderTabs() {
     if (bar._ccHTML === html) continue;                       // 바뀐 게 없으면 건드리지 않는다(관찰자 되먹임 방지)
     bar._ccHTML = html;
     bar.innerHTML = html;
+    fitTabs(bar);
   }
   applyFilter();
   renderTotal();
+}
+
+/** 탭이 많아 넘치면: 지금 탭이 보이게 굴리고, 넘친 쪽 가장자리를 흐리게 */
+function fitTabs(bar) {
+  const sc = bar.querySelector(".cc-chat-tabs__scroll");
+  if (!sc) return;
+  sc.querySelector(".cc-chat-tab.is-on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  edgeTabs(sc);
+}
+function edgeTabs(sc) {
+  const max = sc.scrollWidth - sc.clientWidth;
+  sc.classList.toggle("is-left", sc.scrollLeft > 2);
+  sc.classList.toggle("is-right", sc.scrollLeft < max - 2);
 }
 
 /** 지금 탭이 아닌 메시지 숨기기 */
@@ -219,6 +233,14 @@ function bindBar(bar) {
     ev.preventDefault();
     tabMenu(t);
   });
+  // 세로 휠로 탭 줄을 가로로 굴린다
+  bar.addEventListener("wheel", ev => {
+    const sc = bar.querySelector(".cc-chat-tabs__scroll");
+    if (!sc || sc.scrollWidth <= sc.clientWidth || Math.abs(ev.deltaX) > Math.abs(ev.deltaY)) return;
+    ev.preventDefault();
+    sc.scrollLeft += ev.deltaY;
+  }, { passive: false });
+  bar.addEventListener("scroll", ev => { if (ev.target.classList?.contains("cc-chat-tabs__scroll")) edgeTabs(ev.target); }, true);
   bar.addEventListener("keydown", ev => {
     const t = ev.target.closest(".cc-chat-tab");
     if (!t || !["ArrowLeft", "ArrowRight", "F2"].includes(ev.key)) return;
@@ -226,6 +248,7 @@ function bindBar(bar) {
     const all = [...bar.querySelectorAll(".cc-chat-tab")];
     const next = all[(all.indexOf(t) + (ev.key === "ArrowRight" ? 1 : -1) + all.length) % all.length];
     next?.focus();
+    next?.scrollIntoView({ block: "nearest", inline: "nearest" });
   });
 }
 
@@ -233,10 +256,9 @@ function bindBar(bar) {
 export function createTabBar() {
   const bar = document.createElement("div");
   bar.className = "cc-chat-tabs";
-  bar.setAttribute("role", "tablist");
-  bar.setAttribute("aria-label", "채팅 탭");
   bar.innerHTML = bar._ccHTML = tabsHTML();
   bindBar(bar);
+  requestAnimationFrame(() => fitTabs(bar));
   return bar;
 }
 

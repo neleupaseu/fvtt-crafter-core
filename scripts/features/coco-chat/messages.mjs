@@ -183,3 +183,35 @@ export function decorateMessage(message, html) {
 export function rerenderLog() {
   try { ui.chat?.render?.({ force: true }); } catch (err) { console.warn("crafter-core | 채팅 다시 그리기", err); }
 }
+
+/* ───────── 접힌 사이드바: 새 메시지가 아래에서 올라오며 위 메시지를 밀어 올린다 ───────── */
+let riseObserver = null;
+export function watchRise() {
+  if (riseObserver) return;
+  const host = document.getElementById("chat-notifications");
+  if (!host) return;
+  riseObserver = new MutationObserver(records => {
+    if (!on()) return;
+    for (const r of records) for (const n of r.addedNodes) {
+      if (n.nodeType !== 1 || !n.classList.contains("chat-message") || !n.parentElement?.matches(".chat-log, #chat-log")) continue;
+      rise(n);
+    }
+  });
+  riseObserver.observe(host, { childList: true, subtree: true });
+}
+
+function rise(el) {
+  // 코어가 붙인 등장 움직임(위에서 펼쳐짐)은 지우고 우리 움직임으로
+  for (const a of el.getAnimations?.() ?? []) { try { a.cancel(); } catch { /* */ } }
+  const gap = parseFloat(getComputedStyle(el.parentElement).rowGap) || 4;
+  const dy = `${Math.round(el.getBoundingClientRect().height + gap)}px`;
+  const play = (node, cls) => {
+    node.classList.remove("cc-rise-in", "cc-push-up");
+    node.style.setProperty("--cc-rise", dy);
+    void node.offsetWidth;   // 같은 움직임을 다시 시작하도록
+    node.classList.add(cls);
+    node.addEventListener("animationend", () => { node.classList.remove(cls); node.style.removeProperty("--cc-rise"); }, { once: true });
+  };
+  for (let p = el.previousElementSibling; p; p = p.previousElementSibling) if (p.classList.contains("chat-message") && p.offsetParent) play(p, "cc-push-up");
+  play(el, "cc-rise-in");
+}

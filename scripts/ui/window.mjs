@@ -115,7 +115,10 @@ export function floatingWindow({ id, title, icon = "fa-solid fa-window-maximize"
   document.body.append(el);
 
   const report = () => {
+    // 닫히는 순간(화면에서 빠지면 크기가 0) 재면 다음에 아주 작게 열린다 — 그때는 저장하지 않는다
+    if (!el.isConnected || el.dataset.closed) return;
     const r = el.getBoundingClientRect();
+    if (r.width < 120 || r.height < 80) return;
     onMove?.({ x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) });
   };
   const head = el.querySelector(".crafter-window__head");

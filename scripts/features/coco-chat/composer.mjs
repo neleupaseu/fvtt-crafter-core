@@ -126,6 +126,7 @@ function renderBg() {
     b.classList.toggle("is-on", !!pendingBg);
     b.querySelector(".cc-swatch").style.setProperty("--cc-sw", pendingBg ?? "transparent");
     b.setAttribute("aria-pressed", String(!!pendingBg));
+    b.setAttribute("aria-label", pendingBg ? `배경색 ${pendingBg} (다음 메시지)` : "배경색");
   }
 }
 
@@ -225,7 +226,7 @@ function build() {
   const tools = row.querySelector(".cc-composer__tools");
   const tail = document.createElement("div");
   tail.className = "cc-composer__tail";
-  tail.innerHTML = `${game.user.isGM ? `<button type="button" class="cc-tool" data-cc-bg aria-label="배경색" data-tooltip="배경색 (GM 전용, 다음 메시지 하나)" aria-pressed="false"><span class="cc-swatch"></span></button>` : ""}
+  tail.innerHTML = `${game.user.isGM ? `<button type="button" class="cc-tool" data-cc-bg aria-label="배경색" data-tooltip="배경색 (GM 전용, 다음 메시지 하나)" aria-pressed="false"><i class="fa-solid fa-fill-drip"></i><span class="cc-swatch"></span></button>` : ""}
     <button type="button" class="cc-tool" data-cc-format aria-label="서식 도구" data-tooltip="서식 도구 보이기/숨기기" aria-pressed="false"><i class="fa-solid fa-font"></i></button>
     <button type="button" class="cc-tool" data-cc-more aria-label="더 보기" data-tooltip="채팅 기록 저장·설정·지우기"><i class="fa-solid fa-ellipsis-vertical"></i></button>`;
   tools.after(tail);
@@ -302,6 +303,29 @@ export function decorateComposers() {
     document.querySelectorAll("[data-cc-format]").forEach(x => x.setAttribute("aria-pressed", String(document.documentElement.classList.contains("cc-show-format"))));
     refreshChatBar();
   }
+  fitEdge();
+}
+
+/**
+ * 접힌 사이드바: 코어는 새 메시지 칸을 사이드바 탭 줄 왼쪽 칸에 둔다. 가안대로 화면 오른쪽 끝에 붙도록
+ * 남는 틈만큼 오른쪽으로 민다(탭 줄 아래 빈 자리로 들어간다).
+ */
+let edgeTimer = null;
+export function fitEdge() {
+  const root = document.documentElement;
+  const host = panel?.parentElement;
+  if (!host || host.id !== "chat-notifications" || !panel.offsetParent) { root.style.removeProperty("--cc-edge-shift"); return; }
+  const cur = parseFloat(root.style.getPropertyValue("--cc-edge-shift")) || 0;
+  const right = panel.getBoundingClientRect().right - cur;
+  let shift = Math.max(0, Math.round(root.clientWidth - right));
+  // 화면이 낮아 탭 줄과 겹치면 밀지 않는다
+  const rail = document.querySelector("#sidebar-tabs, #sidebar > nav.tabs");
+  const railBox = rail?.getBoundingClientRect();
+  if (railBox && railBox.height && railBox.bottom + 8 > panel.getBoundingClientRect().top) shift = 0;
+  if (shift !== cur) root.style.setProperty("--cc-edge-shift", `${shift}px`);
+  clearTimeout(edgeTimer);
+  // 사이드바 접기 움직임이 끝난 뒤 한 번 더 잰다
+  if (!fitEdge._again) edgeTimer = setTimeout(() => { fitEdge._again = true; fitEdge(); fitEdge._again = false; }, 400);
 }
 
 export function removeComposers() {
@@ -311,6 +335,7 @@ export function removeComposers() {
   else panel.remove();
   panel = null;
   document.querySelectorAll(".cc-composer-host").forEach(n => n.classList.remove("cc-composer-host"));
+  document.documentElement.style.removeProperty("--cc-edge-shift");
   refreshChatBar();
 }
 
@@ -325,6 +350,7 @@ async function forcePublic() {
 
 export function setupComposer() {
   Hooks.on("chatMessage", onChatMessage);
+  window.addEventListener("resize", () => { if (on()) fitEdge(); });
   Hooks.on("preCreateChatMessage", onPreCreate);
   Hooks.on("controlToken", () => { if (on() && !loadLocal("chatWho", null)) renderWho(); });
   Hooks.on("updateActor", actor => { if (on() && actor.id === who?.actorId) { who.name = actor.name; renderWho(); } });

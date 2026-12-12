@@ -132,9 +132,13 @@ export function openDM(key = null) {
   document.querySelectorAll(".cc-dm-toast").forEach(t => t.remove());
   if (key) { selected = key; composing = null; }
   if (!win?.el.isConnected) {
+    // 예전 판(1.2.1까지)이 닫을 때 0 크기를 저장한 경우가 있어 너무 작거나 화면 밖이면 기본값으로
     const saved = loadLocal("dmWin", null);
+    const w = Math.min(window.innerWidth - 20, Math.max(420, saved?.w ?? 560));
+    const h = Math.min(window.innerHeight - 20, Math.max(320, saved?.h ?? 480));
+    const fits = (v, size, max) => Number.isFinite(v) && v >= 0 && v + Math.min(size, 120) <= max ? v : undefined;
     win = floatingWindow({ id: WIN_ID, title: "귓속말", icon: "fa-solid fa-comment-dots", className: "cc-ui cc-dm",
-      w: saved?.w ?? 560, h: saved?.h ?? 480, x: saved?.x, y: saved?.y,
+      w, h, x: fits(saved?.x, w, window.innerWidth), y: fits(saved?.y, h, window.innerHeight),
       onMove: r => saveLocal("dmWin", r), onClose: () => { win = null; } });
     win.body.addEventListener("click", onClick);
     win.body.addEventListener("keydown", onKey);
