@@ -1,6 +1,6 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { esc, confirmBox } from "../../ui/overlay.mjs";
-import { chatInputRoots, chatInput, chatInputBox } from "../../ui/chat-input.mjs";
+import { chatInput } from "../../ui/chat-input.mjs";
 import { refreshChatBar, openChatSettings } from "../chat-tools.mjs";
 import { on, letterAvatar, imgAvatar, usableImg, userColor, loadLocal, saveLocal, popover, closePopover } from "./shared.mjs";
 import { createTabBar, activeTab } from "./tabs.mjs";
@@ -210,9 +210,11 @@ export function onPreCreate(doc, data, options, userId) {
 
 /* ───────── 입력란 꾸미기 ───────── */
 
-function build(box, root) {
+const inputEl = () => document.getElementById("chat-message");
+
+function build() {
   const wrap = document.createElement("div");
-  wrap.className = "cc-composer cc-ui";
+  wrap.className = "cc-composer cc-input-panel cc-ui";
   wrap.append(createTabBar());
   const row = document.createElement("div");
   row.className = "cc-composer__row";
@@ -233,11 +235,11 @@ function build(box, root) {
   sendBtn.className = "cc-composer__send cc-ui";
   sendBtn.setAttribute("aria-label", "전송");
   sendBtn.innerHTML = `<i class="fa-solid fa-paper-plane"></i><span>전송</span>`;
-  sendBtn.addEventListener("click", ev => { ev.preventDefault(); send(root); });
-
-  box.prepend(wrap);
-  box.append(sendBtn);
-  box.classList.add("cc-composer-host");
+  sendBtn.addEventListener("click", ev => { ev.preventDefault(); const r = inputEl(); if (r) send(r); });
+  const slot = document.createElement("div");
+  slot.className = "cc-input-slot";
+  slot.append(sendBtn);
+  wrap.append(slot);
 
   const pfp = row.querySelector(".cc-composer__pfp");
   pfp.addEventListener("click", ev => { ev.preventDefault(); openWhoList(pfp); });
@@ -256,7 +258,7 @@ function build(box, root) {
   name.addEventListener("blur", commit);
   name.addEventListener("keydown", ev => {
     ev.stopPropagation();
-    if (ev.key === "Enter") { ev.preventDefault(); commit(); chatInput(root)?.focus(); }
+    if (ev.key === "Enter") { ev.preventDefault(); commit(); const r = inputEl(); if (r) chatInput(r)?.focus(); }
   });
   tail.addEventListener("click", ev => {
     const b = ev.target.closest("button");
@@ -270,17 +272,30 @@ function build(box, root) {
       document.querySelectorAll("[data-cc-format]").forEach(x => x.setAttribute("aria-pressed", String(show)));
     }
   });
+  return wrap;
 }
+
+/*
+ * v14는 사이드바를 접고 펼 때 입력란(#chat-message)을 .chat-form ↔ #chat-notifications 사이로 옮긴다.
+ * 우리 입력 패널(탭·프사·이름·도구·전송)이 입력란을 감싸 함께 다니도록, 입력란이 패널 밖으로 나가면
+ * 패널을 그 자리로 옮기고 입력란을 다시 안에 넣는다.
+ */
+let panel = null;
 
 export function decorateComposers() {
   if (!on()) return removeComposers();
+  const cm = inputEl();
+  if (!cm) return;
   let added = false;
-  for (const root of chatInputRoots()) {
-    const box = chatInputBox(root);
-    if (!box || box.querySelector(":scope > .cc-composer")) continue;
-    build(box, root);
+  if (!panel) { panel = build(); added = true; }
+  const slot = panel.querySelector(".cc-input-slot");
+  if (cm.parentElement !== slot) {
+    cm.replaceWith(panel);
+    slot.prepend(cm);
     added = true;
   }
+  document.querySelectorAll(".cc-composer-host").forEach(n => { if (n !== panel.parentElement) n.classList.remove("cc-composer-host"); });
+  panel.parentElement?.classList.add("cc-composer-host");
   if (added) {
     renderWho();
     renderBg();
@@ -290,10 +305,13 @@ export function decorateComposers() {
 }
 
 export function removeComposers() {
-  const had = document.querySelector(".cc-composer");
-  document.querySelectorAll(".cc-composer, .cc-composer__send").forEach(n => n.remove());
+  if (!panel) return;
+  const cm = panel.querySelector("#chat-message");
+  if (cm && panel.isConnected) panel.replaceWith(cm);
+  else panel.remove();
+  panel = null;
   document.querySelectorAll(".cc-composer-host").forEach(n => n.classList.remove("cc-composer-host"));
-  if (had) refreshChatBar();
+  refreshChatBar();
 }
 
 /** 공개 범위 고르기를 없앴으니 기본값은 항상 공개 */

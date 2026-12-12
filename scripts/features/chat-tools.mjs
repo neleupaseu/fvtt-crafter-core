@@ -70,7 +70,7 @@ function decorateInputs() {
     box.classList.add("crafter-chatbox");
     // v14: 채팅 입력 위 버튼 줄(💾 🗑 자리)에 나란히 넣는다. 그 줄이 없으면 입력칸 오른쪽 위에 띄운다
     // 코코포리아식 입력란이 있으면 그 도구 칸에 넣는다
-    const bar = box.querySelector(".cc-composer__tools")
+    const bar = root.closest(".cc-input-panel")?.querySelector(".cc-composer__tools")
       ?? box.querySelector("#chat-controls .control-buttons, .chat-controls .control-buttons, .control-buttons")
       ?? box.parentElement?.querySelector("#chat-controls .control-buttons, .chat-controls .control-buttons")
       ?? root.closest(".chat-popout, #chat, .chat-sidebar, .tab")?.querySelector("#chat-controls .control-buttons, #chat-controls");
