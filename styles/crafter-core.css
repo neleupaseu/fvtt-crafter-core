@@ -1590,12 +1590,11 @@ html.crafter-cocochat body #chat-notifications .chat-message.cc-push-up { animat
 html.crafter-cocochat #chat-notifications > .cc-input-panel .cc-input-slot { margin: 0 -8px -8px; }
 html.crafter-cocochat .cc-input-slot .cc-core-ph { display: none !important; }
 
-/* 사이드바 탭 버튼 줄(#sidebar-tabs)도 채팅과 같은 색 계열로 — 색만 바꾼다 */
-html.crafter-cocochat #sidebar-tabs, html.crafter-cocochat #sidebar-tabs > menu {
-  --background: var(--crafter-chat-bar) !important; --sidebar-background: var(--crafter-chat-bar) !important;
-  --color-cool-5: var(--crafter-chat-bar) !important; --color-cool-5-90: var(--crafter-chat-bar) !important; --color-cool-4: var(--crafter-chat-line) !important;
-  background-color: var(--crafter-chat-bar) !important; background-image: none !important; border-color: var(--crafter-chat-line) !important; }
-html.crafter-cocochat #sidebar-tabs .ui-control { --control-bg-color: transparent; --control-border-color: transparent; background-color: transparent !important; border-color: transparent !important; color: var(--crafter-text-muted) !important; box-shadow: none !important; }
-html.crafter-cocochat #sidebar-tabs .ui-control:hover { background-color: var(--crafter-chat-bg) !important; color: var(--crafter-text) !important; }
-html.crafter-cocochat #sidebar-tabs .ui-control:is(.active, [aria-pressed="true"]) { background-color: var(--crafter-chat-bg) !important; border-color: var(--crafter-chat-line) !important; color: var(--crafter-text) !important; }
-html.crafter-cocochat #sidebar-tabs .ui-control:focus-visible { outline: none; box-shadow: var(--crafter-ring) !important; }
+/* 사이드바 탭 버튼 줄(#sidebar-tabs): 줄 자체는 투명이고 버튼마다 var(--background)로 칠해진다(Carolingian UI).
+ * 상자를 새로 칠하지 않고 그 색 변수만 바꾼다. 지금 탭은 채팅 바탕색, 테두리는 강조색 */
+html.crafter-cocochat #sidebar-tabs {
+  --background: var(--crafter-chat-bar) !important; --color-cool-5: var(--crafter-chat-bar) !important; --color-cool-5-90: var(--crafter-chat-bar) !important;
+  --color-cool-4: var(--crafter-chat-line) !important; --color-highlights: var(--crafter-chat-line) !important; }
+/* 버튼 자신에게도 Carolingian UI가 --background를 선언하므로 버튼에 직접 덮어쓴다 */
+html.crafter-cocochat #sidebar-tabs .ui-control { --background: var(--crafter-chat-bar) !important; }
+html.crafter-cocochat #sidebar-tabs .ui-control:is(.active, [aria-pressed="true"]) { --background: var(--crafter-chat-bg) !important; }
