@@ -235,4 +235,5 @@ function rise(el) {
   requestAnimationFrame(() => cancelCore(el));
   setTimeout(() => cancelCore(el), 60);
   setTimeout(() => cancelCore(el), 180);
+  setTimeout(() => cancelCore(el), 320);
 }

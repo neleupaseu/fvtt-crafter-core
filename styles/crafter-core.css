@@ -1404,15 +1404,22 @@ html.crafter-cocochat .cc-input-slot > #chat-message::before, html.crafter-cococ
 html.crafter-cocochat .cc-input-slot > #chat-message :is(.editor-container, .editor-content, .ProseMirror)::before,
 html.crafter-cocochat .cc-input-slot > #chat-message :is(.editor-container, .editor-content, .ProseMirror)::after,
 html.crafter-cocochat .cc-input-slot > #chat-message :is(.editor-content, .ProseMirror) > :is(p, div)::before { content: none !important; display: none !important; }
-html.crafter-cocochat .cc-input-ph { position: absolute; left: 12px; top: 8px; display: none; margin: 0; pointer-events: none; z-index: 1;
+html.crafter-cocochat .cc-input-ph { position: absolute; left: 14px; top: 8px; display: none; margin: 0; pointer-events: none; z-index: 1;
   color: var(--crafter-text-muted); font: 700 13px/1.5 var(--crafter-font); }
 html.crafter-cocochat .cc-input-slot.is-empty .cc-input-ph { display: block; }
 html.crafter-cocochat .chat-form.cc-composer-host { display: flex; flex-direction: column; align-items: stretch; height: auto; margin: 0 !important; padding: 0 4px !important; gap: 0 !important; border-top: 0 !important;
   background: transparent; }
 /* 펼친 사이드바 채팅: 대화·탭·입력란 바탕을 같은 회색으로 */
-/* 사이드바 바탕색 자체를 채팅 바탕색으로(모든 탭). 안쪽에 상자를 덧칠하지 않는다 */
-html.crafter-cocochat #sidebar-content { background-color: var(--crafter-chat-bg) !important; background-image: none !important; }
-html.crafter-cocochat .chat-popout .window-content { background-color: var(--crafter-chat-bg) !important; background-image: none !important; }
+/* 사이드바 색: 상자를 덧칠하지 않고 코어(와 Carolingian UI 등)가 바탕을 칠할 때 쓰는 색 변수만 바꾼다.
+ * 코어 .sidebar-tab → var(--sidebar-background, var(--color-cool-5-90)), Carolingian UI → var(--background).
+ * 그래서 채팅·전투·장면 등 모든 사이드바 탭이 같은 색이 된다. */
+html.crafter-cocochat :is(#sidebar, #sidebar-content, #sidebar-content > .sidebar-tab, #chat-notifications, .chat-popout, .sidebar-popout) {
+  --background: var(--crafter-chat-bg) !important; --sidebar-background: var(--crafter-chat-bg) !important;
+  --color-cool-5: var(--crafter-chat-bg) !important; --color-cool-5-90: var(--crafter-chat-bg) !important; --color-cool-4: var(--crafter-chat-line) !important; }
+html.crafter-cocochat #sidebar-content { background-color: var(--crafter-chat-bg); }
+/* 메시지 카드 색 변수(코어·Carolingian UI)를 비워서 상자가 그려지지 않게 */
+html.crafter-cocochat :is(#chat, .chat-popout) .chat-message.cc-msg { --chat-message-background: transparent !important; --cui-chat-card-bg: transparent !important;
+  --cui-chat-card-bg-whisper: transparent !important; --striped-bg: none !important; --color-whisper-background: transparent !important; }
 html.crafter-cocochat #chat:has(.cc-input-panel) { padding-bottom: 0 !important; gap: 0 !important; }
 html.crafter-cocochat #chat:has(.cc-input-panel) .chat-scroll { margin-bottom: 0 !important; padding-bottom: 0 !important; }
 html.crafter-cocochat #chat .chat-message.cc-msg, html.crafter-cocochat .chat-popout .chat-message.cc-msg { border-bottom-color: var(--crafter-chat-line) !important; }
@@ -1575,8 +1582,8 @@ html.crafter-cocochat #sidebar-content #chat .chat-scroll, html.crafter-cocochat
 /* 접힌 사이드바: 새 메시지가 아래에서 올라오며 위의 메시지를 밀어 올린다 */
 @keyframes cc-rise-in { from { opacity: 0; transform: translateY(var(--cc-rise, 24px)); } to { opacity: 1; transform: none; } }
 @keyframes cc-push-up { from { transform: translateY(var(--cc-rise, 24px)); } to { transform: none; } }
-html.crafter-cocochat #chat-notifications .chat-message.cc-rise-in { animation: cc-rise-in 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both !important; }
-html.crafter-cocochat #chat-notifications .chat-message.cc-push-up { animation: cc-push-up 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both !important; }
+html.crafter-cocochat body #chat-notifications .chat-message.cc-rise-in { animation: cc-rise-in 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both !important; }
+html.crafter-cocochat body #chat-notifications .chat-message.cc-push-up { animation: cc-push-up 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both !important; }
 @media (prefers-reduced-motion: reduce) { html.crafter-cocochat #chat-notifications .chat-message:is(.cc-rise-in, .cc-push-up) { animation: none !important; } }
 html.crafter-cocochat #chat-notifications > .cc-input-panel .cc-input-slot { margin: 0 -8px -8px; }
 html.crafter-cocochat .cc-input-slot .cc-core-ph { display: none !important; }

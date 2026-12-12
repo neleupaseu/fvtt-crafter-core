@@ -325,9 +325,14 @@ export function decorateComposers() {
 function watchEmpty(slot, cm) {
   const content = cm.querySelector(".editor-content, .ProseMirror");
   const ph = slot.querySelector(".cc-input-ph");
-  // 안내 문구를 글 칸 바로 안(왼쪽 위)에 둔다. 서식 줄이 보이든 말든 글 칸 기준이라 위치가 흔들리지 않는다
-  const box = content?.parentElement;
-  if (ph && box && ph.parentElement !== box) box.prepend(ph);
+  // 안내 문구는 슬롯에 둔다(코어가 편집기 안쪽을 다시 만들면 그 안에 넣은 것은 사라진다). 위치만 글 칸 왼쪽 위에 맞춘다
+  if (ph && ph.parentElement !== slot) slot.prepend(ph);
+  const place = () => {
+    const box = cm.querySelector(".editor-container") ?? cm;
+    if (!ph || !box.isConnected) return;
+    const top = box.getBoundingClientRect().top - slot.getBoundingClientRect().top;
+    ph.style.top = `${Math.max(0, Math.round(top)) + 8}px`;
+  };
   const check = () => {
     const c = cm.querySelector(".editor-content, .ProseMirror");
     // 코어 안내 문구가 편집 불가 조각(위젯)으로 글 칸 안에 들어오는 판이 있다 — 숨기고, 빈칸 판정에서 뺀다
@@ -340,7 +345,17 @@ function watchEmpty(slot, cm) {
     const text = (c?.textContent ?? "").replace(widgetText, "").replace(/[\s\u200b]+/g, "");
     const empty = !c || (!text && !c.querySelector("img, hr, li, table"));
     slot.classList.toggle("is-empty", empty && !slot._ccComposing);
+    place();
   };
+  if (!cm._ccShapeWatch) {
+    cm._ccShapeWatch = new MutationObserver(() => {
+      const c = cm.querySelector(".editor-content, .ProseMirror");
+      if (c && !c._ccEmptyWatch) watchEmpty(slot, cm); else check();
+    });
+    cm._ccShapeWatch.observe(cm, { childList: true });
+    cm.querySelector(".editor-container") && cm._ccShapeWatch.observe(cm.querySelector(".editor-container"), { childList: true });
+    new ResizeObserver(() => place()).observe(cm);
+  }
   if (!content || content._ccEmptyWatch) return check();
   content._ccEmptyWatch = new MutationObserver(check);
   content._ccEmptyWatch.observe(content, { childList: true, subtree: true, characterData: true });
