@@ -312,6 +312,19 @@ function colorRow(key, label, value) {
     ${swatches(key)}</div>`;
 }
 
+/** 코코포리아식 입력란의 색 단추가 쓰는 짧은 길: 내 이름·글자 색 읽기/저장 */
+export function chatStyleOn() { return isEnabled(F_STYLE); }
+export function myChatColors() {
+  const st = getUserData(game.user, "chatStyle") ?? {};
+  return { nameColor: st.nameColor || "", textColor: st.textColor || "" };
+}
+export async function setMyChatColor(key, value) {
+  if (!["nameColor", "textColor"].includes(key)) return;
+  const v = /^#[0-9a-f]{6}$/i.test(value ?? "") ? value.toUpperCase() : "";
+  const st = getUserData(game.user, "chatStyle") ?? {};
+  await setUserData("chatStyle", { ...st, [key]: v });
+}
+
 export function openChatSettings() {
   const st = getUserData(game.user, "chatStyle") ?? {};
   const cmds = game.settings.get(MODULE_ID, CMD_SETTING) ?? [];

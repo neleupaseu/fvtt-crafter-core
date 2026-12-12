@@ -1,7 +1,8 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { esc, confirmBox } from "../../ui/overlay.mjs";
 import { chatInput } from "../../ui/chat-input.mjs";
-import { refreshChatBar, openChatSettings } from "../chat-tools.mjs";
+import { refreshChatBar, openChatSettings, chatStyleOn, myChatColors, setMyChatColor, PRESET_COLORS } from "../chat-tools.mjs";
+import { USER_DATA_CHANGED } from "../../net/user-data.mjs";
 import { on, letterAvatar, imgAvatar, usableImg, userColor, loadLocal, saveLocal, popover, closePopover } from "./shared.mjs";
 import { createTabBar, activeTab } from "./tabs.mjs";
 
@@ -130,6 +131,40 @@ function renderBg() {
   }
 }
 
+/* ───────── 내 이름·글자 색 (채팅 꾸미기 기능과 같은 값) ───────── */
+
+const COLOR_LABEL = { nameColor: "캐릭터 이름 색", textColor: "채팅 글자 색" };
+
+export function renderColors() {
+  const on = chatStyleOn();
+  const cur = on ? myChatColors() : {};
+  for (const b of document.querySelectorAll(".cc-composer [data-cc-color]")) {
+    b.hidden = !on;
+    const c = cur[b.dataset.ccColor] || "";
+    b.classList.toggle("is-on", !!c);
+    b.querySelector(".cc-swatch").style.setProperty("--cc-sw", c || "transparent");
+    b.setAttribute("aria-label", `${COLOR_LABEL[b.dataset.ccColor]}${c ? ` ${c}` : " (기본값)"}`);
+  }
+  document.querySelectorAll(".cc-composer__sep").forEach(x => { x.hidden = !on; });
+}
+
+function openColorPicker(anchor, key) {
+  const cur = myChatColors()[key] || "";
+  const pop = popover(anchor, `<div class="cc-pop__title">${COLOR_LABEL[key]}</div>
+    <div class="cc-swatches">
+      <button type="button" class="cc-swatch-btn${cur ? "" : " is-on"}" data-color="" aria-label="기본값" data-tooltip="기본값"><span class="cc-swatch is-none"></span></button>
+      ${PRESET_COLORS.map(c => `<button type="button" class="cc-swatch-btn${cur.toUpperCase() === c.toUpperCase() ? " is-on" : ""}" data-color="${c}" aria-label="${c}"><span class="cc-swatch" style="--cc-sw:${c}"></span></button>`).join("")}
+      <label class="cc-swatch-btn" aria-label="직접 고르기" data-tooltip="직접 고르기"><input type="color" value="${cur || "#e6e8ec"}"></label>
+    </div>
+    <div class="cc-muted">다른 참가자 화면에도 이 색으로 보여요.</div>`, { className: "cc-bg-pop" });
+  const pick = async c => { closePopover(); await setMyChatColor(key, c); renderColors(); };
+  pop.el.addEventListener("click", ev => {
+    const b = ev.target.closest("button[data-color]");
+    if (b) pick(b.dataset.color);
+  });
+  pop.el.querySelector("input[type=color]").addEventListener("change", ev => pick(ev.target.value));
+}
+
 function openBgPicker(anchor) {
   const pop = popover(anchor, `<div class="cc-pop__title">배경색 (GM 전용)</div>
     <div class="cc-swatches">
@@ -233,7 +268,10 @@ function build() {
   const actions = document.createElement("div");
   actions.className = "cc-composer__actions";
   actions.innerHTML = `<div class="cc-composer__opts">${game.user.isGM ? `<button type="button" class="cc-tool" data-cc-bg aria-label="배경색" data-tooltip="배경색 (GM 전용, 다음 메시지 하나)" aria-pressed="false"><i class="fa-solid fa-fill-drip"></i><span class="cc-swatch"></span></button>` : ""}
-    <button type="button" class="cc-tool" data-cc-format aria-label="서식 도구" data-tooltip="서식 도구 보이기/숨기기" aria-pressed="false"><i class="fa-solid fa-font"></i></button></div>`;
+    <button type="button" class="cc-tool" data-cc-format aria-label="서식 도구" data-tooltip="서식 도구 보이기/숨기기" aria-pressed="false"><i class="fa-solid fa-font"></i></button>
+    <span class="cc-composer__sep" aria-hidden="true"></span>
+    <button type="button" class="cc-tool" data-cc-color="nameColor" aria-label="캐릭터 이름 색" data-tooltip="캐릭터 이름 색"><i class="fa-solid fa-user-tag"></i><span class="cc-swatch"></span></button>
+    <button type="button" class="cc-tool" data-cc-color="textColor" aria-label="채팅 글자 색" data-tooltip="채팅 글자 색"><i class="fa-solid fa-paintbrush"></i><span class="cc-swatch"></span></button></div>`;
   const sendBtn = document.createElement("button");
   sendBtn.type = "button";
   sendBtn.className = "cc-composer__send";
@@ -275,7 +313,8 @@ function build() {
     const b = ev.target.closest("button.cc-tool");
     if (!b) return;
     ev.preventDefault();
-    if (b.hasAttribute("data-cc-bg")) openBgPicker(b);
+    if (b.dataset.ccColor) openColorPicker(b, b.dataset.ccColor);
+    else if (b.hasAttribute("data-cc-bg")) openBgPicker(b);
     else if (b.hasAttribute("data-cc-more")) openMore(b);
     else if (b.hasAttribute("data-cc-format")) {
       const show = document.documentElement.classList.toggle("cc-show-format");
@@ -313,6 +352,7 @@ export function decorateComposers() {
   if (added) {
     renderWho();
     renderBg();
+    renderColors();
     document.querySelectorAll("[data-cc-format]").forEach(x => x.setAttribute("aria-pressed", String(document.documentElement.classList.contains("cc-show-format"))));
     refreshChatBar();
   }
@@ -411,6 +451,7 @@ async function forcePublic() {
 
 export function setupComposer() {
   Hooks.on("chatMessage", onChatMessage);
+  Hooks.on(USER_DATA_CHANGED, () => { if (on()) renderColors(); });
   window.addEventListener("resize", () => { if (on()) fitEdge(); });
   Hooks.on("preCreateChatMessage", onPreCreate);
   Hooks.on("controlToken", () => { if (on() && !loadLocal("chatWho", null)) renderWho(); });

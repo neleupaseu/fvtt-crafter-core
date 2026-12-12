@@ -1439,8 +1439,10 @@ html.crafter-cocochat .cc-composer :is(.cc-tool, .cc-composer__tools > button):h
 html.crafter-cocochat .cc-composer :is(.cc-tool, .cc-composer__tools > button):focus-visible { outline: none; color: var(--crafter-text); box-shadow: var(--crafter-ring); }
 html.crafter-cocochat .cc-composer .cc-tool[aria-pressed="true"] { color: var(--crafter-accent); border-color: var(--crafter-accent); background: var(--crafter-surface-2); }
 /* 배경색 단추: 물감 아이콘 + 고른 색 막대 (고르기 전엔 막대 없음) */
-html.crafter-cocochat .cc-composer [data-cc-bg] .cc-swatch { position: absolute; left: 7px; right: 7px; bottom: 6px; width: auto; height: 3px; border: 0; border-radius: 2px; background: var(--cc-sw, transparent); }
-html.crafter-cocochat .cc-composer [data-cc-bg]:not(.is-on) .cc-swatch { display: none; }
+html.crafter-cocochat .cc-composer :is([data-cc-bg], [data-cc-color]) .cc-swatch { position: absolute; left: 7px; right: 7px; bottom: 6px; width: auto; height: 3px; border: 0; border-radius: 2px; background: var(--cc-sw, transparent); }
+html.crafter-cocochat .cc-composer :is([data-cc-bg], [data-cc-color]):not(.is-on) .cc-swatch { display: none; }
+html.crafter-cocochat .cc-composer [data-cc-color][hidden], html.crafter-cocochat .cc-composer__sep[hidden] { display: none !important; }
+html.crafter-cocochat .cc-composer__sep { flex: 0 0 1px; width: 1px; height: 16px; margin: 0 4px; background: var(--crafter-chat-line); }
 html.crafter-cocochat .cc-composer .cc-composer__tools > button { inset: auto; align-self: center; opacity: 1; font-size: 14px; }
 html.crafter-cocochat .cc-composer__tools:not(:empty) + .cc-composer__tail { margin-left: -2px; }
 html.crafter-cocochat .cc-composer__send { position: static; flex: 0 0 auto; width: auto; height: 28px; margin: 0; padding: 0 10px; display: flex; align-items: center; gap: 6px;
@@ -1587,3 +1589,13 @@ html.crafter-cocochat body #chat-notifications .chat-message.cc-push-up { animat
 @media (prefers-reduced-motion: reduce) { html.crafter-cocochat #chat-notifications .chat-message:is(.cc-rise-in, .cc-push-up) { animation: none !important; } }
 html.crafter-cocochat #chat-notifications > .cc-input-panel .cc-input-slot { margin: 0 -8px -8px; }
 html.crafter-cocochat .cc-input-slot .cc-core-ph { display: none !important; }
+
+/* 사이드바 탭 버튼 줄(#sidebar-tabs)도 채팅과 같은 색 계열로 — 색만 바꾼다 */
+html.crafter-cocochat #sidebar-tabs, html.crafter-cocochat #sidebar-tabs > menu {
+  --background: var(--crafter-chat-bar) !important; --sidebar-background: var(--crafter-chat-bar) !important;
+  --color-cool-5: var(--crafter-chat-bar) !important; --color-cool-5-90: var(--crafter-chat-bar) !important; --color-cool-4: var(--crafter-chat-line) !important;
+  background-color: var(--crafter-chat-bar) !important; background-image: none !important; border-color: var(--crafter-chat-line) !important; }
+html.crafter-cocochat #sidebar-tabs .ui-control { --control-bg-color: transparent; --control-border-color: transparent; background-color: transparent !important; border-color: transparent !important; color: var(--crafter-text-muted) !important; box-shadow: none !important; }
+html.crafter-cocochat #sidebar-tabs .ui-control:hover { background-color: var(--crafter-chat-bg) !important; color: var(--crafter-text) !important; }
+html.crafter-cocochat #sidebar-tabs .ui-control:is(.active, [aria-pressed="true"]) { background-color: var(--crafter-chat-bg) !important; border-color: var(--crafter-chat-line) !important; color: var(--crafter-text) !important; }
+html.crafter-cocochat #sidebar-tabs .ui-control:focus-visible { outline: none; box-shadow: var(--crafter-ring) !important; }
