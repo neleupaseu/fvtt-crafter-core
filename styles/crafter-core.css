@@ -1416,7 +1416,6 @@ html.crafter-cocochat .chat-form.cc-composer-host { display: flex; flex-directio
 html.crafter-cocochat :is(#sidebar, #sidebar-content, #sidebar-content > .sidebar-tab, #chat-notifications, .chat-popout, .sidebar-popout) {
   --background: var(--crafter-chat-bg) !important; --sidebar-background: var(--crafter-chat-bg) !important;
   --color-cool-5: var(--crafter-chat-bg) !important; --color-cool-5-90: var(--crafter-chat-bg) !important; --color-cool-4: var(--crafter-chat-line) !important; }
-html.crafter-cocochat #sidebar-content { background-color: var(--crafter-chat-bg); }
 /* 메시지 카드 색 변수(코어·Carolingian UI)를 비워서 상자가 그려지지 않게 */
 html.crafter-cocochat :is(#chat, .chat-popout) .chat-message.cc-msg { --chat-message-background: transparent !important; --cui-chat-card-bg: transparent !important;
   --cui-chat-card-bg-whisper: transparent !important; --striped-bg: none !important; --color-whisper-background: transparent !important; }
