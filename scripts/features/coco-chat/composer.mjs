@@ -224,26 +224,32 @@ function build() {
     <div class="cc-composer__tools"></div>`;
   wrap.append(row);
   const tools = row.querySelector(".cc-composer__tools");
+  // 코코포리아 비율: [프사][이름 ────][팔레트 ⋮] / [배경색 서식 …… 전송] / [넓은 입력칸]
   const tail = document.createElement("div");
   tail.className = "cc-composer__tail";
-  tail.innerHTML = `${game.user.isGM ? `<button type="button" class="cc-tool" data-cc-bg aria-label="배경색" data-tooltip="배경색 (GM 전용, 다음 메시지 하나)" aria-pressed="false"><i class="fa-solid fa-fill-drip"></i><span class="cc-swatch"></span></button>` : ""}
-    <button type="button" class="cc-tool" data-cc-format aria-label="서식 도구" data-tooltip="서식 도구 보이기/숨기기" aria-pressed="false"><i class="fa-solid fa-font"></i></button>
-    <button type="button" class="cc-tool" data-cc-more aria-label="더 보기" data-tooltip="채팅 기록 저장·설정·지우기"><i class="fa-solid fa-ellipsis-vertical"></i></button>`;
+  tail.innerHTML = `<button type="button" class="cc-tool" data-cc-more aria-label="더 보기" data-tooltip="채팅 기록 저장·설정·지우기"><i class="fa-solid fa-ellipsis-vertical"></i></button>`;
   tools.after(tail);
 
+  const actions = document.createElement("div");
+  actions.className = "cc-composer__actions";
+  actions.innerHTML = `<div class="cc-composer__opts">${game.user.isGM ? `<button type="button" class="cc-tool" data-cc-bg aria-label="배경색" data-tooltip="배경색 (GM 전용, 다음 메시지 하나)" aria-pressed="false"><i class="fa-solid fa-fill-drip"></i><span class="cc-swatch"></span></button>` : ""}
+    <button type="button" class="cc-tool" data-cc-format aria-label="서식 도구" data-tooltip="서식 도구 보이기/숨기기" aria-pressed="false"><i class="fa-solid fa-font"></i></button></div>`;
   const sendBtn = document.createElement("button");
   sendBtn.type = "button";
-  sendBtn.className = "cc-composer__send cc-ui";
+  sendBtn.className = "cc-composer__send";
   sendBtn.setAttribute("aria-label", "전송");
   sendBtn.innerHTML = `<i class="fa-solid fa-paper-plane"></i><span>전송</span>`;
   sendBtn.addEventListener("click", ev => { ev.preventDefault(); const r = inputEl(); if (r) send(r); });
+  actions.append(sendBtn);
+  wrap.append(actions);
+
   const slot = document.createElement("div");
   slot.className = "cc-input-slot";
   const ph = document.createElement("span");
   ph.className = "cc-input-ph";
   ph.setAttribute("aria-hidden", "true");
-  ph.textContent = "메시지 입력";
-  slot.append(ph, sendBtn);
+  ph.textContent = "메시지를 입력";
+  slot.append(ph);
   wrap.append(slot);
 
   const pfp = row.querySelector(".cc-composer__pfp");
@@ -265,8 +271,8 @@ function build() {
     ev.stopPropagation();
     if (ev.key === "Enter") { ev.preventDefault(); commit(); const r = inputEl(); if (r) chatInput(r)?.focus(); }
   });
-  tail.addEventListener("click", ev => {
-    const b = ev.target.closest("button");
+  const onTool = ev => {
+    const b = ev.target.closest("button.cc-tool");
     if (!b) return;
     ev.preventDefault();
     if (b.hasAttribute("data-cc-bg")) openBgPicker(b);
@@ -276,7 +282,9 @@ function build() {
       saveLocal("chatFormat", show);
       document.querySelectorAll("[data-cc-format]").forEach(x => x.setAttribute("aria-pressed", String(show)));
     }
-  });
+  };
+  tail.addEventListener("click", onTool);
+  actions.addEventListener("click", onTool);
   return wrap;
 }
 
