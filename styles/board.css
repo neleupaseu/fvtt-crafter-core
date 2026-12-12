@@ -924,13 +924,14 @@
 .has-art-frame-whiteboard .cb-cork.surface-whiteboard { border-color: transparent; }
 .has-art-frame-whiteboard .cb-cork.surface-whiteboard::before {
   inset: -46px -46px -59px -46px; box-sizing: border-box; border-radius: 0; box-shadow: none;
-  border: solid transparent; border-width: 46px 46px 59px 46px; border-image: var(--cb-art-frame-whiteboard) 46 46 59 46 / 46px 46px 59px 46px stretch;
+  /* 아래 칸은 받침 위 지우개·마커 머리까지 담도록 84px로 잡고, 늘어난 25px는 판 위로 겹친다 */
+  border: solid transparent; border-width: 46px 46px 84px 46px; border-image: var(--cb-art-frame-whiteboard) 46 46 84 46 / 46px 46px 84px 46px stretch;
 }
 .has-art-frame-whiteboard .cb-cork.surface-whiteboard::after { display: none; }
 .has-art-frame-chalk .cb-cork.surface-chalk { border-color: transparent; }
 .has-art-frame-chalk .cb-cork.surface-chalk::before {
   inset: -50px -54px -72px -55px; box-sizing: border-box; border-radius: 0; box-shadow: none;
-  border: solid transparent; border-width: 50px 54px 72px 55px; border-image: var(--cb-art-frame-chalk) 62 67 90 69 / 50px 54px 72px 55px stretch;
+  border: solid transparent; border-width: 50px 54px 78px 55px; border-image: var(--cb-art-frame-chalk) 62 67 97 69 / 50px 54px 78px 55px stretch;
 }
 
 /* 황동 명판 (코르크 보드) */
@@ -1499,7 +1500,8 @@ html.crafter-reduce-motion .cb-propitem, html.crafter-reduce-motion .cb-typewrit
 }
 .has-art-cab-top .cb-lipface {
   left: 4.6%; right: 4.6%; top: calc(var(--cabtop-h) + 20px);
-  background: linear-gradient(to bottom, rgb(0 0 0 / 0%), rgb(0 0 0 / 15%) 260px, rgb(0 0 0 / 70%) 420px, rgb(0 0 0 / 85%) 700px), var(--cb-art-drawer) center top / 100% auto no-repeat, #4f5541;
+  /* 서랍 그림의 테두리 사각형이 보이지 않게, 그림 없이 캐비닛 몸체 색이 어둠으로 이어지게만 한다 */
+  background: linear-gradient(to bottom, #5d6449, #4a503c 90px, #2c2f24 260px, #15160f 480px);
   box-shadow: none;
 }
 .cb-tray__box.is-smooth .cb-lipface { transition: transform 0.7s cubic-bezier(.2, .7, .2, 1); }

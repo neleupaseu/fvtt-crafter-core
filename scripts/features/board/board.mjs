@@ -121,6 +121,8 @@ function lockAllows(user, op, item, prev, lock) {
   if (op === "remove") {
     const mine = prev?.createdBy === user.id || prev?.owner === user.id;
     if (lock === "own") return mine;
+    // '누구나 고치기'에선 다른 사람이 붙인 카드도 뗄 수 있다(휴지통에 7일 남아 되살릴 수 있음). GM이 숨긴 카드·보드 설정만 GM 몫
+    if (prev?.kind === "card") return mine || !prev.hidden;
     return mine || ["link", "stroke", "stamp", "prop"].includes(prev?.kind);
   }
   if (lock === "own" && prev) return prev.createdBy === user.id || prev.owner === user.id;
@@ -1245,12 +1247,13 @@ function startMove(ev, id) {
   });
 }
 
-/** 고른 카드를 한꺼번에 옮긴다 (서랍·타자기에 넣기는 한 장씩) */
+/** 고른 카드를 한꺼번에 옮긴다 (서랍·서류 더미에는 함께 넣고, 타자기는 한 장씩) */
 function startGroupMove(ev, ids) {
   const cards = ids.map(i => board.item(i)).filter(Boolean);
   const start = toStage(ev.clientX, ev.clientY);
   const p0 = new Map(cards.map(c => [c.id, pos(c)]));
   let moved = false, stuck = false;
+  let target = null;   // 서랍·서류 더미 같은 보관함 위에 놓으면 고른 카드를 모두 넣는다(타자기는 한 장씩이라 제외)
   track(ev, e => {
     if (stuck) return;
     const p = toStage(e.clientX, e.clientY);
@@ -1265,19 +1268,25 @@ function startGroupMove(ev, ids) {
       if (!lifted.has(c.id)) { lifted.add(c.id); live({ op: "grab", id: c.id }, true); }
       live({ op: "move", id: c.id, x, y });
     }
+    const found = dropTarget(p, cards[0]);
+    const next = found?.container && cards.every(c => c.kind === "card") ? found : null;
+    if (next?.key !== target?.key) { target?.part.highlight?.(null, board); next?.part.highlight?.(next, board); target = next; }
     scheduleRender();
   }, () => {
     if (!moved) return;
+    target?.part.highlight?.(null, board);
     const ops = [];
     let z = topZ();
-    for (const c of cards) {
+    const inAt = Date.now();
+    for (const [i, c] of cards.entries()) {
       const o = overrides.get(c.id);
       lifted.delete(c.id);
       if (!o) continue;
       live({ op: "release", id: c.id, x: o.x, y: o.y }, true);
       overrides.set(c.id, { x: o.x, y: o.y, t: Date.now() });
-      ops.push({ op: "upsert", item: { id: c.id, x: o.x, y: o.y, z: z++ } });
+      ops.push({ op: "upsert", item: target ? { id: c.id, x: o.x, y: o.y, in: target.container, inAt: inAt + i } : { id: c.id, x: o.x, y: o.y, z: z++ } });
     }
+    if (target) selected.clear();
     saveMany(ops);
     scheduleRender();
   });
