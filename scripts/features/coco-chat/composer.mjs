@@ -402,7 +402,8 @@ export function removeComposers() {
 /** 공개 범위 고르기를 없앴으니 기본값은 항상 공개 */
 async function forcePublic() {
   try {
-    const s = game.settings.settings;
+    // 설정 목록(Map)이 없는 환경(테스트 목업 등)에서도 경고 없이 넘어간다
+    const s = { has: k => !!game.settings?.settings?.has?.(k) };
     if (s.has("core.messageMode") && game.settings.get("core", "messageMode") !== "public") await game.settings.set("core", "messageMode", "public");
     else if (s.has("core.rollMode") && game.settings.get("core", "rollMode") !== "publicroll") await game.settings.set("core", "rollMode", "publicroll");
   } catch (err) { console.warn("crafter-core | 공개 범위 기본값", err); }
