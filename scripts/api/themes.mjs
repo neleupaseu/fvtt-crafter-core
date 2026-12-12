@@ -27,6 +27,10 @@ export const TOKENS = [
   { group: "상태 색", key: "info", label: "알림 (자리비움)", type: "color" },
   { group: "상태 색", key: "warn", label: "주의 (지연)", type: "color" },
   { group: "상태 색", key: "gold", label: "연출 (지난 이야기·보상)", type: "color" },
+  { group: "채팅", key: "chat-bg", label: "채팅 바탕", type: "color" },
+  { group: "채팅", key: "chat-bar", label: "채팅 탭 줄", type: "color" },
+  { group: "채팅", key: "chat-field", label: "채팅 입력칸", type: "color" },
+  { group: "채팅", key: "chat-line", label: "채팅 구분선", type: "color" },
   { group: "모양", key: "radius", label: "모서리 둥글기", type: "px", min: 0, max: 20 },
   { group: "모양", key: "shadow-alpha", label: "그림자 진하기", type: "percent", min: 0, max: 80 },
   { group: "모양", key: "ui-scale", label: "Crafter 화면 크기", type: "percent", min: 80, max: 140 },
@@ -46,6 +50,8 @@ const DARK = {
   bg: "#15171c", surface: "#1d2027", "surface-2": "#262a33", border: "#343945",
   text: "#e7e9ee", "text-muted": "#9aa2b1", accent: "#7aa2f7", "accent-text": "#0e1014",
   danger: "#e5484d", success: "#3fb68b", info: "#6e8efb", warn: "#e5b931", gold: "#d4a65a",
+  // 채팅은 코코포리아처럼 푸른기 없는 회색
+  "chat-bg": "#282828", "chat-bar": "#212121", "chat-field": "#202020", "chat-line": "#393939",
   radius: "8px", "shadow-alpha": "40%", "ui-scale": "100%",
   font: "\"Noto Sans KR\", sans-serif", "font-display": "\"Noto Serif KR\", serif"
 };
@@ -113,21 +119,24 @@ export function registerBuiltinThemes() {
     id: "crafter-light", label: "CRAFTER.Theme.Light",
     vars: { ...DARK, bg: "#f3f4f6", surface: "#ffffff", "surface-2": "#eceef2", border: "#d6dae1",
       text: "#1c2028", "text-muted": "#5b6472", accent: "#3a64d8", "accent-text": "#ffffff",
-      danger: "#d23c41", success: "#24935f", info: "#4a68e0", warn: "#c08a00", gold: "#a8741f", "shadow-alpha": "14%" }
+      danger: "#d23c41", success: "#24935f", info: "#4a68e0", warn: "#c08a00", gold: "#a8741f", "shadow-alpha": "14%",
+      "chat-bg": "#ffffff", "chat-bar": "#f3f4f6", "chat-field": "#f7f8fa", "chat-line": "#e3e6eb" }
   });
   registerTheme({
     id: "crafter-sepia", label: "양피지 (고전 탐사)",
     vars: { ...DARK, bg: "#1b1713", surface: "#25201a", "surface-2": "#2f2820", border: "#4a3f31",
       text: "#ece2cf", "text-muted": "#b3a48a", accent: "#c9a25a", "accent-text": "#1b1408",
       danger: "#c8524a", success: "#7fa36a", info: "#8ea0c8", warn: "#d3a34a", gold: "#d9b26a",
-      radius: "4px", "font-display": "\"Noto Serif KR\", serif" }
+      radius: "4px", "font-display": "\"Noto Serif KR\", serif",
+      "chat-bg": "#25201a", "chat-bar": "#1b1713", "chat-field": "#1f1a15", "chat-line": "#3a3127" }
   });
   registerTheme({
     id: "crafter-midnight", label: "미드나잇 (현대 요원)",
     vars: { ...DARK, bg: "#0d1117", surface: "#131a24", "surface-2": "#1a2330", border: "#253246",
       text: "#e3ebf5", "text-muted": "#8a9bb3", accent: "#e8434f", "accent-text": "#ffffff",
       danger: "#ff5c69", success: "#38c793", info: "#4ea1ff", warn: "#f2b84b", gold: "#f2c14e",
-      radius: "2px", "font-display": "\"Noto Sans KR\", sans-serif" }
+      radius: "2px", "font-display": "\"Noto Sans KR\", sans-serif",
+      "chat-bg": "#131a24", "chat-bar": "#0d1117", "chat-field": "#0f151d", "chat-line": "#202a38" }
   });
 }
 

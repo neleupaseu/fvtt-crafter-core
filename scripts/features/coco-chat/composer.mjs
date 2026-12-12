@@ -316,14 +316,22 @@ export function decorateComposers() {
  */
 function watchEmpty(slot, cm) {
   const content = cm.querySelector(".editor-content, .ProseMirror");
-  if (!content || content._ccEmptyWatch) return check();
-  function check() {
+  const ph = slot.querySelector(".cc-input-ph");
+  // 안내 문구를 글 칸 바로 안(왼쪽 위)에 둔다. 서식 줄이 보이든 말든 글 칸 기준이라 위치가 흔들리지 않는다
+  const box = content?.parentElement;
+  if (ph && box && ph.parentElement !== box) box.prepend(ph);
+  const check = () => {
     const c = cm.querySelector(".editor-content, .ProseMirror");
     const empty = !c || (!c.textContent.trim() && !c.querySelector("img, hr, li, table"));
-    slot.classList.toggle("is-empty", empty);
-  }
+    slot.classList.toggle("is-empty", empty && !slot._ccComposing);
+  };
+  if (!content || content._ccEmptyWatch) return check();
   content._ccEmptyWatch = new MutationObserver(check);
   content._ccEmptyWatch.observe(content, { childList: true, subtree: true, characterData: true });
+  // 한글 조합 중에는 글자가 DOM에 늦게 들어오므로 조합이 시작되면 바로 숨긴다
+  content.addEventListener("compositionstart", () => { slot._ccComposing = true; check(); });
+  content.addEventListener("compositionend", () => { slot._ccComposing = false; check(); });
+  content.addEventListener("input", check);
   check();
 }
 

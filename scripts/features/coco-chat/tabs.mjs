@@ -45,7 +45,7 @@ const badge = n => n > 0 ? `<span class="cc-count" aria-label="안 읽은 메시
 export function tabsHTML() {
   const cur = activeTab();
   return `<div class="cc-chat-tabs__scroll" role="tablist" aria-label="채팅 탭">` + listTabs().map(t => `<button type="button" class="cc-chat-tab${t.id === cur ? " is-on" : ""}" role="tab" aria-selected="${t.id === cur}"
-      data-tab="${esc(t.id)}" data-tooltip="${esc(t.name)} — 더블클릭: 이름 바꾸기 · 우클릭: 메뉴" data-tooltip-direction="UP">
+      data-tab="${esc(t.id)}" aria-description="이름 변경: 더블클릭 / 메뉴: 우클릭">
       <span class="cc-chat-tab__name">${esc(t.name)}</span>${muted.has(t.id) ? `<i class="fa-solid fa-bell-slash cc-chat-tab__mute" aria-label="알림 꺼짐"></i>` : badge(unread.get(t.id) ?? 0)}</button>`).join("")
     + `</div><button type="button" class="cc-chat-tab-add" data-tab-add aria-label="탭 추가" data-tooltip="탭 추가"><i class="fa-solid fa-plus"></i></button>`;
 }
@@ -233,6 +233,27 @@ function bindBar(bar) {
     ev.preventDefault();
     tabMenu(t);
   });
+  // 탭 설명은 2초 동안 가만히 올려 두었을 때만 띄운다(움직이면 다시 센다)
+  const TIP = "이름 변경: 더블클릭 / 메뉴: 우클릭";
+  let tipTimer = null, tipEl = null;
+  const hideTip = () => {
+    clearTimeout(tipTimer); tipTimer = null;
+    if (tipEl) { try { game.tooltip?.deactivate(); } catch { /* */ } tipEl = null; }
+  };
+  const arm = ev => {
+    const t = ev.target.closest(".cc-chat-tab");
+    if (!t) return hideTip();
+    if (t === tipEl) return;
+    hideTip();
+    tipTimer = setTimeout(() => {
+      if (!t.isConnected || !t.matches(":hover")) return;
+      tipEl = t;
+      try { game.tooltip?.activate(t, { text: TIP, direction: "UP" }); } catch { /* */ }
+    }, 2000);
+  };
+  bar.addEventListener("pointermove", arm);
+  bar.addEventListener("pointerleave", hideTip);
+  bar.addEventListener("pointerdown", hideTip);
   // 세로 휠로 탭 줄을 가로로 굴린다
   bar.addEventListener("wheel", ev => {
     const sc = bar.querySelector(".cc-chat-tabs__scroll");

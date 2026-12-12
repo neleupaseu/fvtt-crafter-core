@@ -188,30 +188,51 @@ export function rerenderLog() {
 let riseObserver = null;
 export function watchRise() {
   if (riseObserver) return;
-  const host = document.getElementById("chat-notifications");
-  if (!host) return;
+  // 코어가 알림 칸을 다시 그려도 놓치지 않도록 화면 전체(#interface)에서 #chat-notifications 안의 새 메시지만 본다
+  const host = document.getElementById("interface") ?? document.body;
   riseObserver = new MutationObserver(records => {
     if (!on()) return;
     for (const r of records) for (const n of r.addedNodes) {
-      if (n.nodeType !== 1 || !n.classList.contains("chat-message") || !n.parentElement?.matches(".chat-log, #chat-log")) continue;
-      rise(n);
+      if (n.nodeType !== 1) continue;
+      const msg = n.classList.contains("chat-message") ? n : null;
+      if (!msg || !msg.closest("#chat-notifications")) continue;
+      rise(msg);
     }
   });
   riseObserver.observe(host, { childList: true, subtree: true });
 }
 
+/** 코어가 붙인 등장 움직임(위에서 내려옴)을 지운다. 우리 cc- 움직임과 나중의 사라짐은 건드리지 않는다 */
+function cancelCore(el) {
+  for (const a of el.getAnimations?.() ?? []) {
+    if (String(a.animationName ?? "").startsWith("cc-")) continue;
+    try { a.cancel(); } catch { /* */ }
+  }
+  el.style.removeProperty("transform");
+  el.style.removeProperty("height");
+  el.style.removeProperty("max-height");
+}
+
 function rise(el) {
-  // 코어가 붙인 등장 움직임(위에서 펼쳐짐)은 지우고 우리 움직임으로
-  for (const a of el.getAnimations?.() ?? []) { try { a.cancel(); } catch { /* */ } }
-  const gap = parseFloat(getComputedStyle(el.parentElement).rowGap) || 4;
-  const dy = `${Math.round(el.getBoundingClientRect().height + gap)}px`;
+  if (matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+  cancelCore(el);
+  const log = el.parentElement;
+  const gap = parseFloat(getComputedStyle(log).rowGap) || 4;
+  const dy = `${Math.round(el.getBoundingClientRect().height + gap) || 48}px`;
   const play = (node, cls) => {
     node.classList.remove("cc-rise-in", "cc-push-up");
     node.style.setProperty("--cc-rise", dy);
     void node.offsetWidth;   // 같은 움직임을 다시 시작하도록
     node.classList.add(cls);
-    node.addEventListener("animationend", () => { node.classList.remove(cls); node.style.removeProperty("--cc-rise"); }, { once: true });
+    const done = () => { node.classList.remove(cls); node.style.removeProperty("--cc-rise"); };
+    node.addEventListener("animationend", done, { once: true });
+    setTimeout(done, 600);
   };
-  for (let p = el.previousElementSibling; p; p = p.previousElementSibling) if (p.classList.contains("chat-message") && p.offsetParent) play(p, "cc-push-up");
+  for (const p of log.children) if (p !== el && p.classList.contains("chat-message") && p.offsetParent
+    && p.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) play(p, "cc-push-up");
   play(el, "cc-rise-in");
+  // 코어가 한 박자 늦게 움직임을 거는 경우까지 지운다
+  requestAnimationFrame(() => cancelCore(el));
+  setTimeout(() => cancelCore(el), 60);
+  setTimeout(() => cancelCore(el), 180);
 }

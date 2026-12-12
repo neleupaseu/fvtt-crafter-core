@@ -7,6 +7,7 @@
   --crafter-bg: #15171c; --crafter-surface: #1d2027; --crafter-surface-2: #262a33; --crafter-border: #343945;
   --crafter-text: #e7e9ee; --crafter-text-muted: #9aa2b1; --crafter-accent: #7aa2f7; --crafter-accent-text: #0e1014;
   --crafter-danger: #e5484d; --crafter-success: #3fb68b; --crafter-info: #6e8efb; --crafter-warn: #e5b931; --crafter-gold: #d4a65a;
+  --crafter-chat-bg: #282828; --crafter-chat-bar: #212121; --crafter-chat-field: #202020; --crafter-chat-line: #393939;
   --crafter-radius: 8px; --crafter-shadow-alpha: 40%; --crafter-ui-scale: 100%;
   --crafter-font: "Noto Sans KR", sans-serif; --crafter-font-display: "Noto Serif KR", serif;
   --crafter-recap-text: #efe9dc;
@@ -1380,17 +1381,19 @@ html.crafter-cocochat .cc-input-slot > #chat-message .editor-menu button { width
 html.crafter-cocochat .cc-input-slot > #chat-message .editor-menu button:hover { background: var(--crafter-surface-2) !important; color: var(--crafter-text) !important; }
 html.crafter-cocochat .cc-input-slot > #chat-message .editor-menu button:focus-visible { outline: none; box-shadow: var(--crafter-ring) !important; }
 html.crafter-cocochat .cc-input-slot > #chat-message .editor-menu button.active { color: var(--crafter-accent) !important; background: color-mix(in srgb, var(--crafter-accent) 14%, transparent) !important; }
-html.crafter-cocochat .cc-input-slot > #chat-message .editor-menu :is(.pm-dropdown, li.text) { display: none !important; }
+html.crafter-cocochat .cc-input-slot > #chat-message .editor-menu :is(.pm-dropdown, li:has(> .pm-dropdown)) { display: none !important; }
+html.crafter-cocochat.cc-show-format .cc-input-slot > #chat-message > .menu-container { display: block !important; height: auto !important; visibility: visible !important; opacity: 1 !important; }
+html.crafter-cocochat.cc-show-format .cc-input-slot > #chat-message .editor-menu > li { display: block !important; }
 /* 입력 패널: 탭 + 프사·이름·도구 + 입력칸(코어 #chat-message를 감싼다). 사이드바를 접으면 패널째 따라간다 */
-html.crafter-cocochat .cc-input-panel { box-sizing: border-box; flex: 0 0 auto; width: 100%; max-width: 100%; display: flex; flex-direction: column; gap: 8px; padding: 0 0 4px; margin: 0; pointer-events: auto; }
+html.crafter-cocochat .cc-input-panel { box-sizing: border-box; flex: 0 0 auto; width: 100%; max-width: 100%; display: flex; flex-direction: column; gap: 8px; padding: 0 0 6px; margin: 0; pointer-events: auto; }
 html.crafter-cocochat .cc-input-slot { position: relative; }
 html.crafter-cocochat .cc-input-slot > #chat-message { box-sizing: border-box; display: flex; flex-direction: column; width: 100% !important; max-width: none !important;
-  height: auto !important; min-height: 64px; max-height: 220px; margin: 0 !important; padding: 0 !important; flex: none; position: static; opacity: 1; visibility: visible;
-  background: color-mix(in srgb, var(--crafter-surface-2) 55%, var(--crafter-surface)); color: var(--crafter-text); border: 1px solid var(--crafter-border); border-radius: var(--crafter-radius-sm); font-family: var(--crafter-font); font-style: normal; }
-html.crafter-cocochat .cc-input-slot > #chat-message:focus-within { border-color: var(--crafter-accent); box-shadow: var(--crafter-ring); }
-html.crafter-cocochat .cc-input-slot > #chat-message .editor-container { display: block !important; flex: 1; width: 100% !important; min-height: 0; overflow: auto; margin: 0 !important; padding: 0 !important;
+  height: auto !important; min-height: 0 !important; max-height: none !important; margin: 0 !important; padding: 0 !important; transition: none !important; flex: none; position: static; opacity: 1; visibility: visible;
+  background: var(--crafter-chat-field); color: var(--crafter-text); border: 1px solid var(--crafter-chat-line); border-radius: var(--crafter-radius-sm); font-family: var(--crafter-font); font-style: normal; }
+html.crafter-cocochat .cc-input-slot > #chat-message:focus-within { border-color: var(--crafter-accent); box-shadow: none; outline: none; }
+html.crafter-cocochat .cc-input-slot > #chat-message .editor-container { position: relative !important; display: block !important; flex: none !important; width: 100% !important; height: 60px !important; min-height: 60px !important; max-height: 60px !important; overflow-y: auto !important; transition: none !important; margin: 0 !important; padding: 0 !important;
   background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; outline: none !important; }
-html.crafter-cocochat .cc-input-slot > #chat-message :is(.editor-content, .ProseMirror) { position: relative; display: block !important; width: 100% !important; min-height: 46px; height: auto !important;
+html.crafter-cocochat .cc-input-slot > #chat-message :is(.editor-content, .ProseMirror) { position: relative; display: block !important; width: 100% !important; min-height: 100% !important; max-height: none !important; height: auto !important; transition: none !important;
   box-sizing: border-box; margin: 0 !important; padding: 10px 84px 10px 12px !important; background: transparent !important; border: 0 !important; box-shadow: none !important; outline: none !important;
   color: var(--crafter-text); font: 400 13.5px/1.5 var(--crafter-font) !important; text-align: left !important; }
 /* 안내 문구: 코어 것(가운데·기울임, 버전마다 그리는 곳이 다름)은 모두 숨기고 우리 것(.cc-input-ph)을 왼쪽 위에 */
@@ -1398,20 +1401,25 @@ html.crafter-cocochat .cc-input-slot > #chat-message::before, html.crafter-cococ
 html.crafter-cocochat .cc-input-slot > #chat-message :is(.editor-container, .editor-content, .ProseMirror)::before,
 html.crafter-cocochat .cc-input-slot > #chat-message :is(.editor-container, .editor-content, .ProseMirror)::after,
 html.crafter-cocochat .cc-input-slot > #chat-message :is(.editor-content, .ProseMirror) > :is(p, div)::before { content: none !important; display: none !important; }
-html.crafter-cocochat .cc-input-ph { position: absolute; left: 13px; top: 11px; display: none; pointer-events: none; z-index: 1;
+html.crafter-cocochat .cc-input-ph { position: absolute; left: 12px; top: 10px; display: none; margin: 0; pointer-events: none; z-index: 1;
   color: var(--crafter-text-muted); font: 400 13.5px/1.5 var(--crafter-font); }
-html.crafter-cocochat.cc-show-format .cc-input-slot:has(.editor-menu) .cc-input-ph { top: calc(11px + var(--cc-menu-h, 35px)); }
 html.crafter-cocochat .cc-input-slot.is-empty .cc-input-ph { display: block; }
-html.crafter-cocochat .chat-form.cc-composer-host { display: flex; flex-direction: column; align-items: stretch; height: auto; }
-html.crafter-cocochat .cc-composer__row { display: flex; align-items: center; gap: 6px; padding: 0 2px; }
+html.crafter-cocochat .chat-form.cc-composer-host { display: flex; flex-direction: column; align-items: stretch; height: auto; margin: 0 !important; padding: 0 4px !important; gap: 0 !important; border-top: 0 !important;
+  background: var(--crafter-chat-bg); }
+/* 펼친 사이드바 채팅: 대화·탭·입력란 바탕을 같은 회색으로 */
+html.crafter-cocochat #chat:has(.cc-input-panel), html.crafter-cocochat #chat:has(.cc-input-panel) .chat-scroll { background: var(--crafter-chat-bg) !important; }
+html.crafter-cocochat #chat:has(.cc-input-panel) { padding-bottom: 0 !important; gap: 0 !important; }
+html.crafter-cocochat #chat:has(.cc-input-panel) .chat-scroll { margin-bottom: 0 !important; padding-bottom: 0 !important; }
+html.crafter-cocochat #chat .chat-message.cc-msg, html.crafter-cocochat .chat-popout .chat-message.cc-msg { border-bottom-color: var(--crafter-chat-line) !important; }
+html.crafter-cocochat .cc-composer__row { display: flex; align-items: center; gap: 4px; padding: 0 2px; }
 html.crafter-cocochat .cc-composer__pfp { flex: 0 0 36px; width: 36px; height: 36px; padding: 0; border: 0; background: none; border-radius: var(--crafter-radius-sm); cursor: pointer; }
 html.crafter-cocochat .cc-composer__pfp:focus-visible { outline: none; box-shadow: var(--crafter-ring); }
 html.crafter-cocochat .cc-composer__name { box-sizing: border-box; flex: 1 1 auto; min-width: 0; width: 0; height: 36px; padding: 0 8px; font: 500 13px var(--crafter-font); text-overflow: ellipsis; color: var(--crafter-text);
-  background: var(--crafter-bg); border: 1px solid var(--crafter-border); border-radius: var(--crafter-radius-sm); }
+  background: var(--crafter-chat-field); border: 1px solid var(--crafter-chat-line); border-radius: var(--crafter-radius-sm); }
 html.crafter-cocochat .cc-composer__name:focus { outline: none; border-color: var(--crafter-accent); box-shadow: var(--crafter-ring); }
 html.crafter-cocochat :is(.cc-composer__tools, .cc-composer__tail) { flex: 0 0 auto; display: flex; align-items: center; gap: 2px; }
 html.crafter-cocochat .cc-composer__tools:empty { display: none; }
-html.crafter-cocochat .cc-composer :is(.cc-tool, .cc-composer__tools > button) { position: relative; flex: 0 0 30px; width: 30px; min-width: 0; height: 36px; padding: 0; margin: 0; display: flex; align-items: center; justify-content: center;
+html.crafter-cocochat .cc-composer :is(.cc-tool, .cc-composer__tools > button) { position: relative; flex: 0 0 28px; width: 28px; min-width: 0; height: 36px; padding: 0; margin: 0; display: flex; align-items: center; justify-content: center;
   background: transparent; color: var(--crafter-text-muted); border: 1px solid transparent; border-radius: var(--crafter-radius-sm); box-shadow: none; font-size: 14px; line-height: 1; }
 html.crafter-cocochat .cc-composer :is(.cc-tool, .cc-composer__tools > button):hover { color: var(--crafter-text); background: var(--crafter-surface-2); border-color: transparent; }
 html.crafter-cocochat .cc-composer :is(.cc-tool, .cc-composer__tools > button):focus-visible { outline: none; color: var(--crafter-text); box-shadow: var(--crafter-ring); }
@@ -1420,14 +1428,14 @@ html.crafter-cocochat .cc-composer .cc-tool[aria-pressed="true"] { color: var(--
 html.crafter-cocochat .cc-composer [data-cc-bg] .cc-swatch { position: absolute; left: 7px; right: 7px; bottom: 6px; width: auto; height: 3px; border: 0; border-radius: 2px; background: var(--cc-sw, transparent); }
 html.crafter-cocochat .cc-composer [data-cc-bg]:not(.is-on) .cc-swatch { display: none; }
 html.crafter-cocochat .cc-composer .cc-composer__tools > button { inset: auto; align-self: center; opacity: 1; font-size: 14px; }
-html.crafter-cocochat .cc-composer__tools:not(:empty) + .cc-composer__tail { margin-left: -4px; }
+html.crafter-cocochat .cc-composer__tools:not(:empty) + .cc-composer__tail { margin-left: -2px; }
 html.crafter-cocochat .cc-composer__send { position: absolute; right: 8px; bottom: 8px; height: 30px; padding: 0 12px; display: flex; align-items: center; gap: 6px;
   background: var(--crafter-accent); color: var(--crafter-accent-text); border: 0; border-radius: var(--crafter-radius-sm); font: 700 12.5px var(--crafter-font); cursor: pointer; z-index: 2; }
 html.crafter-cocochat .cc-composer__send:hover { filter: brightness(1.08); }
 html.crafter-cocochat .cc-composer__send:focus-visible { outline: none; box-shadow: var(--crafter-ring); }
 
 /* ── 채팅 탭 ── */
-html.crafter-cocochat .cc-chat-tabs { display: flex; align-items: flex-end; gap: 2px; min-width: 0; padding: 0 4px; border-bottom: 1px solid var(--crafter-border); }
+html.crafter-cocochat .cc-chat-tabs { display: flex; align-items: flex-end; gap: 2px; min-width: 0; margin: 0 -4px; padding: 0 8px; background: var(--crafter-chat-bar); border-top: 1px solid var(--crafter-chat-line); border-bottom: 1px solid var(--crafter-chat-line); }
 /* 탭이 많으면 이 칸만 가로로 굴러가고 ＋는 늘 오른쪽에 남는다. 넘친 쪽 끝은 흐리게 */
 html.crafter-cocochat .cc-chat-tabs__scroll { flex: 0 1 auto; min-width: 0; display: flex; align-items: flex-end; gap: 2px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; }
 html.crafter-cocochat .cc-chat-tabs__scroll::-webkit-scrollbar { display: none; }
@@ -1540,7 +1548,7 @@ html.crafter-cocochat .cc-chat-tab-add:hover { color: var(--crafter-text); backg
 html.crafter-cocochat #chat-notifications { right: 0; margin-right: 0; padding-right: 0; align-items: flex-end; }
 html.crafter-cocochat #chat-notifications :is(.chat-log, #chat-log) { width: var(--sidebar-width, 300px); max-width: var(--sidebar-width, 300px); margin: 0; padding: 0; gap: 4px; display: flex; flex-direction: column; }
 html.crafter-cocochat #chat-notifications .chat-message.cc-msg { box-sizing: border-box; width: 100%; margin: 0; padding: 7px 10px; border: 0 !important;
-  background: color-mix(in srgb, var(--crafter-surface) 92%, transparent); border-radius: var(--crafter-radius-sm) 0 0 var(--crafter-radius-sm); box-shadow: var(--crafter-shadow-sm); }
+  background: color-mix(in srgb, var(--crafter-chat-bg) 94%, transparent); border-radius: var(--crafter-radius-sm) 0 0 var(--crafter-radius-sm); box-shadow: var(--crafter-shadow-sm); }
 html.crafter-cocochat #chat-notifications .chat-message.cc-msg + .chat-message.cc-msg { margin-top: 4px; }
 html.crafter-cocochat #chat-notifications .cc-msg__avatar { flex-basis: 32px; width: 32px; height: 32px; }
 html.crafter-cocochat #chat-notifications .cc-msg--system { padding-left: 52px; }
@@ -1548,8 +1556,8 @@ html.crafter-cocochat #chat-notifications.cc-composer-host { grid-template-rows:
 html.crafter-cocochat :is(#chat-notifications.cc-composer-host, .faded-ui:has(> #chat-notifications.cc-composer-host), #chat-notifications.cc-composer-host.faded-ui) { opacity: 1 !important; filter: none !important; }
 html.crafter-cocochat #chat-notifications.cc-composer-host > .cc-input-panel { opacity: 1 !important; transition: none; }
 html.crafter-cocochat #chat-notifications > .cc-input-panel { justify-self: end; align-self: end; width: var(--sidebar-width, 300px); max-width: var(--sidebar-width, 300px); margin: 4px 0 0; padding: 0 8px 8px;
-  background: var(--crafter-surface); border: 1px solid var(--crafter-border); border-right: 0; border-radius: var(--crafter-radius) 0 0 var(--crafter-radius); box-shadow: var(--crafter-shadow); overflow: hidden; }
-html.crafter-cocochat #chat-notifications > .cc-input-panel .cc-chat-tabs { margin: 0 -8px; padding: 0 8px; }
+  background: var(--crafter-chat-bg); border: 1px solid var(--crafter-chat-line); border-right: 0; border-radius: var(--crafter-radius) 0 0 var(--crafter-radius); box-shadow: var(--crafter-shadow); overflow: hidden; }
+html.crafter-cocochat #chat-notifications > .cc-input-panel .cc-chat-tabs { border-top: 0; margin: 0 -8px; padding: 0 8px; }
 /* 채팅 설정(색상) 단추는 ⋮ 메뉴로 옮겼다 */
 html.crafter-cocochat .cc-composer__tools > .crafter-chat-gear:not([id]) { display: none !important; }
 
