@@ -330,7 +330,15 @@ function watchEmpty(slot, cm) {
   if (ph && box && ph.parentElement !== box) box.prepend(ph);
   const check = () => {
     const c = cm.querySelector(".editor-content, .ProseMirror");
-    const empty = !c || (!c.textContent.trim() && !c.querySelector("img, hr, li, table"));
+    // 코어 안내 문구가 편집 불가 조각(위젯)으로 글 칸 안에 들어오는 판이 있다 — 숨기고, 빈칸 판정에서 뺀다
+    let widgetText = "";
+    c?.querySelectorAll('[contenteditable="false"], [class*="placeholder" i]').forEach(w => {
+      if (w.closest("img, a, .content-link")) return;
+      widgetText += w.textContent;
+      w.classList.add("cc-core-ph");
+    });
+    const text = (c?.textContent ?? "").replace(widgetText, "").replace(/[\s\u200b]+/g, "");
+    const empty = !c || (!text && !c.querySelector("img, hr, li, table"));
     slot.classList.toggle("is-empty", empty && !slot._ccComposing);
   };
   if (!content || content._ccEmptyWatch) return check();

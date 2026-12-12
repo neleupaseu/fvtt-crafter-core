@@ -1408,10 +1408,11 @@ html.crafter-cocochat .cc-input-ph { position: absolute; left: 12px; top: 8px; d
   color: var(--crafter-text-muted); font: 700 13px/1.5 var(--crafter-font); }
 html.crafter-cocochat .cc-input-slot.is-empty .cc-input-ph { display: block; }
 html.crafter-cocochat .chat-form.cc-composer-host { display: flex; flex-direction: column; align-items: stretch; height: auto; margin: 0 !important; padding: 0 4px !important; gap: 0 !important; border-top: 0 !important;
-  background: var(--crafter-chat-bg); }
+  background: transparent; }
 /* 펼친 사이드바 채팅: 대화·탭·입력란 바탕을 같은 회색으로 */
-html.crafter-cocochat :is(#chat, #chat .chat-scroll, #chat .chat-log, #chat #chat-log, .chat-popout .window-content, .chat-popout .chat-log) { background: var(--crafter-chat-bg) !important; background-image: none !important; }
-html.crafter-cocochat #sidebar-content:has(> #chat.active) { background: var(--crafter-chat-bg) !important; }
+/* 사이드바 바탕색 자체를 채팅 바탕색으로(모든 탭). 안쪽에 상자를 덧칠하지 않는다 */
+html.crafter-cocochat #sidebar-content { background-color: var(--crafter-chat-bg) !important; background-image: none !important; }
+html.crafter-cocochat .chat-popout .window-content { background-color: var(--crafter-chat-bg) !important; background-image: none !important; }
 html.crafter-cocochat #chat:has(.cc-input-panel) { padding-bottom: 0 !important; gap: 0 !important; }
 html.crafter-cocochat #chat:has(.cc-input-panel) .chat-scroll { margin-bottom: 0 !important; padding-bottom: 0 !important; }
 html.crafter-cocochat #chat .chat-message.cc-msg, html.crafter-cocochat .chat-popout .chat-message.cc-msg { border-bottom-color: var(--crafter-chat-line) !important; }
@@ -1578,3 +1579,4 @@ html.crafter-cocochat #chat-notifications .chat-message.cc-rise-in { animation: 
 html.crafter-cocochat #chat-notifications .chat-message.cc-push-up { animation: cc-push-up 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both !important; }
 @media (prefers-reduced-motion: reduce) { html.crafter-cocochat #chat-notifications .chat-message:is(.cc-rise-in, .cc-push-up) { animation: none !important; } }
 html.crafter-cocochat #chat-notifications > .cc-input-panel .cc-input-slot { margin: 0 -8px -8px; }
+html.crafter-cocochat .cc-input-slot .cc-core-ph { display: none !important; }
