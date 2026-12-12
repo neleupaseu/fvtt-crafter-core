@@ -236,6 +236,7 @@ function send(root) {
   if (!text) return input?.focus();
   const log = ui.chat;
   if (!log?.processMessage) return;
+  markSend();
   input.value = "";
   Promise.resolve(log.processMessage(text)).catch(err => {
     console.error("crafter-core | 채팅 보내기", err);
@@ -251,17 +252,34 @@ function onChatMessage() {
   pending = { speaker: speakerForSend(), bg: game.user.isGM ? pendingBg : null, at: Date.now() };
 }
 
+/**
+ * 입력칸에서 보내는 순간(Enter·전송)을 따로 기억한다. v14·다른 모듈 조합에서 chatMessage 훅이 불리지 않거나
+ * 먼저 끊겨도, 만들어지기 직전(preCreate)에 고른 캐릭터·이름을 붙일 수 있게.
+ */
+let sendMark = 0;
+function markSend() { if (on()) sendMark = Date.now(); }
+function onInputKey(ev) {
+  if (ev.key !== "Enter" || ev.shiftKey || ev.isComposing) return;
+  if (ev.target?.closest?.("#chat-message")) markSend();
+}
+
 /** 만들어지기 직전에 붙인다 (내 메시지만) */
 export function onPreCreate(doc, data, options, userId) {
   if (!on() || userId !== game.user.id) return;
   const upd = {};
   const flags = doc.flags?.[MODULE_ID] ?? {};
   if (!flags.tab) upd[`flags.${MODULE_ID}.tab`] = activeTab();
-  if (pending && Date.now() - pending.at < 4000 && !flags.dm) {
-    upd.speaker = pending.speaker;
-    if (pending.bg) upd[`flags.${MODULE_ID}.bg`] = pending.bg;
-    if (pending.bg) { pendingBg = null; renderBg(); }
+  const now = Date.now();
+  const fresh = (pending && now - pending.at < 4000) || now - sendMark < 4000;
+  // 시스템(CoC7 시트 등)이 따로 정한 캐릭터로 보낸 것은 건드리지 않는다: 기본 화자일 때만 바꾼다
+  const def = ChatMessage.getSpeaker?.() ?? {};
+  const isDefault = !doc.speaker?.actor || doc.speaker.actor === def.actor;
+  if (fresh && !flags.dm && isDefault) {
+    upd.speaker = pending?.speaker ?? speakerForSend();
+    const bg = pending ? pending.bg : (game.user.isGM ? pendingBg : null);
+    if (bg) { upd[`flags.${MODULE_ID}.bg`] = bg; pendingBg = null; renderBg(); }
     pending = null;
+    sendMark = 0;
   }
   if (Object.keys(upd).length) doc.updateSource(upd);
 }
@@ -473,6 +491,7 @@ async function forcePublic() {
 
 export function setupComposer() {
   Hooks.on("chatMessage", onChatMessage);
+  document.addEventListener("keydown", onInputKey, true);
   Hooks.on(USER_DATA_CHANGED, () => { if (on()) renderColors(); });
   window.addEventListener("resize", () => { if (on()) fitEdge(); });
   Hooks.on("preCreateChatMessage", onPreCreate);
