@@ -239,11 +239,47 @@ function folderStrip(c, i, n, isPile) {
   </button>`;
 }
 
+/* 서랍·서류 더미 안에서 Shift로 여러 파일 고르기: Shift+누르기로 하나씩, Shift+빈 곳 끌기로 네모 안의 것을 한꺼번에.
+ * 고른 파일 하나를 창 밖으로 끌어 놓으면 고른 것이 모두 보드로 나온다 */
+const picked = new Set();
+function paintPicked(files) {
+  files.querySelectorAll(".cb-file").forEach(b => b.classList.toggle("is-picked", picked.has(b.dataset.card)));
+  const n = picked.size;
+  const hint = files.closest(".cb-tray")?.querySelector(".cb-tray__picked");
+  if (hint) { hint.hidden = !n; hint.textContent = n ? `${n}개 골랐어요 · 하나를 창 밖으로 끌면 함께 나와요 · Esc로 풀기` : ""; }
+}
+function pickBand(files, ev) {
+  const w = board.win(), doc = board.doc();
+  const host = files.closest(".cb-tray");
+  const hr = host.getBoundingClientRect();
+  const x0 = ev.clientX, y0 = ev.clientY;
+  const base = new Set(picked);
+  const band = doc.createElement("div");
+  band.className = "cb-trayband";
+  host.append(band);
+  const move = e => {
+    const l = Math.min(x0, e.clientX), t = Math.min(y0, e.clientY), r = Math.max(x0, e.clientX), b = Math.max(y0, e.clientY);
+    Object.assign(band.style, { left: `${l - hr.left}px`, top: `${t - hr.top}px`, width: `${r - l}px`, height: `${b - t}px` });
+    picked.clear(); base.forEach(id => picked.add(id));
+    files.querySelectorAll(".cb-file").forEach(f => {
+      const q = (f.querySelector(".cb-file__tab") ?? f).getBoundingClientRect();
+      const fr = f.getBoundingClientRect();
+      // 서랍 파일은 겹쳐 서 있어 이름표(탭) 줄로, 서류 더미는 파일 전체로 본다
+      const box = files.closest(".is-pile") ? fr : { left: fr.left, right: fr.right, top: q.top, bottom: q.bottom };
+      if (box.left < r && box.right > l && box.top < b && box.bottom > t) picked.add(f.dataset.card);
+    });
+    paintPicked(files);
+  };
+  const up = () => { w.removeEventListener("pointermove", move); w.removeEventListener("pointerup", up); band.remove(); };
+  w.addEventListener("pointermove", move); w.addEventListener("pointerup", up);
+}
+
 function openContainer(id) {
   const root = board.root;
   if (!root) return;
   root.querySelector(".cb-overlay")?.remove();
   openId = id;
+  picked.clear();
   const isPile = id === "desk";
   const el = board.doc().createElement("div");
   el.className = `cb-overlay ${isPile ? "is-pile" : "is-drawer"}`;
@@ -256,8 +292,9 @@ function openContainer(id) {
       </header>
       <div class="cb-tray__box">${isPile ? "" : `<div class="cb-cabtop" aria-hidden="true"></div>`}<div class="cb-tray__inner"><div class="cb-tray__files"></div></div>${isPile ? "" : `<div class="cb-lipface" aria-hidden="true"></div><div class="cb-lip" aria-hidden="true"><i></i></div>`}</div>
       <p class="cb-tray__hint">${isPile
-        ? "책상에 눕혀 쌓은 서류철이에요. 누르면 펼치고, 창 안에서 끌면 순서를 바꾸고, 창 밖으로 끌어 놓으면 보드에 꺼내 붙여요."
-        : "휠을 굴리거나 바탕을 위아래로 끌면 서랍이 열리고 닫혀요(창 밖에서도 돼요). 파일을 누르면 펼치고, 창 안에서 끌면 순서를 바꾸고, 창 밖으로 끌어 놓으면 보드에 꺼내 붙여요. 이름표를 꾹 누르면 자리를 옮겨요. Esc로 닫아요."}</p>
+        ? "책상에 눕혀 쌓은 서류철이에요. 누르면 펼치고, 창 안에서 끌면 순서를 바꾸고, 창 밖으로 끌어 놓으면 보드에 꺼내 붙여요. Shift+누르기·Shift+끌기로 여러 개 골라 한꺼번에 꺼내요."
+        : "휠을 굴리거나 바탕을 위아래로 끌면 서랍이 열리고 닫혀요(창 밖에서도 돼요). 파일을 누르면 펼치고, 창 안에서 끌면 순서를 바꾸고, 창 밖으로 끌어 놓으면 보드에 꺼내 붙여요. Shift+누르기·Shift+끌기로 여러 개 골라 한꺼번에 꺼내요. 이름표를 꾹 누르면 자리를 옮겨요. Esc로 닫아요."}</p>
+      <p class="cb-tray__picked" role="status" hidden></p>
     </div>`;
   root.append(el);
   fillContainer();
@@ -268,11 +305,23 @@ function openContainer(id) {
   const files = el.querySelector(".cb-tray__files");
   files.addEventListener("pointermove", ev => wave(files, ev));
   files.addEventListener("pointerleave", () => wave(files, null));
-  files.addEventListener("pointerdown", ev => { holdTab(files, ev); dragOut(el, ev); });
+  files.addEventListener("pointerdown", ev => {
+    if (ev.shiftKey && ev.button === 0) {
+      // Shift: 서랍 여닫기·순서 바꾸기 대신 고르기
+      ev.stopPropagation(); ev.preventDefault();
+      const b = ev.target.closest(".cb-file");
+      if (!b) return pickBand(files, ev);
+      if (picked.has(b.dataset.card)) picked.delete(b.dataset.card); else picked.add(b.dataset.card);
+      b.dataset.moved = "1";   // 이어지는 click이 파일을 펼치지 않게
+      return paintPicked(files);
+    }
+    holdTab(files, ev); dragOut(el, ev);
+  });
   files.addEventListener("click", ev => {
     const b = ev.target.closest(".cb-file");
     if (!b) return;
     if (b.dataset.moved) { delete b.dataset.moved; return; }
+    if (picked.size) { picked.clear(); paintPicked(files); }
     pullOut(b);
   });
   // Esc: 펼친 파일철이 있으면 그것부터, 없으면 서랍을 닫는다 (초점이 어디 있든)
@@ -282,7 +331,9 @@ function openContainer(id) {
     if (ev.target.closest?.(".cb-modal")) return;
     ev.stopPropagation(); ev.preventDefault();
     const folder = el.querySelector(".cb-open.is-shown");
-    if (folder) closeFolder(folder); else closeContainer();
+    if (folder) closeFolder(folder);
+    else if (picked.size) { picked.clear(); paintPicked(files); }
+    else closeContainer();
   };
   doc.addEventListener("keydown", onKey, true);
   el._unbind = () => doc.removeEventListener("keydown", onKey, true);
@@ -377,6 +428,8 @@ function fillContainer() {
   files.innerHTML = list.length
     ? list.map((c, i) => folderStrip(c, i, list.length, isPile)).join("")
     : `<div class="cb-tray__empty">${isPile ? "카드를 책상 위 서류 더미로 끌어 놓으면 여기에 쌓여요." : "카드를 이 서랍으로 끌어 놓으면 파일철로 보관돼요."}</div>`;
+  for (const id of [...picked]) if (!list.some(k => k.id === id)) picked.delete(id);
+  paintPicked(files);
   if (el._pull) requestAnimationFrame(() => el._pull(parseFloat(el.querySelector(".cb-tray__box").style.getPropertyValue("--pull")) || 0));
 }
 
@@ -432,6 +485,8 @@ function dragOut(overlay, ev) {
   const w = board.win(), doc = board.doc();
   const x0 = ev.clientX, y0 = ev.clientY;
   const tray = overlay.querySelector(".cb-tray");
+  // 고른 파일을 잡았으면 고른 것 모두, 아니면 이 파일 하나
+  const group = picked.has(c.id) && picked.size > 1 ? [c, ...[...picked].filter(id => id !== c.id).map(id => board.item(id)).filter(Boolean)] : [c];
   let ghost = null;
   const outside = e => { const r = tray.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
   const move = e => {
@@ -440,9 +495,10 @@ function dragOut(overlay, ev) {
       ghost = doc.createElement("div");
       ghost.className = "cb-dragout";
       const wd = c.w || 220;
-      ghost.innerHTML = `<div class="cb-card type-${c.type}" style="width:${wd}px;--rot:-3deg">${board.cardHTML(c)}</div>`;
+      ghost.innerHTML = `<div class="cb-card type-${c.type}" style="width:${wd}px;--rot:-3deg">${board.cardHTML(c)}</div>`
+        + (group.length > 1 ? `<span class="cb-dragout__count">${group.length}</span>` : "");
       board.root.append(ghost);
-      btn.classList.add("is-dragging-out");
+      group.forEach(k => overlay.querySelector(`.cb-file[data-card="${k.id}"]`)?.classList.add("is-dragging-out"));
     }
     const hr = board.root.getBoundingClientRect();
     ghost.style.transform = `translate(${e.clientX - hr.left - 40}px, ${e.clientY - hr.top - 24}px) scale(0.55)`;
@@ -459,13 +515,17 @@ function dragOut(overlay, ev) {
     setTimeout(() => delete btn.dataset.moved, 300);
     ghost.remove();
     markSlot(overlay, null);
-    btn.classList.remove("is-dragging-out");
+    overlay.querySelectorAll(".cb-file.is-dragging-out").forEach(b => b.classList.remove("is-dragging-out"));
     overlay.classList.remove("is-dragout");
     if (e.type === "pointercancel") return;
-    if (!outside(e)) return reorder(overlay, c, e);
+    if (!outside(e)) return group.length > 1 ? undefined : reorder(overlay, c, e);
     const p = board.toStage(e.clientX - 40, e.clientY - 20);
-    board.save({ id: c.id, in: null, outAt: Date.now(), x: Math.round(p.x), y: Math.round(p.y) });
-    if (!inside(openId).filter(k => k.id !== c.id).length) closeContainer();
+    const now = Date.now();
+    // 여러 장은 놓은 자리에서 조금씩 비껴 겹쳐 놓는다
+    board.batch(group.map((k, i) => ({ op: "upsert", item: { id: k.id, in: null, outAt: now + i, x: Math.round(p.x + i * 28), y: Math.round(p.y + i * 22) } })));
+    group.forEach(k => picked.delete(k.id));
+    const out = new Set(group.map(k => k.id));
+    if (!inside(openId).filter(k => !out.has(k.id)).length) closeContainer();
   };
   w.addEventListener("pointermove", move);
   w.addEventListener("pointerup", up);
@@ -531,6 +591,7 @@ function wave(files, ev) {
 function closeContainer() {
   const el = board.root?.querySelector(".cb-overlay");
   openId = null;
+  picked.clear();
   if (!el) return;
   el._unbind?.();
   el.classList.remove("is-open");

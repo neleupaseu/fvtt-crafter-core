@@ -333,7 +333,7 @@
 .cb-overlay { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; background: rgb(0 0 0 / 55%); backdrop-filter: blur(2px); opacity: 0; transition: opacity 0.25s; }
 .cb-overlay.is-open { opacity: 1; }
 .cb-overlay.is-closing { opacity: 0; }
-.cb-tray { display: flex; flex-direction: column; width: min(620px, 92%); height: min(84%, 660px); }
+.cb-tray { position: relative; display: flex; flex-direction: column; width: min(620px, 92%); height: min(84%, 660px); }
 .cb-tray__head {
   display: flex; align-items: center; gap: 8px; padding: 10px 14px; color: var(--crafter-text);
   background: var(--crafter-surface); border: 1px solid var(--crafter-border); border-bottom: 0; border-radius: var(--crafter-radius-lg) var(--crafter-radius-lg) 0 0;
@@ -1550,3 +1550,13 @@ html.crafter-reduce-motion .cb-propitem, html.crafter-reduce-motion .cb-typewrit
 .cb-card :is(.cb-photo, .cb-map).is-bare::after { display: none; }
 .cb-card :is(.cb-photo, .cb-map).is-bare figcaption { display: none; }
 .cb-card :is(.cb-photo, .cb-map).is-bare img { display: block; width: 100%; border-radius: 2px; filter: none; }
+
+/* 서랍·서류 더미 안에서 Shift로 여러 파일 고르기 */
+
+.cb-file.is-picked .cb-file__in { filter: drop-shadow(0 0 0 var(--crafter-accent)) drop-shadow(0 0 4px var(--crafter-accent)); }
+.cb-file.is-picked .cb-file__tab { outline: 2px solid var(--crafter-accent); outline-offset: 1px; opacity: 1; }
+.cb-trayband { position: absolute; z-index: 20; pointer-events: none; border: 1.5px dashed var(--crafter-accent);
+  background: color-mix(in srgb, var(--crafter-accent) 14%, transparent); border-radius: 3px; }
+.cb-tray__picked { margin: 4px 4px 0; font-size: 12px; text-align: center; color: var(--crafter-accent); }
+.cb-dragout__count { position: absolute; left: -8px; top: -8px; min-width: 28px; height: 28px; padding: 0 6px; border-radius: 14px; display: grid; place-items: center;
+  background: var(--crafter-accent); color: var(--crafter-accent-text); font: 700 15px/1 sans-serif; transform: scale(1.8); transform-origin: 0 0; }
