@@ -133,7 +133,9 @@ function applyStyleTo(message, html) {
   if (!isEnabled(F_STYLE)) return;
   const st = getUserData(message.author, "chatStyle") ?? {};
   const o = getFeatureState(F_STYLE).options;
-  if (st.nameColor && sender && o.applyName) sender.style.color = st.nameColor;
+  // 캐릭터로 보낸 메시지는 그 캐릭터에 저장된 이름 색이 먼저(캐릭터를 바꿔도 각자 색 유지)
+  const nameColor = actorNameColor(message.speaker?.actor) || st.nameColor;
+  if (nameColor && sender && o.applyName) sender.style.color = nameColor;
   // 안쪽 문단(p 등)에 Foundry·시스템이 따로 정한 색이 있어도 덮도록 변수 + 클래스로 칠한다 (주사위·링크는 그대로)
   if (st.textColor && content && o.applyText) {
     content.style.color = st.textColor;
@@ -262,6 +264,9 @@ export const chatStyleFeature = {
   setup() {
     Hooks.on("renderChatMessageHTML", (message, html) => applyStyleTo(message, html));
     Hooks.on(USER_DATA_CHANGED, () => { if (game.ready) restyleAll(); });
+    Hooks.on("updateActor", (actor, changes) => {
+      if (game.ready && foundry.utils.hasProperty(changes, `flags.${MODULE_ID}`)) { restyleAll(); Hooks.callAll(USER_DATA_CHANGED); }
+    });
   },
   enable() { whenReady(() => { bindEvents(); watchChatInput(); decorateInputs(); restyleAll(); }); },
   update() { whenReady(restyleAll); },
@@ -318,6 +323,20 @@ export function myChatColors() {
   const st = getUserData(game.user, "chatStyle") ?? {};
   return { nameColor: st.nameColor || "", textColor: st.textColor || "" };
 }
+/** 캐릭터(액터)에 붙는 이름 색 */
+export function actorNameColor(actorId) {
+  const c = actorId ? game.actors?.get(actorId)?.getFlag?.(MODULE_ID, "nameColor") : "";
+  return /^#[0-9a-f]{6}$/i.test(c ?? "") ? c : "";
+}
+export async function setActorNameColor(actorId, value) {
+  const actor = game.actors?.get(actorId);
+  if (!actor?.isOwner) return false;
+  const v = /^#[0-9a-f]{6}$/i.test(value ?? "") ? value.toUpperCase() : "";
+  if (v) await actor.setFlag(MODULE_ID, "nameColor", v);
+  else await actor.unsetFlag(MODULE_ID, "nameColor");
+  return true;
+}
+
 export async function setMyChatColor(key, value) {
   if (!["nameColor", "textColor"].includes(key)) return;
   const v = /^#[0-9a-f]{6}$/i.test(value ?? "") ? value.toUpperCase() : "";

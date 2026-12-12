@@ -1354,14 +1354,19 @@ html.crafter-cocochat .cc-msg__actions button[data-cc-act="delete"]:hover { colo
 /* 큰 그림 */
 html.crafter-cocochat .cc-msg .message-content img.cc-zoomable { max-width: 100%; max-height: 240px; object-fit: contain; cursor: zoom-in; border-radius: var(--crafter-radius-sm); border: 0; }
 /* 주사위 한 줄 */
-html.crafter-cocochat .cc-roll__label { color: var(--crafter-text); }
+html.crafter-cocochat .cc-roll { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; }
+html.crafter-cocochat .cc-roll__label { color: var(--crafter-text); font-weight: 700; }
 html.crafter-cocochat .cc-roll__line { display: block; width: auto; height: auto; margin: 0; padding: 0; background: none; border: 0; text-align: left;
   font: inherit; font-size: 13px; line-height: 1.5; color: var(--crafter-text); cursor: pointer; }
 html.crafter-cocochat .cc-roll__line:hover { text-decoration: underline dotted; }
 html.crafter-cocochat .cc-roll__line:focus-visible { outline: none; box-shadow: var(--crafter-ring); border-radius: var(--crafter-radius-sm); }
-html.crafter-cocochat .cc-roll.tone-good .cc-roll__line { color: var(--crafter-info); }
-html.crafter-cocochat .cc-roll.tone-bad .cc-roll__line { color: var(--crafter-danger); }
-html.crafter-cocochat .cc-has-roll:not(.cc-roll-open) :is(.dice-roll, .cc-hidden-card) { display: none; }
+html.crafter-cocochat .cc-roll.tone-good .cc-roll__line { color: var(--crafter-info) !important; }
+html.crafter-cocochat .cc-roll.tone-bad .cc-roll__line { color: var(--crafter-danger) !important; }
+html.crafter-cocochat .cc-has-roll:not(.cc-roll-open) :is(.dice-roll, .cc-hidden-card, .coc7-card-buttons, .keeper-only-block) { display: none !important; }
+/* 한 줄 판정은 글자처럼: 다른 UI 모듈의 채팅 단추 모양(바탕·테두리·여백)을 받지 않게 */
+html.crafter-cocochat .chat-message .message-content button.cc-roll__line { display: inline; width: auto !important; min-width: 0 !important; height: auto !important; min-height: 0 !important;
+  margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+  font: inherit !important; line-height: 1.6 !important; text-align: left !important; cursor: pointer; }
 html.crafter-cocochat .cc-has-roll.cc-roll-open :is(.dice-roll, .cc-hidden-card) { margin-top: 6px; }
 html.crafter-cocochat .cc-has-roll.cc-roll-open .dice-tooltip { display: block; }
 

@@ -1,7 +1,7 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { esc, confirmBox } from "../../ui/overlay.mjs";
 import { chatInput } from "../../ui/chat-input.mjs";
-import { refreshChatBar, openChatSettings, chatStyleOn, myChatColors, setMyChatColor, PRESET_COLORS } from "../chat-tools.mjs";
+import { refreshChatBar, openChatSettings, chatStyleOn, myChatColors, setMyChatColor, actorNameColor, setActorNameColor, PRESET_COLORS } from "../chat-tools.mjs";
 import { USER_DATA_CHANGED } from "../../net/user-data.mjs";
 import { on, letterAvatar, imgAvatar, usableImg, userColor, loadLocal, saveLocal, popover, closePopover } from "./shared.mjs";
 import { createTabBar, activeTab } from "./tabs.mjs";
@@ -51,6 +51,7 @@ function setWho(next) {
   who = next;
   saveLocal("chatWho", who);
   renderWho();
+  renderColors();
 }
 
 /** 이름이 캐릭터 이름과 같으면 그 캐릭터로 */
@@ -135,29 +136,50 @@ function renderBg() {
 
 const COLOR_LABEL = { nameColor: "캐릭터 이름 색", textColor: "채팅 글자 색" };
 
+/** 이름 색: 지금 고른 캐릭터가 있으면 그 캐릭터 색, 없으면 내(플레이어) 이름 색 */
+function currentColor(key) {
+  if (key === "nameColor") {
+    const w = currentWho();
+    if (w.actorId) return actorNameColor(w.actorId);
+  }
+  return myChatColors()[key] || "";
+}
+
 export function renderColors() {
   const on = chatStyleOn();
-  const cur = on ? myChatColors() : {};
   for (const b of document.querySelectorAll(".cc-composer [data-cc-color]")) {
     b.hidden = !on;
-    const c = cur[b.dataset.ccColor] || "";
+    const c = on ? currentColor(b.dataset.ccColor) : "";
     b.classList.toggle("is-on", !!c);
     b.querySelector(".cc-swatch").style.setProperty("--cc-sw", c || "transparent");
     b.setAttribute("aria-label", `${COLOR_LABEL[b.dataset.ccColor]}${c ? ` ${c}` : " (기본값)"}`);
   }
   document.querySelectorAll(".cc-composer__sep").forEach(x => { x.hidden = !on; });
+  // 이름 칸 글자도 그 색으로 미리 보여 준다
+  const nc = on ? currentColor("nameColor") : "";
+  document.querySelectorAll(".cc-composer__name").forEach(i => { i.style.color = nc; });
 }
 
 function openColorPicker(anchor, key) {
-  const cur = myChatColors()[key] || "";
-  const pop = popover(anchor, `<div class="cc-pop__title">${COLOR_LABEL[key]}</div>
+  const cur = currentColor(key);
+  const w = currentWho();
+  const forActor = key === "nameColor" && w.actorId ? game.actors.get(w.actorId) : null;
+  const title = forActor ? `${COLOR_LABEL[key]} · ${esc(forActor.name)}` : COLOR_LABEL[key];
+  const note = forActor ? (forActor.isOwner ? "이 캐릭터에 저장돼요. 다른 캐릭터로 바꿔도 각자 색이 유지돼요." : "이 캐릭터의 소유자가 아니라 바꿀 수 없어요.")
+    : "다른 참가자 화면에도 이 색으로 보여요.";
+  const pop = popover(anchor, `<div class="cc-pop__title">${title}</div>
     <div class="cc-swatches">
       <button type="button" class="cc-swatch-btn${cur ? "" : " is-on"}" data-color="" aria-label="기본값" data-tooltip="기본값"><span class="cc-swatch is-none"></span></button>
       ${PRESET_COLORS.map(c => `<button type="button" class="cc-swatch-btn${cur.toUpperCase() === c.toUpperCase() ? " is-on" : ""}" data-color="${c}" aria-label="${c}"><span class="cc-swatch" style="--cc-sw:${c}"></span></button>`).join("")}
       <label class="cc-swatch-btn" aria-label="직접 고르기" data-tooltip="직접 고르기"><input type="color" value="${cur || "#e6e8ec"}"></label>
     </div>
-    <div class="cc-muted">다른 참가자 화면에도 이 색으로 보여요.</div>`, { className: "cc-bg-pop" });
-  const pick = async c => { closePopover(); await setMyChatColor(key, c); renderColors(); };
+    <div class="cc-muted">${note}</div>`, { className: "cc-bg-pop" });
+  const pick = async c => {
+    closePopover();
+    if (forActor) await setActorNameColor(forActor.id, c);
+    else await setMyChatColor(key, c);
+    renderColors();
+  };
   pop.el.addEventListener("click", ev => {
     const b = ev.target.closest("button[data-color]");
     if (b) pick(b.dataset.color);

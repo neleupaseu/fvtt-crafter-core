@@ -57,7 +57,25 @@ function outcomeOf(content) {
   return null;
 }
 
-function rollLine(message, content) {
+/**
+ * 시스템 판정 요약(CoC7 등)은 머리줄의 flavor에 "회피 · 1d100 (≤ 60) · 실패"처럼 들어 있다.
+ * 글자만 읽어서 이름·목표값·결과를 뽑는다(판정 기준을 계산하지 않고 카드에 적힌 결과를 옮긴다).
+ */
+const OUTCOME_RE = /(대성공|대실패|극단적\s*성공|어려운\s*성공|보통\s*성공|성공|실패|Critical(?:\s+Success)?|Fumble|Extreme\s+Success|Hard\s+Success|Regular\s+Success|Success|Failure)/i;
+function flavorSummary(root) {
+  const fl = root?.querySelector(".flavor-text");
+  const text = fl?.textContent.replace(/\s+/g, " ").trim() ?? "";
+  const f = /(\d*d\d+)/i.exec(text);
+  if (!fl || !f) return null;
+  const t = /\(\s*(≤|<=|<|≥|>=|>)\s*(\d+)\s*\)/.exec(text);
+  const o = OUTCOME_RE.exec(text.slice(f.index));
+  const label = text.slice(0, f.index).replace(/[·:\-–]\s*$/, "").trim();
+  if (!t && !o) return null;
+  const op = t ? ({ "≤": "<=", "≥": ">=" }[t[1]] ?? t[1]) : "";
+  return { el: fl, label, target: t ? `${op}${t[2]}` : "", outcome: o ? o[1].replace(/\s+/g, " ") : "" };
+}
+
+function rollLine(message, content, root) {
   const rolls = message.rolls ?? [];
   const boxes = content.querySelectorAll(".dice-roll");
   if (!rolls.length || !boxes.length || content.querySelector(".cc-roll")) return;
@@ -65,9 +83,13 @@ function rollLine(message, content) {
   const card = content.querySelector(".crafter-palette-card");
   const label = card?.querySelector(".crafter-palette-card__label")?.textContent.trim() ?? "";
   const target = card?.querySelector(".crafter-palette-card__line span")?.textContent.trim().replace(/^\(|\)$/g, "") ?? "";
-  const out = outcomeOf(content);
+  const fs = card ? null : flavorSummary(root);
+  let out = outcomeOf(content);
+  if (!out && fs?.outcome) out = { label: fs.outcome, tone: /실패|fail|fumble/i.test(fs.outcome) ? "bad" : "good" };
+  const label2 = label || fs?.label || "";
+  const target2 = target || fs?.target || "";
   const lines = rolls.map((roll, i) => {
-    const formula = `${roll.formula ?? ""}${i === 0 && target ? target.replace("≤", "<=").replace("≥", ">=").replace(/\s+/g, "") : ""}`;
+    const formula = `${roll.formula ?? ""}${i === 0 && target2 ? target2.replace("≤", "<=").replace("≥", ">=").replace(/\s+/g, "") : ""}`;
     const seg = [`(${formula.toUpperCase()})`];
     const dt = diceText(roll);
     if (dt && dt !== String(roll.total)) seg.push(dt);
@@ -77,15 +99,17 @@ function rollLine(message, content) {
   });
   const wrap = document.createElement("div");
   wrap.className = `cc-roll${out ? ` tone-${out.tone}` : ""}`;
-  wrap.innerHTML = `${label ? `<div class="cc-roll__label">${esc(label)}</div>` : ""}
+  wrap.innerHTML = `${label2 ? `<div class="cc-roll__label">${esc(label2)}</div>` : ""}
     <button type="button" class="cc-roll__line" aria-expanded="false" data-tooltip="눌러서 자세히 보기">${lines.join("<br>")}</button>`;
   content.classList.add("cc-has-roll");
   if (card) card.classList.add("cc-hidden-card");
+  if (fs) { fs.el.classList.add("cc-hidden-card"); root.classList.add("cc-has-roll"); }
   content.prepend(wrap);
   wrap.querySelector(".cc-roll__line").addEventListener("click", ev => {
     ev.preventDefault();
     ev.stopPropagation();
     const open = content.classList.toggle("cc-roll-open");
+    root?.classList.toggle("cc-roll-open", open);
     ev.currentTarget.setAttribute("aria-expanded", String(open));
   });
 }
@@ -164,7 +188,7 @@ export function decorateMessage(message, html) {
   }
 
   if (content) {
-    rollLine(message, content);
+    rollLine(message, content, html);
     // 큰 그림은 높이를 줄이고 눌러서 크게 보기 (채팅 이미지 기능이 이미 다루는 그림은 그대로)
     content.querySelectorAll("img:not(.crafter-chat-img):not(.cc-avatar)").forEach(img => {
       if (img.closest(".dice-roll, .cc-roll")) return;
