@@ -239,7 +239,11 @@ function build() {
   sendBtn.addEventListener("click", ev => { ev.preventDefault(); const r = inputEl(); if (r) send(r); });
   const slot = document.createElement("div");
   slot.className = "cc-input-slot";
-  slot.append(sendBtn);
+  const ph = document.createElement("span");
+  ph.className = "cc-input-ph";
+  ph.setAttribute("aria-hidden", "true");
+  ph.textContent = "메시지 입력";
+  slot.append(ph, sendBtn);
   wrap.append(slot);
 
   const pfp = row.querySelector(".cc-composer__pfp");
@@ -295,6 +299,7 @@ export function decorateComposers() {
     slot.prepend(cm);
     added = true;
   }
+  watchEmpty(slot, cm);
   document.querySelectorAll(".cc-composer-host").forEach(n => { if (n !== panel.parentElement) n.classList.remove("cc-composer-host"); });
   panel.parentElement?.classList.add("cc-composer-host");
   if (added) {
@@ -304,6 +309,22 @@ export function decorateComposers() {
     refreshChatBar();
   }
   fitEdge();
+}
+
+/**
+ * 안내 문구는 우리가 그린다(코어 안내 문구는 가운데·기울임이라 숨김). 입력칸이 비었는지 보고 켜고 끈다.
+ */
+function watchEmpty(slot, cm) {
+  const content = cm.querySelector(".editor-content, .ProseMirror");
+  if (!content || content._ccEmptyWatch) return check();
+  function check() {
+    const c = cm.querySelector(".editor-content, .ProseMirror");
+    const empty = !c || (!c.textContent.trim() && !c.querySelector("img, hr, li, table"));
+    slot.classList.toggle("is-empty", empty);
+  }
+  content._ccEmptyWatch = new MutationObserver(check);
+  content._ccEmptyWatch.observe(content, { childList: true, subtree: true, characterData: true });
+  check();
 }
 
 /**

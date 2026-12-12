@@ -3,6 +3,7 @@ import { on } from "./shared.mjs";
 import { decorateMessage, rerenderLog, watchRise } from "./messages.mjs";
 import { setupComposer, enableComposer, decorateComposers, removeComposers } from "./composer.mjs";
 import { setupTabs, renderTabs, countNew, onChatShown, refreshTabsState } from "./tabs.mjs";
+import { setupFormat } from "./format.mjs";
 import { onNewMessage, refreshDM, renderLauncher, closeDM } from "./dm.mjs";
 
 /**
@@ -34,6 +35,7 @@ export const cocoChatFeature = {
   setup() {
     setupTabs();
     setupComposer();
+    setupFormat();
     Hooks.on("renderChatMessageHTML", (message, html) => decorateMessage(message, html));
     Hooks.on("createChatMessage", message => { countNew(message); onNewMessage(message); });
     Hooks.on("deleteChatMessage", () => { if (on()) refreshDM(); });
