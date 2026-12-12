@@ -1597,3 +1597,15 @@ html.crafter-cocochat #sidebar-tabs {
 /* 버튼 자신에게도 Carolingian UI가 --background를 선언하므로 버튼에 직접 덮어쓴다 */
 html.crafter-cocochat #sidebar-tabs .ui-control { --background: var(--crafter-chat-bar) !important; }
 html.crafter-cocochat #sidebar-tabs .ui-control:is(.active, [aria-pressed="true"]) { --background: var(--crafter-chat-bg) !important; }
+
+/* 접힌 화면 메시지: 코어·Carolingian UI의 메시지 카드 색 변수를 채팅 바탕색으로(펼친 화면·입력 패널과 같은 색) */
+html.crafter-cocochat #chat-notifications .chat-message.cc-msg:not(.cc-msg--bg) {
+  --chat-message-background: var(--crafter-chat-bg) !important; --cui-chat-card-bg: var(--crafter-chat-bg) !important;
+  --cui-chat-card-bg-whisper: var(--crafter-chat-bg) !important; --striped-bg: none !important; --color-whisper-background: var(--crafter-chat-bg) !important; }
+
+/* 왼쪽 장면 도구 막대: Carolingian UI가 버튼마다 var(--background), 눌린 층은 var(--color-secondary)로 칠한다 — 그 변수만 바꾼다 */
+html.crafter-cocochat #scene-controls, html.crafter-cocochat #scene-controls .ui-control {
+  --background: var(--crafter-chat-bar) !important; --control-bg-color: var(--crafter-chat-bar) !important; --color-cool-5-75: var(--crafter-chat-bar) !important;
+  --color-cool-5: var(--crafter-chat-bar) !important; --color-cool-4: var(--crafter-chat-line) !important; --control-border-color: var(--crafter-chat-line) !important;
+  --color-secondary: var(--crafter-chat-bg) !important; --color-highlights: var(--crafter-chat-line) !important; }
+html.crafter-cocochat #scene-controls .ui-control[aria-pressed="true"] { --background: var(--crafter-chat-bg) !important; --control-bg-color: var(--crafter-chat-bg) !important; }

@@ -213,10 +213,15 @@ function cancelCore(el) {
   el.style.removeProperty("max-height");
 }
 
-function rise(el) {
+function rise(el, tries = 0) {
   if (matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
   cancelCore(el);
   const log = el.parentElement;
+  if (!log) return;
+  // 첫 메시지 때는 목록 칸(.chat-log, .overflow)이 숨김에서 막 풀리며 통째로 움직인다 — 그 움직임도 지운다
+  for (const box of [log, log.parentElement]) if (box && box.id !== "chat-notifications") cancelCore(box);
+  // 아직 숨김(높이 0)이면 보이게 된 다음 프레임에 다시
+  if (!el.getBoundingClientRect().height && tries < 4) return void requestAnimationFrame(() => rise(el, tries + 1));
   const gap = parseFloat(getComputedStyle(log).rowGap) || 4;
   const dy = `${Math.round(el.getBoundingClientRect().height + gap) || 48}px`;
   const play = (node, cls) => {
@@ -232,8 +237,9 @@ function rise(el) {
     && p.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) play(p, "cc-push-up");
   play(el, "cc-rise-in");
   // 코어가 한 박자 늦게 움직임을 거는 경우까지 지운다
-  requestAnimationFrame(() => cancelCore(el));
-  setTimeout(() => cancelCore(el), 60);
-  setTimeout(() => cancelCore(el), 180);
-  setTimeout(() => cancelCore(el), 320);
+  const again = () => { cancelCore(el); for (const box of [log, log.parentElement]) if (box && box.id !== "chat-notifications") cancelCore(box); };
+  requestAnimationFrame(again);
+  setTimeout(again, 60);
+  setTimeout(again, 180);
+  setTimeout(again, 320);
 }
