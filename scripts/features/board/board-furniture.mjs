@@ -248,8 +248,9 @@ function paintPicked(files) {
   const hint = files.closest(".cb-tray")?.querySelector(".cb-tray__picked");
   if (hint) { hint.hidden = !n; hint.textContent = n ? `${n}개 골랐어요 · 하나를 창 밖으로 끌면 함께 나와요 · Esc로 풀기` : ""; }
 }
-function pickBand(files, ev) {
+function pickBand(files, ev, under = null) {
   const w = board.win(), doc = board.doc();
+  let banding = false;
   const host = files.closest(".cb-tray");
   const hr = host.getBoundingClientRect();
   const x0 = ev.clientX, y0 = ev.clientY;
@@ -258,6 +259,8 @@ function pickBand(files, ev) {
   band.className = "cb-trayband";
   host.append(band);
   const move = e => {
+    if (!banding && Math.hypot(e.clientX - x0, e.clientY - y0) < 6) return;
+    banding = true;
     const l = Math.min(x0, e.clientX), t = Math.min(y0, e.clientY), r = Math.max(x0, e.clientX), b = Math.max(y0, e.clientY);
     Object.assign(band.style, { left: `${l - hr.left}px`, top: `${t - hr.top}px`, width: `${r - l}px`, height: `${b - t}px` });
     picked.clear(); base.forEach(id => picked.add(id));
@@ -270,7 +273,13 @@ function pickBand(files, ev) {
     });
     paintPicked(files);
   };
-  const up = () => { w.removeEventListener("pointermove", move); w.removeEventListener("pointerup", up); band.remove(); };
+  const up = () => {
+    w.removeEventListener("pointermove", move); w.removeEventListener("pointerup", up); band.remove();
+    if (banding || !under) return;
+    const id = under.dataset.card;
+    if (picked.has(id)) picked.delete(id); else picked.add(id);
+    paintPicked(files);
+  };
   w.addEventListener("pointermove", move); w.addEventListener("pointerup", up);
 }
 
@@ -307,13 +316,11 @@ function openContainer(id) {
   files.addEventListener("pointerleave", () => wave(files, null));
   files.addEventListener("pointerdown", ev => {
     if (ev.shiftKey && ev.button === 0) {
-      // Shift: 서랍 여닫기·순서 바꾸기 대신 고르기
+      // Shift: 서랍 여닫기·순서 바꾸기 대신 고르기. 놓으면 마우스 쪽 파일(들린 파일) 하나를, 끌면 네모로 여러 개를
       ev.stopPropagation(); ev.preventDefault();
-      const b = ev.target.closest(".cb-file");
-      if (!b) return pickBand(files, ev);
-      if (picked.has(b.dataset.card)) picked.delete(b.dataset.card); else picked.add(b.dataset.card);
-      b.dataset.moved = "1";   // 이어지는 click이 파일을 펼치지 않게
-      return paintPicked(files);
+      const b = ev.target.closest(".cb-file") ?? files.querySelector(".cb-file.is-hot");
+      if (b) b.dataset.moved = "1";   // 이어지는 click이 파일을 펼치지 않게
+      return pickBand(files, ev, b);
     }
     holdTab(files, ev); dragOut(el, ev);
   });
@@ -326,7 +333,10 @@ function openContainer(id) {
   });
   // Esc: 펼친 파일철이 있으면 그것부터, 없으면 서랍을 닫는다 (초점이 어디 있든)
   const doc = board.doc();
+  const onShift = ev => { if (el.isConnected) el.classList.toggle("is-shift", ev.shiftKey); };
+  doc.addEventListener("keyup", onShift, true);
   const onKey = ev => {
+    onShift(ev);
     if (ev.key !== "Escape" || !el.isConnected) return;
     if (ev.target.closest?.(".cb-modal")) return;
     ev.stopPropagation(); ev.preventDefault();
@@ -335,8 +345,10 @@ function openContainer(id) {
     else if (picked.size) { picked.clear(); paintPicked(files); }
     else closeContainer();
   };
-  doc.addEventListener("keydown", onKey, true);
-  el._unbind = () => doc.removeEventListener("keydown", onKey, true);
+  // Foundry 단축키(Esc로 메뉴 열기 등)보다 먼저 받도록 창(window) 단계에서 잡는다
+  const kw = board.win();
+  kw.addEventListener("keydown", onKey, true);
+  el._unbind = () => { kw.removeEventListener("keydown", onKey, true); doc.removeEventListener("keyup", onShift, true); };
   if (!isPile) setupPull(el);
 }
 
@@ -646,6 +658,8 @@ function showFolder(c) {
   ro.observe(desk);
   el._unobserve = () => ro.disconnect();
   if (can) bindDesk(el);
+  // 서류 바깥 빈 곳을 누르면 닫는다(다시 서랍으로)
+  el.addEventListener("pointerdown", ev => { if (ev.button === 0 && (ev.target === el || ev.target.classList.contains("cb-open__hint"))) { ev.stopPropagation(); closeFolder(el); } });
   el.querySelector("[data-back]").addEventListener("click", () => closeFolder(el));
   el.querySelector("[data-out]").addEventListener("click", () => {
     closeFolder(el, true);

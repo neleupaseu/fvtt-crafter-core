@@ -1560,3 +1560,6 @@ html.crafter-reduce-motion .cb-propitem, html.crafter-reduce-motion .cb-typewrit
 .cb-tray__picked { margin: 4px 4px 0; font-size: 12px; text-align: center; color: var(--crafter-accent); }
 .cb-dragout__count { position: absolute; left: -8px; top: -8px; min-width: 28px; height: 28px; padding: 0 6px; border-radius: 14px; display: grid; place-items: center;
   background: var(--crafter-accent); color: var(--crafter-accent-text); font: 700 15px/1 sans-serif; transform: scale(1.8); transform-origin: 0 0; }
+/* Shift를 누르는 동안은 서랍 여닫기(위아래 화살표) 대신 고르기 커서 */
+.cb-overlay.is-shift :is(.cb-tray__box, .cb-tray__files, .cb-file, .cb-file__tab, .cb-lip) { cursor: copy; }
+.cb-open__hint { cursor: default; }
