@@ -43,7 +43,7 @@ function render() {
     .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0));
   const edit = canEdit();
   win.body.innerHTML = `<div class="crafter-clues__bar">
-      <input type="search" placeholder="단서 검색" value="${esc(filter)}" data-search>
+      <input type="search" aria-label="단서 검색" placeholder="단서 검색" value="${esc(filter)}" data-search>
       <span class="crafter-option__hint">${edit ? "카드를 끌어서 다른 칸으로 옮길 수 있어요." : "GM만 편집할 수 있어요."}</span>
       ${game.user.isGM ? `<button type="button" data-to-board title="단서를 수사 보드의 메모로 옮겨요. 미해결은 ? 도장, 해결됨은 O 도장, GM 전용은 숨긴 카드가 돼요."><i class="fa-solid fa-thumbtack"></i> 수사 보드로 옮기기</button>` : ""}
     </div>

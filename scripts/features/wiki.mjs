@@ -119,7 +119,7 @@ function render() {
 
   win.body.innerHTML = `<div class="crafter-wiki__layout">
     <aside class="crafter-wiki__side">
-      <input type="search" placeholder="위키 검색" value="${esc(query)}" data-search>
+      <input type="search" aria-label="위키 검색" placeholder="위키 검색" value="${esc(query)}" data-search>
       ${canEdit() ? `<button type="button" class="crafter-btn-primary crafter-wiki__new" data-new><i class="fa-solid fa-plus"></i> 새 항목</button>` : ""}
       <nav class="crafter-wiki__list">${[...groups].map(([c, items]) => `<div class="crafter-wiki__group"><h4>${esc(c)}</h4>
         ${items.map(e => `<button type="button" data-open="${e.id}" class="${e.id === current ? "is-active" : ""}">${esc(e.title)}${e.secret ? ' <i class="fa-solid fa-eye-slash" title="GM 전용"></i>' : ""}</button>`).join("")}</div>`).join("")
@@ -175,7 +175,7 @@ function viewHTML(e) {
           ${(e.aliases ?? []).map(a => `<span class="crafter-badge">${esc(a)}</span>`).join("")}
           ${e.secret ? `<span class="crafter-badge world"><i class="fa-solid fa-eye-slash"></i> GM 전용</span>` : ""}</div></div>
       ${canEdit() ? `<div class="crafter-wiki__tools"><button type="button" data-edit><i class="fa-solid fa-pen"></i> 편집</button>
-        <button type="button" data-delete class="is-danger"><i class="fa-solid fa-trash"></i></button></div>` : ""}
+        <button type="button" data-delete class="is-danger" aria-label="항목 삭제" data-tooltip="항목 삭제"><i class="fa-solid fa-trash"></i></button></div>` : ""}
     </header>
     ${e.summary ? `<p class="crafter-wiki__summary">${esc(e.summary)}</p>` : ""}
     <div class="crafter-wiki__body">${paras || "<p><em>본문이 비어 있어요.</em></p>"}</div>`;

@@ -131,7 +131,7 @@ function mountNote(n) {
   });
   w.el.style.setProperty("--note", n.color);
   w.el.querySelector(".crafter-window__head h3").remove();
-  w.body.innerHTML = `<textarea class="crafter-note__text" placeholder="${mine ? "여기에 적어 두세요…" : ""}" spellcheck="false" ${mine ? "" : "readonly"}>${esc(n.text)}</textarea>`;
+  w.body.innerHTML = `<textarea class="crafter-note__text" aria-label="메모 내용" placeholder="${mine ? "여기에 적어 두세요…" : ""}" spellcheck="false" ${mine ? "" : "readonly"}>${esc(n.text)}</textarea>`;
   if (!mine) return w;
   w.body.querySelector("textarea").addEventListener("input", ev => { find(n.id).text = ev.target.value; save(); });
   w.el.querySelector(".crafter-note__title").addEventListener("input", ev => { find(n.id).title = ev.target.value; save(); refreshList(); });

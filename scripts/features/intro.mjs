@@ -41,7 +41,7 @@ export function showIntro() {
     <div class="crafter-tour__bubble" role="dialog" aria-live="polite">
       <div class="crafter-tour__count"></div><h3></h3><p></p>
       <footer><button type="button" data-skip>건너뛰기</button><span></span>
-        <button type="button" data-prev><i class="fa-solid fa-chevron-left"></i></button>
+        <button type="button" data-prev aria-label="이전" data-tooltip="이전"><i class="fa-solid fa-chevron-left"></i></button>
         <button type="button" data-next class="is-primary"></button></footer>
     </div>`;
   document.body.append(el);
