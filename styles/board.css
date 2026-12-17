@@ -1370,6 +1370,7 @@
 
 /* ═════════════ 잠금·휴지통 ═════════════ */
 .cb-viewport:focus { outline: none; }
+.cb-viewport:focus-visible { outline: 2px solid var(--crafter-accent); outline-offset: -2px; }
 .crafter-board-window .cb-toolgroup[data-group=gm] button.is-on { color: var(--crafter-accent); }
 .cb-lockchip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; font-size: 12px; border-radius: var(--crafter-radius-sm); background: color-mix(in srgb, var(--crafter-accent) 18%, transparent); color: var(--crafter-text); white-space: nowrap; }
 .cb-lockchip[hidden] { display: none; }

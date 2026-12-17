@@ -237,7 +237,7 @@ function render() {
   }
   if (state.editing) {
     win.body.innerHTML = `<div class="cc-section crafter-palette__edit">${head}
-      <textarea data-text spellcheck="false" placeholder="한 줄에 하나씩 적어요.&#10;1d100<=60 회피&#10;1d20+{근접} 공격&#10;2d6+{DB} 피해&#10;S1d100<=50 몰래 듣기&#10;//DB=1">${esc(paletteOf(actor))}</textarea>
+      <textarea data-text spellcheck="false" aria-label="채팅 팔레트 (한 줄에 하나씩)" placeholder="한 줄에 하나씩 적어요.&#10;1d100<=60 회피&#10;1d20+{근접} 공격&#10;2d6+{DB} 피해&#10;S1d100<=50 몰래 듣기&#10;//DB=1">${esc(paletteOf(actor))}</textarea>
       <p class="cc-hint">한 줄에 하나씩: <b>1d100&lt;=60 회피</b>, <b>2d6+3 피해</b>, 맨 앞 <b>S</b>는 비밀 굴림, <b>/명령</b>, 그냥 대사. <b>//이름=값</b>은 변수, <b>{이름}</b>에는 변수나 아이템 이름·시트 경로를 쓰면 값이 들어가요. 룰 전용 문법(예: 크툴루 CC)은 룰 모듈이 더해요.</p>
     </div>
     <div class="cc-footer"><button type="button" data-cancel>취소</button><button type="button" class="is-primary" data-save><i class="fa-solid fa-floppy-disk"></i> 저장</button></div>`;

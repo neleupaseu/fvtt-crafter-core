@@ -50,7 +50,7 @@ function render() {
       ${draft.dice.map((d, i) => `<div class="cc-card" data-die="${i}">
         <div class="cc-card__head">
           <label>d<input type="number" min="2" max="1000" data-d="faces" value="${d.faces}"></label>
-          <input type="text" data-d="label" value="${esc(d.label)}" placeholder="이름 (예: 판정)">
+          <input type="text" data-d="label" aria-label="주사위 이름" value="${esc(d.label)}" placeholder="이름 (예: 판정)">
           <select data-d="dir"><option value="high" ${d.dir !== "low" ? "selected" : ""}>높을수록 좋음</option><option value="low" ${d.dir === "low" ? "selected" : ""}>낮을수록 좋음</option></select>
           <button type="button" class="cc-icon" data-del-die aria-label="주사위 삭제"><i class="fa-solid fa-trash"></i></button>
         </div>
